@@ -14,8 +14,10 @@ const D = gtDraft;
 const W = { screen: 'boot', mode: 'signup', msg: '', err: '', user: null, maps: [], cities: null, busy: false, results: [], viewing: null };
 const Entrada = window.GuardiaoEntrada;
 const Contexto = window.GuardiaoContexto;
+const Gratis = window.GuardiaoGratis.criar({ questions: GT_Q, guardians: GT_G, score: gtScore });
+const F = { userId: null, respostas: {}, step: 0, completed: false, saved: false, saving: false, name: '', profileName: '', paymentError: '' };
 const apoioSteps=()=>D.contextoVersion===1?Contexto.campos.map(c=>'apoio_'+c.key):[];
-const quizSteps=()=>['teste',...GT_Q.map((_,i)=>'q'+i)];
+const quizSteps=()=>['teste',...GT_Q.map((_,i)=>i).filter(i=>!(D.freeQuestionIds?.includes(i)&&Gratis.indices.includes(i)&&Number.isInteger(D.ans[i]))).map(i=>'q'+i)];
 // Drafts already answered keep their original signature and generation format.
 D.flowVersion = D.flowVersion || (GT_Q.some((_,i)=>D.ans[i]!==undefined) ? 1 : 2);
 D.contextoVersion=Contexto.versaoRascunho(D,GT_Q.length);
@@ -27,6 +29,130 @@ function saveIntake(key,value){D.ans._consulta={versao:2,...intake(),[key]:Strin
 function newFirstStep(){return D.flowVersion===2?'ctx_questao':'dados1';}
 function prepareReading(asAdmin=false){W.mapReady=true;const old=!!W.sourceMap&&W.sourceMap.resultado?.versao_consulta!==2;W.screen=old||asAdmin||W.preparedMaps?.has(W.activeMapId)?'result':'preparar';wz();window.scrollTo(0,0);}
 function pauseMeditation(){const a=$('wzMeditation');if(a)a.pause();}
+function saveFreeLocal() {
+  db.gtFree = { versao: 1, userId: F.userId, respostas: F.respostas, completed: F.completed, saved: F.saved };
+  save();
+}
+async function loadFreeTest() {
+  if (F.userId === W.user.id) return;
+  const local = db.gtFree?.userId === W.user.id && db.gtFree.versao === 1 ? db.gtFree : {};
+  Object.assign(F, { userId: W.user.id, respostas: Gratis.respostas(local.respostas), completed: false, saved: false, saving: false, paymentError: '', profileName: '' });
+  F.name = String(W.freeName || W.user.user_metadata?.nome || '').slice(0, 120);
+  try {
+    const { data, error } = await sb.from('perfis').select('nome,teste_gratis').eq('id', W.user.id).maybeSingle();
+    if (error) throw error;
+    F.profileName = typeof data?.nome === 'string' ? data.nome : '';
+    F.name = F.profileName || F.name;
+    const remote = data?.teste_gratis;
+    if (remote?.versao === 1 && Gratis.completo(remote.respostas) && !(local.completed && !local.saved)) {
+      F.respostas = Gratis.respostas(remote.respostas);
+      F.completed = true;
+      F.saved = true;
+    }
+  } catch (error) {
+    F.saved = false;
+  }
+  if (!F.completed) F.completed = !!local.completed && Gratis.completo(F.respostas);
+  F.step = Gratis.indices.findIndex(index => F.respostas[index] === undefined);
+  if (F.step < 0) F.step = Gratis.indices.length - 1;
+}
+async function saveFreeTest() {
+  if (F.saving || !F.completed || !Gratis.completo(F.respostas)) return;
+  const userId = W.user?.id;
+  if (!userId || F.userId !== userId) return;
+  F.saving = true;
+  const payload = { id: userId, email: W.user.email, teste_gratis: { versao: 1, respostas: Gratis.respostas(F.respostas) } };
+  if (!F.profileName && F.name.trim()) payload.nome = F.name.trim().slice(0, 120);
+  try {
+    const { error } = await sb.from('perfis').upsert(payload);
+    if (error) throw error;
+    if (W.user?.id === userId && F.userId === userId) F.saved = true;
+  } catch (error) {
+    if (W.user?.id === userId && F.userId === userId) F.saved = false;
+  } finally {
+    if (W.user?.id === userId && F.userId === userId) {
+      F.saving = false;
+      saveFreeLocal();
+      if (W.screen === 'freeResult') wz();
+    }
+  }
+}
+async function openFreeTest() {
+  await loadFreeTest();
+  W.screen = F.completed ? 'freeResult' : 'freeQuiz';
+  wz();
+  if (F.completed && !F.saved) await saveFreeTest();
+}
+function reuseFreeAnswers() {
+  if (!F.completed || !Gratis.completo(F.respostas) || D.flowVersion !== 2 || D.upgradeMapId || GT_Q.some((_, i) => D.ans[i] !== undefined)) return;
+  Object.assign(D.ans, Gratis.respostas(F.respostas));
+  D.freeQuestionIds = [...Gratis.indices];
+  if (!D.name) D.name = F.name;
+  STEPS = [...Entrada.campos.map(c => 'ctx_' + c.key), 'dados1', 'dados2', ...quizSteps(), ...apoioSteps(), 'obj'];
+  gtSave();
+}
+async function enterPaidReading() {
+  if (W.busy) return;
+  W.intent = 'paid';
+  if (W.maps.length) return openMap(W.maps[0].id, false);
+  W.busy = true;
+  try {
+    const { data, error } = await sb.rpc('tem_acesso_guardiao');
+    if (error) throw error;
+    if (data !== true && !isAdmin()) {
+      F.paymentError = 'O pagamento ainda não foi confirmado para esta conta. Use o mesmo e-mail do cadastro na compra e depois confira o acesso aqui.';
+      return wz();
+    }
+    W.hasAccess = true;
+    await loadFreeTest();
+    reuseFreeAnswers();
+    W.screen = 'step';
+    D.step = D.step || newFirstStep();
+    wz();
+    window.scrollTo(0, 0);
+  } catch (error) {
+    F.paymentError = 'Não consegui conferir o pagamento agora. Tente novamente em alguns instantes.';
+    wz();
+  } finally {
+    W.busy = false;
+  }
+}
+function freeResultHtml() {
+  const readings = Gratis.resultado(F.respostas);
+  const names = readings.map(reading => reading.nome.replace(/^Guardião (da |do )/, ''));
+  const paid = W.hasAccess || W.maps.length;
+  return `<div class="wz wz-free-result">
+    <section class="wz-card wz-free-heading">
+      <span class="eyebrow">Seu resultado gratuito</span>
+      <h1>${readings.length === 1 ? esc(readings[0].nome) : 'Mais de uma proteção apareceu nas suas respostas.'}</h1>
+      <p>${readings.length === 1 ? 'Este foi o Guardião com mais pontos nas cinco respostas que você marcou. Veja o que reconhece na sua experiência.' : 'Houve um empate entre ' + esc(names.join(', ')) + '. Abra os nomes abaixo e veja o que você reconhece em cada um.'}</p>
+    </section>
+    ${readings.map((reading, index) => `<details class="wz-card wz-free-reading"${index === 0 ? ' open' : ''}>
+      <summary>${esc(reading.nome)}</summary>
+      <div class="wz-free-block"><h2>O que ele tenta proteger</h2><p>${esc(reading.protecao)}</p></div>
+      <div class="wz-free-block"><h2>O custo dessa proteção</h2><p>${esc(reading.custo)}</p></div>
+      <div class="wz-free-block"><h2>O que você marcou</h2><ul>${reading.pistas.map(pista => '<li>' + esc(pista) + '</li>').join('')}</ul></div>
+      <div class="wz-free-step"><h2>Um primeiro passo</h2><p>${esc(reading.passo)}</p></div>
+      <div class="wz-free-block"><h2>Uma pergunta para levar com você</h2><p>${esc(reading.pergunta)}</p></div>
+    </details>`).join('')}
+    <section class="wz-card wz-free-offer">
+      <span class="eyebrow">Seu próximo passo</span>
+      <h2>Como isso aparece na questão que você quer resolver?</h2>
+      <p>${esc(readings[0].aprofundar)} No mapa completo, você conta o que está acontecendo e o que deseja mudar. A leitura cruza suas respostas com o seu mapa e a biblioteca do Campo Guardião.</p>
+      <ul class="wz-free-delivery">
+        <li><strong>Uma resposta à sua questão, logo no começo do PDF.</strong> Para entender o que está pesando na situação que você contou.</li>
+        <li><strong>Frases e ações para quando o padrão aparecer.</strong> Seis situações com o que reconhecer, honrar e atualizar.</li>
+        <li><strong>Um plano para as próximas 72 horas.</strong> Um passo ajustado ao seu momento e aos apoios que você tem.</li>
+        <li><strong>Sua Estação da Alma e os próximos 12 meses.</strong> Um foco e uma ação por mês, com as cores de cada estação.</li>
+      </ul>
+      <p class="wz-free-price">PDF personalizado de 12 páginas · <strong>R$ 37,00 à vista</strong><br>ou 8x de R$ 5,38</p>
+      ${paid ? '<button id="wzFreePaid" type="button">Abrir meu mapa completo</button>' : `<a class="wz-free-cta" href="${Gratis.checkout}">Quero meu mapa completo por R$ 37</a><p class="gt-note">Na compra, use o mesmo e-mail desta conta. As cinco respostas do teste grátis serão aproveitadas no seu questionário.</p><button id="wzFreePaid" class="wz-link" type="button">Já paguei · Conferir meu acesso</button>`}
+      ${F.paymentError ? '<p class="wz-msg" role="status">' + esc(F.paymentError) + '</p>' : ''}
+    </section>
+    <p class="wz-msg" role="status">${F.saving ? 'Salvando seu resultado…' : F.saved ? 'Resultado salvo na sua conta. Você pode voltar quando quiser.' : 'Seu resultado está pronto neste navegador. Não consegui salvar na conta agora.'}</p>
+    ${!F.saved && !F.saving ? '<button id="wzFreeSave" class="wz-link" type="button">Tentar salvar meu resultado</button>' : ''}
+  </div>`;
+}
 function upgradeSteps(){return [...Entrada.campos.map(c=>'ctx_'+c.key),...(!W.upgradeFrozen?apoioSteps():[]),'obj'];}
 async function startUpgrade(){
   const m=W.sourceMap,f=W.sourceProfile||{};
@@ -100,43 +226,55 @@ function wz() {
   if (s === 'boot') { R.innerHTML = '<div class="wz"><div class="wz-load"><span class="gt-dot"></span><p class="wz-msg">Carregando…</p></div></div>'; return; }
   if (s === 'config') { R.innerHTML = '<div class="wz"><div class="wz-card"><h2>Falta configurar</h2><p class="lead">Preencha o arquivo <b>config.js</b> com o endereço e a chave pública do seu Supabase (veja o README) e publique de novo.</p></div></div>'; return; }
   if (s === 'welcome') {
-    const startLabel = W.user && W.maps.length ? 'Entrar no meu mapa' : 'Descobrir o que escolhe por mim';
+    const startLabel = W.user && W.maps.length ? 'Entrar no meu mapa' : 'Descobrir meu Guardião grátis';
     R.innerHTML = `
       <div class="wz">
         <div class="wz-card" style="padding:28px 20px;gap:18px">
           <span class="eyebrow">CAMPO GUARDIÃO</span>
           <h1 style="font-size:2.3rem;line-height:1.05">Mapa do Guardião</h1>
           <p class="wz-promise"><strong>Você sabe que tem alguma coisa errada. Só não sabe o que é. E, quando vê, já fez de novo.</strong></p>
-          <p class="wz-sub">Existe um padrão que responde antes de você. Ele tem nome, e tem um jeito de desarmar.</p>
-          <div>
-            <p class="wz-sub">Conte a cena que sempre se repete, responda a algumas perguntas rápidas e receba:</p>
-            <ul class="wz-sub" style="margin-top:8px;padding-inline-start:1.125rem">
-              <li><strong>o nome do que escolhe por você</strong>, e o que ele tenta proteger</li>
-              <li>a frase para usar da próxima vez</li>
-              <li>um plano para as próximas 72 horas</li>
-              <li>seus próximos 12 meses, mês a mês</li>
-            </ul>
-          </div>
+          <p class="wz-sub">Existe um padrão que responde antes de você. No Campo Guardião, ele tem nome.</p>
+          <p class="wz-sub">Faça seu cadastro e responda a cinco perguntas. Receba grátis o Guardião que mais aparece nas suas respostas, o que ele tenta proteger e um primeiro passo para observar na prática.</p>
           <div class="wz-nav"><button id="wzStart" type="button">${startLabel}</button></div>
           ${W.user ? '' : '<button class="wz-link" id="wzHave" type="button">Já tenho conta</button>'}
-          <p class="gt-note"><em>Leva poucos minutos. Seu mapa chega na hora, para consultar quando a cena voltar.</em></p>
+          <p class="gt-note">5 perguntas · Cerca de 2 minutos · Resultado gratuito ao terminar</p>
+          <a class="wz-link" href="${Gratis.checkout}">Quero o mapa completo em PDF · R$ 37</a>
         </div>
       </div>`;
     return;
   }
   if (s === 'auth') {
     const m = W.mode;
-    R.innerHTML = `<div class="wz"><div class="wz-card"><h2>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Recuperar senha' : 'Criar a sua conta'}</h2><p class="lead">${m === 'forgot' ? 'Digite o seu e-mail e enviaremos um link para criar uma nova senha.' : 'Assim o seu mapa fica salvo e você acessa pelo celular ou pelo computador.'}</p>
+    const freeSignup = m === 'signup' && W.intent !== 'paid';
+    R.innerHTML = `<div class="wz"><div class="wz-card"><h2>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Recuperar senha' : 'Criar a sua conta'}</h2><p class="lead">${m === 'forgot' ? 'Digite o seu e-mail e enviaremos um link para criar uma nova senha.' : freeSignup ? 'Crie sua conta grátis para responder ao teste e salvar seu resultado.' : 'Assim você pode consultar seu resultado pelo celular ou pelo computador.'}</p>
       ${m === 'forgot' ? '' : `<div class="wz-tabs" role="tablist"><button type="button" role="tab" id="wzTabS" aria-selected="${m === 'signup'}">Criar conta</button><button type="button" role="tab" id="wzTabL" aria-selected="${m === 'login'}">Já tenho conta</button></div>`}
+      ${freeSignup ? '<label>Seu nome<input id="wzFreeName" autocomplete="name" maxlength="120" value="' + esc(W.freeName || '') + '"></label>' : ''}
       <label>E-mail<input id="wzEmail" type="email" autocomplete="email" inputmode="email" value="${esc(W.email || '')}"></label>
       ${m === 'forgot' ? '' : `<label>Senha${m === 'signup' ? ' (mínimo 6 caracteres)' : ''}<input id="wzPass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}"></label>`}
       <p class="wz-err" role="alert">${esc(W.err)}</p><p class="wz-msg">${esc(W.msg)}</p>
-      <div class="wz-nav"><button class="ghost" id="wzBackW" type="button">Voltar</button><button id="wzAuth" type="button"${W.busy ? ' disabled' : ''}>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Enviar link' : 'Criar conta'}</button></div>
+      <div class="wz-nav"><button class="ghost" id="wzBackW" type="button">Voltar</button><button id="wzAuth" type="button"${W.busy ? ' disabled' : ''}>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Enviar link' : freeSignup ? 'Criar conta grátis' : 'Criar conta'}</button></div>
+      ${freeSignup ? '<p class="gt-note">Seu cadastro e respostas ficam na sua conta para consultar o resultado e continuar no mapa completo, se quiser.</p>' : ''}
       ${m === 'login' ? '<button class="wz-link" id="wzForgot" type="button">Esqueci a minha senha</button>' : ''}</div></div>`; return;
   }
   if (s === 'aguardando') {
-    R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Estamos aguardando a confirmação do pagamento</h2><p class="lead">Sua conta está criada. Para liberar seu único Mapa do Guardião, o pagamento precisa estar aprovado na Kiwify usando o mesmo e-mail: <b>${esc(W.user?.email || '')}</b>.</p><p class="wz-msg">Após a confirmação, você poderá responder ao questionário uma vez e consultar seu mapa e PDF pelo painel.</p><div class="wz-nav"><button id="wzCheckPayment" type="button">Verificar meu acesso</button></div><p class="gt-note">Se comprou com outro e-mail, entre com a conta correspondente ou fale com o suporte.</p></div></div>`; return;
+    R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Estamos aguardando a confirmação do pagamento</h2><p class="lead">Sua conta está criada. Para liberar seu único Mapa do Guardião, o pagamento precisa estar aprovado na Kiwify usando o mesmo e-mail: <b>${esc(W.user?.email || '')}</b>.</p><p class="wz-msg">Após a confirmação, você poderá responder ao questionário uma vez e consultar seu mapa e PDF pelo painel.</p><a class="wz-free-cta" href="${Gratis.checkout}">Comprar meu mapa completo · R$ 37</a><div class="wz-nav"><button id="wzCheckPayment" type="button">Verificar meu acesso</button></div><button id="wzFreeStart" class="wz-link" type="button">Fazer o teste grátis</button><p class="gt-note">Se comprou com outro e-mail, entre com a conta correspondente ou fale com o suporte.</p></div></div>`; return;
   }
+  if (s === 'freeQuiz') {
+    const questionIndex = Gratis.indices[F.step];
+    const q = GT_Q[questionIndex];
+    R.innerHTML = `<div class="wz">
+      <div class="wz-free-progress" role="progressbar" aria-label="Perguntas do teste grátis" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${F.step + 1}"><span style="width:${(F.step + 1) * 20}%"></span></div>
+      <section class="wz-card">
+        <span class="eyebrow">Teste grátis · ${F.step + 1} de 5</span>
+        <h1 class="wz-q">${esc(q[0])}</h1>
+        <p class="wz-hint">Escolha o que mais se aproxima da sua reação hoje.</p>
+        <div class="wz-opts">${q[2].map((option, index) => `<button class="wz-opt" type="button" data-free-opt="${index}" aria-pressed="${F.respostas[questionIndex] === index}">${esc(option[0])}</button>`).join('')}</div>
+        <div class="wz-nav"><button class="ghost" id="wzFreePrev" type="button">Voltar</button><button id="wzFreeNext" type="button"${F.respostas[questionIndex] === undefined ? ' disabled' : ''}>${F.step === Gratis.indices.length - 1 ? 'Ver meu resultado grátis' : 'Próxima'}</button></div>
+      </section>
+    </div>`;
+    return;
+  }
+  if (s === 'freeResult') { R.innerHTML = freeResultHtml(); return; }
   if (s === 'confirma') { R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Confira o seu e-mail</h2><p class="lead">Enviamos um link para <b>${esc(W.email || '')}</b>. Clique nele para confirmar e depois volte aqui para entrar.</p><div class="wz-nav"><button id="wzToLogin" type="button">Já confirmei, entrar</button></div></div></div>`; return; }
   if (s === 'novasenha') { R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Nova senha</h2><label>Nova senha (mínimo 6 caracteres)<input id="wzPass" type="password" autocomplete="new-password"></label><p class="wz-err" role="alert">${esc(W.err)}</p><div class="wz-nav"><button id="wzSetPass" type="button">Salvar senha</button></div></div></div>`; return; }
   if (s === 'lista') {
@@ -209,7 +347,8 @@ function wz() {
       <p class="wz-err" role="alert">${esc(W.err)}</p><div class="wz-nav"><button class="ghost" id="wzPrev" type="button">Voltar</button><button id="wzNext" type="button">Próximo</button></div></div></div>`; return;
   }
   if(st==='teste'){
-    R.innerHTML=`<div class="wz">${dotsHtml(st)}<div class="wz-card"><span class="eyebrow">Além da sua questão</span><h2>Dez perguntas para completar a leitura</h2><p class="lead">Seu relato mostra a situação de agora. Estas perguntas acrescentam referências sobre como você reage, seus recursos e o seu jeito de aprender e atuar.</p><ul class="wz-test-topics"><li>Reações e escolhas que se repetem.</li><li>Recursos que você reconhece em si.</li><li>Como você aprende e prefere trabalhar.</li></ul><p class="wz-hint">Não há resposta certa. Escolha o que mais se aproxima de você. A pergunta sobre a infância pode ser pulada.</p><button id="wzQuizStart" type="button">Responder às 10 perguntas</button><button id="wzPrev" class="ghost" type="button">Voltar</button></div></div>`;return;
+    const remaining = quizSteps().length - 1;
+    R.innerHTML=`<div class="wz">${dotsHtml(st)}<div class="wz-card"><span class="eyebrow">Além da sua questão</span><h2>${remaining < GT_Q.length ? 'Vamos completar suas respostas' : 'Dez perguntas para completar a leitura'}</h2>${remaining < GT_Q.length ? '<p class="wz-msg">As cinco respostas do seu teste grátis já foram aproveitadas. Agora, complete as outras cinco.</p>' : ''}<p class="lead">Seu relato mostra a situação de agora. Estas perguntas acrescentam referências sobre como você reage, seus recursos e o seu jeito de aprender e atuar.</p><ul class="wz-test-topics"><li>Reações e escolhas que se repetem.</li><li>Recursos que você reconhece em si.</li><li>Como você aprende e prefere trabalhar.</li></ul><p class="wz-hint">Não há resposta certa. Escolha o que mais se aproxima de você. A pergunta sobre a infância pode ser pulada.</p><button id="wzQuizStart" type="button">Responder às ${remaining} perguntas</button><button id="wzPrev" class="ghost" type="button">Voltar</button></div></div>`;return;
   }
   if(st.startsWith('apoio_')){
     const c=Contexto.campos.find(x=>'apoio_'+x.key===st),selected=Contexto.respostas(D.contextosComplementares)[c.key];
@@ -287,12 +426,27 @@ async function afterLogin() {
     if(!(await liberarAcesso()))return;
     W.screen='sincronizar';W.err='';W.msg='';return wz();
   }
+  if (W.maps.length && new URLSearchParams(location.search).get('teste') === 'gratis') {
+    W.hasAccess = true;
+    return openFreeTest();
+  }
   if (W.maps.length) return openMap(W.maps[0].id, false);
-  if (!(await liberarAcesso())) return;
+  const access = isAdmin() ? { data: true } : await sb.rpc('tem_acesso_guardiao');
+  W.hasAccess = access.data === true && !access.error;
+  if (new URLSearchParams(location.search).get('teste') === 'gratis') return openFreeTest();
+  if (!W.hasAccess && W.intent !== 'paid') return openFreeTest();
+  if (!W.hasAccess) { W.screen = 'aguardando'; return wz(); }
+  await loadFreeTest();
+  reuseFreeAnswers();
   W.screen = 'step'; D.step = D.step || newFirstStep(); wz();
 }
 async function doAuth() {
+  if (W.busy) return;
   const email = ($('wzEmail').value || '').trim(), m = W.mode; W.email = email; W.err = ''; W.msg = '';
+  if ($('wzFreeName')) {
+    W.freeName = $('wzFreeName').value.trim();
+    if (W.freeName.length < 2) { W.err = 'Digite seu nome para continuar.'; return wz(); }
+  }
   if (!/^\S+@\S+\.\S+$/.test(email)) { W.err = 'Digite um e-mail válido.'; return wz(); }
   const pass = $('wzPass') ? $('wzPass').value : '';
   if (m !== 'forgot' && pass.length < 6) { W.err = 'A senha precisa ter pelo menos 6 caracteres.'; return wz(); }
@@ -300,11 +454,14 @@ async function doAuth() {
   try {
     if (m === 'forgot') { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: AUTH_REDIRECT_URL }); if (error) throw error; W.msg = 'Pronto! Se o e-mail existir, o link chegou na sua caixa de entrada.'; }
     else if (m === 'signup') {
-      const { data, error } = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: AUTH_REDIRECT_URL } }); if (error) throw error;
+      const options = { emailRedirectTo: AUTH_REDIRECT_URL };
+      if (W.intent !== 'paid') options.data = { nome: W.freeName, origem: 'teste_gratis' };
+      const { data, error } = await sb.auth.signUp({ email, password: pass, options }); if (error) throw error;
       if (data.session) { W.user = data.session.user; W.busy = false; return afterLogin(); }
       W.screen = 'confirma';
     } else {
       const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error;
+      W.freeName = '';
       W.user = data.user; W.busy = false; return afterLogin();
     }
   } catch (e) { W.err = msgAuth(e); }
@@ -557,12 +714,45 @@ async function openMap(id, asAdmin) {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,li,a'); if (!t || !$('gt') || $('gt').hidden) return;
   const id = t.id;
+  if (t.dataset.freeOpt !== undefined && W.screen === 'freeQuiz') {
+    const choice = Number(t.dataset.freeOpt);
+    if (!Number.isInteger(choice) || choice < 0 || choice > 3) return;
+    F.respostas[Gratis.indices[F.step]] = choice;
+    F.saved = false;
+    saveFreeLocal();
+    return wz();
+  }
+  if (id === 'wzFreeNext' && W.screen === 'freeQuiz') {
+    if (F.respostas[Gratis.indices[F.step]] === undefined) return;
+    if (F.step < Gratis.indices.length - 1) {
+      F.step += 1;
+      saveFreeLocal();
+      wz();
+      return window.scrollTo(0, 0);
+    }
+    if (!Gratis.completo(F.respostas)) return;
+    F.completed = true;
+    saveFreeLocal();
+    W.screen = 'freeResult';
+    wz();
+    window.scrollTo(0, 0);
+    return saveFreeTest();
+  }
+  if (id === 'wzFreePrev' && W.screen === 'freeQuiz') {
+    if (F.step > 0) F.step -= 1;
+    else W.screen = 'welcome';
+    wz();
+    return window.scrollTo(0, 0);
+  }
+  if (id === 'wzFreeStart') { W.intent = 'free'; return openFreeTest(); }
+  if (id === 'wzFreeSave') return saveFreeTest();
+  if (id === 'wzFreePaid') return enterPaidReading();
   if(id==='wzUpgrade')return startUpgrade();
   if(id==='wzQuizStart')return stepNext();
   if(t.dataset?.apoio){const c=Contexto.campos.find(x=>x.key===t.dataset.apoio),o=c?.opcoes[Number(t.dataset.escolha)];if(o){D.contextosComplementares={...D.contextosComplementares,[c.key]:o};gtSave();return wz();}return;}
   if(id==='wzOpenReading'){if(!W.mapReady)return;pauseMeditation();if(!W.preparedMaps)W.preparedMaps=new Set();W.preparedMaps.add(W.activeMapId);W.screen='result';wz();window.scrollTo(0,0);return;}
-  if (id === 'wzStart') { if (!W.user) { W.screen = 'auth'; W.mode = 'signup'; return wz(); } if (W.maps.length) return openMap(W.maps[0].id, false); if (!(await liberarAcesso())) return; W.screen = 'step'; return wz(); }
-  if (id === 'wzCheckPayment') { if (!(await liberarAcesso())) return; W.screen = 'step'; D.step = D.step || newFirstStep(); return wz(); }
+  if (id === 'wzStart') { W.intent = 'free'; if (!W.user) { W.screen = 'auth'; W.mode = 'signup'; return wz(); } if (W.maps.length) return openMap(W.maps[0].id, false); return openFreeTest(); }
+  if (id === 'wzCheckPayment') { if (!(await liberarAcesso())) return; await loadFreeTest(); reuseFreeAnswers(); W.screen = 'step'; D.step = D.step || newFirstStep(); return wz(); }
   if (id === 'wzHave') { W.screen = 'auth'; W.mode = 'login'; W.err = ''; return wz(); }
   if (id === 'wzBackW') { W.screen = 'welcome'; W.err = ''; W.msg = ''; return wz(); }
   if (id === 'wzTabS') { W.mode = 'signup'; W.err = ''; return wz(); }
@@ -571,7 +761,7 @@ document.addEventListener('click', async e => {
   if (id === 'wzAuth') return doAuth();
   if (id === 'wzToLogin') { W.screen = 'auth'; W.mode = 'login'; return wz(); }
   if (id === 'wzSetPass') { const v = $('wzPass').value; if (v.length < 6) { W.err = 'A senha precisa ter pelo menos 6 caracteres.'; return wz(); } const { error } = await sb.auth.updateUser({ password: v }); if (error) { W.err = msgAuth(error); return wz(); } history.replaceState(null, '', '/'); const { data } = await sb.auth.getSession(); W.user = data.session ? data.session.user : null; return afterLogin(); }
-  if (id === 'wzOut') { if(W.busy)return;pauseMeditation();await sb.auth.signOut(); W.user = null; W.maps = []; W.screen = 'welcome'; return wz(); }
+  if (id === 'wzOut') { if(W.busy)return;pauseMeditation();await sb.auth.signOut(); W.user = null; W.maps = []; W.hasAccess = false; W.freeName = ''; W.intent = 'free'; F.userId = null; W.screen = 'welcome'; return wz(); }
   if (id === 'wzPrintFull') {
     try{
       if(!window.guardiaoImprimirLeitura?.save)
@@ -715,6 +905,8 @@ window.gtShow = () => { document.body.classList.add('client'); $('gt').hidden = 
 window.wzOpenMap = openMap;
 
 async function boot() {
+  const params = new URLSearchParams(location.search);
+  W.intent = params.get('compra') === 'aprovada' || params.get('atualizar') === '1' || params.get('sincronizar') === '1' ? 'paid' : 'free';
   document.body.classList.add('client'); $('gt').hidden = false; wz();
   if (!sb) { W.screen = 'config'; return wz(); }
   const ver = new URLSearchParams(location.search).get('ver');

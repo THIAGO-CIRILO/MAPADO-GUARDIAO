@@ -74,3 +74,25 @@
 :root{--bg:#F0E8DB;--surface:#FAF6EE;--fg:#3A2C26;--muted:#6B5A50;--line:#DACDBA;--accent:#B04F1E;--accent-soft:#EEE0D2;--mark:#B04F1E;--mark-soft:#F0DFCE;--b1:#EEE0D2;--b2:#F0DFCE;--b3:#E9DED4;--b4:#E7DBCF}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241A15;--surface:#34251E;--fg:#F6EEE4;--muted:#D2C2B1;--line:#6B5142;--accent:#E39565;--accent-soft:#4C352B;--mark:#F0B17F;--mark-soft:#513624;--b1:#493325;--b2:#4A3528;--b3:#46332B;--b4:#3B2B24;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#241A15;--surface:#34251E;--fg:#F6EEE4;--muted:#D2C2B1;--line:#6B5142;--accent:#E39565;--accent-soft:#4C352B;--mark:#F0B17F;--mark-soft:#513624;--b1:#493325;--b2:#4A3528;--b3:#46332B;--b4:#3B2B24;color-scheme:dark}
+
+.wz-free-progress{height:5px;background:var(--line);border-radius:5px;overflow:hidden}
+.wz-free-progress span{display:block;height:100%;background:var(--accent)}
+.wz-free-result{gap:18px}
+.wz-free-heading h1{font:400 clamp(2rem,7vw,2.75rem)/1.12 var(--display);margin:0;color:var(--accent)}
+.wz-free-result p{margin:0;font-size:.95rem;line-height:1.65}
+.wz-free-heading p{color:var(--muted)}
+.wz-free-reading{display:block}
+.wz-free-reading summary{font:400 1.35rem/1.25 var(--display);cursor:pointer;color:var(--fg)}
+.wz-free-block,.wz-free-step{margin-top:22px}
+.wz-free-block h2,.wz-free-step h2{font:700 .78rem/1.4 var(--body);letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px;color:var(--accent)}
+.wz-free-block ul{padding-left:18px;margin:0;display:grid;gap:8px;font-size:.92rem;line-height:1.6}
+.wz-free-step{padding:17px;border:1px solid var(--line);border-radius:8px;background:var(--accent-soft)}
+.wz-free-offer{border-color:var(--accent)}
+.wz-free-offer h2{font:400 1.65rem/1.2 var(--display);margin:0}
+.wz-free-delivery{padding-left:18px;margin:0;display:grid;gap:14px;font-size:.92rem;line-height:1.6}
+.wz-free-delivery strong{display:block}
+.wz-free-price{padding-top:16px;border-top:1px solid var(--line);color:var(--muted)}
+.wz-free-price strong{color:var(--fg)}
+.wz-free-cta{display:block;box-sizing:border-box;text-align:center;padding:14px 18px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:var(--bg);font:700 .95rem/1.5 var(--body);text-decoration:none}
+.wz-free-cta:hover{filter:brightness(.95)}
+.wz-free-cta:focus-visible{outline:2px solid var(--fg);outline-offset:3px}

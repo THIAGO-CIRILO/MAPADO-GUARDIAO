@@ -1,5 +1,29 @@
 # Mapa do Guardião — site de verdade (celular e computador)
 
+## Teste grátis
+
+A tela inicial oferece cinco perguntas do motor original (índices 0, 1, 3, 4 e 7).
+O cadastro usa o login existente. O resultado é calculado no navegador, com os
+mesmos pesos do questionário completo e textos fixos para os oito Guardiões.
+Empates são mostrados. O teste grátis não chama o gerador, a biblioteca nem a IA.
+
+`supabase/teste-gratis.sql` acrescenta `perfis.teste_gratis`, protegida pelas
+políticas já existentes de proprietário e administrador. O perfil salva somente
+a versão e as cinco alternativas, com validação no banco. Aplique esse script
+antes de publicar o novo fluxo. Respostas em andamento ficam neste navegador;
+o resultado concluído também fica na conta. Uma falha ao salvar oferece uma
+nova tentativa e mantém o resultado disponível no navegador.
+
+O resultado explica a proteção, mostra escolhas da pessoa e propõe um primeiro
+passo. A oferta seguinte apresenta o PDF completo de 12 páginas por R$ 37 e
+abre o checkout Kiwify existente. O pagamento continua sendo conferido antes
+do questionário completo. Em um questionário novo, as cinco alternativas do
+teste grátis são aproveitadas e a pessoa responde às cinco restantes. Rascunhos
+pagos em andamento e leituras salvas seguem o seu fluxo original.
+
+`/?teste=gratis` abre a entrada gratuita. `/?compra=aprovada` continua sendo a
+entrada para quem comprou e ainda precisa criar a conta.
+
 **Como funciona:** a cliente entra, faz o cadastro, responde passo a passo e recebe o mapa. Tudo fica salvo; você vê tudo em `/admin`.
 A chave do Claude fica **só no servidor** (Vercel). Nunca coloque ela em arquivo do site.
 

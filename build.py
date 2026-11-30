@@ -66,7 +66,7 @@ def use_real_auth(html, filename):
     return html
 
 # Shared intake, page model, and PDF layout for the personalized consultation.
-for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js','consulta.css','meditacao.html'):
+for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js','consulta.css','meditacao.html','teste-gratis.js'):
     shutil.copyfile(root / filename, out / filename)
 shutil.copytree(root / 'assets/fonts', out / 'fonts', dirs_exist_ok=True)
 shutil.copytree(root / 'assets/audio', out / 'audio', dirs_exist_ok=True)
@@ -81,7 +81,7 @@ manifest.update(theme_color='#B04F1E',background_color='#F0E8DB')
 manifest_file.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 old_description='<meta name="description" content="Em 10 minutos, descubra o seu lugar de potência para ganhar ainda mais dinheiro. Mapa do Guardião, do Campo Guardião.">'
 if html.count(old_description)!=1:raise SystemExit('Unexpected app description in the archive')
-html=html.replace(old_description,'<meta name="description" content="Traga uma questão e receba um mapa de consulta rápida com seu Guardião e um passo para as próximas 72 horas.">',1)
+html=html.replace(old_description,'<meta name="description" content="Faça o teste grátis do Campo Guardião. Responda a cinco perguntas e conheça o Guardião que aparece nas suas respostas.">',1)
 # Prepare a standalone quiz motor for the administrator from the public site archive.
 quiz_begin = html.find('const GT_G = {')
 quiz_finish = html.find('const gtDraft =', quiz_begin)
@@ -106,9 +106,10 @@ if open_tag < 0 or close_tag < 0:
     raise SystemExit("Could not safely replace wizard script")
 wizard_source = (root / "wizard.js").read_text(encoding="utf-8")
 consulta_scripts = ''.join('<script src="/'+name+'?v=20261114-pdf-completo"></script>\n' for name in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js'))
+consulta_scripts += '<script src="/teste-gratis.js?v=20261130-gratis"></script>\n'
 
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
-html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261114-pdf-completo"></head>', 1)
+html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261130-gratis"></head>', 1)
 
 # Keep the detailed on-screen reading but remove the repetitive disclaimer embedded
 # in the old archive. Editorial responsibility is handled by the new server prompt.
