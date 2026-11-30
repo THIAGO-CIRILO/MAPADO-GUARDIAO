@@ -20,9 +20,9 @@ async function waitFor(predicate) {
   throw new Error('O fluxo não chegou à tela esperada.');
 }
 
-function flow({ signedIn = true, paid = false, profile = null, local = null, saveFails = false, query = '' } = {}) {
+function flow({ signedIn = true, paid = false, profile = null, local = null, saveFails = false, signupFails = false, loginFails = false, query = '' } = {}) {
   const calls = [], errors = [];
-  const state = { user: signedIn ? USER : null, paid, profile: structuredClone(profile), saveFails };
+  const state = { user: signedIn ? USER : null, paid, profile: structuredClone(profile), saveFails, signupFails, loginFails };
   const console = new VirtualConsole();
   console.on('jsdomError', error => errors.push(error.message));
   console.on('error', error => errors.push(String(error)));
@@ -31,17 +31,15 @@ function flow({ signedIn = true, paid = false, profile = null, local = null, sav
   });
   const w = dom.window;
   w.scrollTo = () => {};
+  w.AbortSignal = AbortSignal;
   w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} });
   const auth = {
     getSession: async () => ({ data: { session: state.user ? { user: state.user, access_token: 'test-session' } : null } }),
     onAuthStateChange() {},
-    signUp: async payload => {
-      calls.push({ type: 'signup', payload });
-      state.pending = { ...USER, email: payload.email, user_metadata: payload.options.data };
-      return { data: { user: state.pending, session: null }, error: null };
-    },
+    signUp: async () => { throw new Error('O cadastro deve usar a confirmação automática do servidor.'); },
     signInWithPassword: async payload => {
       calls.push({ type: 'login', payload });
+      if (state.loginFails) return { data: {}, error: { message: 'Invalid login credentials' } };
       state.user = state.pending || USER;
       return { data: { user: state.user }, error: null };
     },
@@ -70,9 +68,18 @@ function flow({ signedIn = true, paid = false, profile = null, local = null, sav
   };
   w.APP_CONFIG = { SUPABASE_URL: 'https://db.invalid', SUPABASE_ANON_KEY: 'mock-public-key' };
   w.supabase = { createClient: () => client };
-  w.fetch = async url => {
+  w.fetch = async (url, options = {}) => {
     calls.push({ type: 'fetch', url });
     if (url === '/cidades.json') return new Response('{}');
+    if (url === 'https://db.invalid/functions/v1/cadastro-direto') {
+      assert.equal(options.method, 'POST');
+      assert.equal(options.headers.apikey, 'mock-public-key');
+      const payload = JSON.parse(options.body);
+      calls.push({ type: 'signup', payload });
+      if (state.signupFails) return new Response(JSON.stringify({ message: 'Cadastro indisponível no momento. Tente novamente.' }), { status: 503 });
+      state.pending = { ...USER, email: payload.email, user_metadata: { nome: payload.nome, origem: payload.origem } };
+      return new Response(JSON.stringify({ ok: true }));
+    }
     throw new Error('O teste grátis tentou acessar um endpoint: ' + url);
   };
   const ctx = dom.getInternalVMContext();
@@ -142,7 +149,7 @@ test('as 1024 combinações usam os pesos existentes e preservam todos os empate
   assert.deepEqual(gratis.respostas({ 0: '0', 1: 99, 2: 1, 3: false, 4: 2, 7: -1 }), { 4: 2 });
 });
 
-test('cadastro, confirmação e cinco perguntas entregam o resultado sem chamar o gerador', async () => {
+test('cadastro entra direto nas cinco perguntas, sem confirmação por e-mail e sem chamar o gerador', async () => {
   const f = flow({ signedIn: false });
   try {
     await waitFor(() => f.$('wzStart'));
@@ -151,11 +158,10 @@ test('cadastro, confirmação e cinco perguntas entregam o resultado sem chamar 
     f.type('wzEmail', USER.email);
     f.type('wzPass', 'senha-de-teste');
     f.click('wzAuth');
-    await waitFor(() => f.$('wzToLogin'));
-    assert.equal(f.calls.find(call => call.type === 'signup').payload.options.data.origem, 'teste_gratis');
-    f.click('wzToLogin');
-    f.type('wzPass', 'senha-de-teste');
-    f.click('wzAuth');
+    await waitFor(() => f.$('wzFreeNext'));
+    assert.equal(f.calls.find(call => call.type === 'signup').payload.origem, 'teste_gratis');
+    assert.ok(!f.$('wzToLogin'));
+    assert.equal(f.calls.filter(call => call.type === 'login').length, 1);
     await answerFree(f);
     await waitFor(() => f.state.profile?.teste_gratis);
     assert.deepEqual(f.state.profile.teste_gratis, { versao: 1, respostas: ANSWERS });
@@ -164,7 +170,55 @@ test('cadastro, confirmação e cinco perguntas entregam o resultado sem chamar 
     assert.match(f.w.document.body.textContent, /próximos 12 meses/);
     assert.match(f.w.document.body.textContent, /R\$ 37,00/);
     assert.equal(f.w.document.querySelector('.wz-free-cta').href, gratis.checkout);
-    assert.equal(f.calls.filter(call => call.type === 'fetch').length, 0);
+    assert.deepEqual(f.calls.filter(call => call.type === 'fetch').map(call => call.url), ['https://db.invalid/functions/v1/cadastro-direto']);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
+});
+
+test('falha no cadastro permite tentar novamente e não passa para o login ou a IA', async () => {
+  const f = flow({ signedIn: false, signupFails: true });
+  try {
+    await waitFor(() => f.$('wzStart'));
+    f.click('wzStart');
+    f.type('wzFreeName', 'Ana Teste'); f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste');
+    f.click('wzAuth');
+    await waitFor(() => f.w.document.body.textContent.includes('Cadastro indisponível no momento'));
+    assert.equal(f.calls.filter(call => call.type === 'login').length, 0);
+    assert.equal(f.$('wzAuth').disabled, false);
+    assert.equal(f.$('wzFreeName').value, 'Ana Teste');
+    f.state.signupFails = false;
+    f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
+    await waitFor(() => f.$('wzFreeNext'));
+    assert.equal(f.calls.filter(call => call.type === 'login').length, 1);
+    assert.ok(f.calls.filter(call => call.type === 'fetch').every(call => call.url.endsWith('/cadastro-direto')));
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
+});
+
+test('cadastro repetido só abre as perguntas depois de autenticar a senha', async () => {
+  const f = flow({ signedIn: false, loginFails: true });
+  try {
+    await waitFor(() => f.$('wzStart')); f.click('wzStart');
+    f.type('wzFreeName', 'Ana Teste'); f.type('wzEmail', USER.email); f.type('wzPass', 'senha-incorreta'); f.click('wzAuth');
+    await waitFor(() => f.calls.some(call => call.type === 'login') && f.$('wzAuth') && !f.$('wzAuth').disabled);
+    assert.ok(!f.$('wzFreeNext'));
+    assert.equal(f.state.user, null);
+    assert.equal(f.calls.filter(call => call.type === 'save').length, 0);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
+});
+
+test('quem já tem conta entra com e-mail e senha e segue para o teste grátis', async () => {
+  const f = flow({ signedIn: false });
+  try {
+    await waitFor(() => f.$('wzHave'));
+    f.click('wzHave');
+    f.type('wzEmail', USER.email);
+    f.type('wzPass', 'senha-de-teste');
+    f.click('wzAuth');
+    await waitFor(() => f.$('wzFreeNext'));
+    assert.ok(!f.$('wzToLogin'));
+    assert.equal(f.calls.filter(call => call.type === 'login').length, 1);
     assert.deepEqual(f.errors, []);
   } finally { await f.close(); }
 });

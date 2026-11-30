@@ -3,7 +3,9 @@
 ## Teste grátis
 
 A tela inicial oferece cinco perguntas do motor original (índices 0, 1, 3, 4 e 7).
-O cadastro usa o login existente. O resultado é calculado no navegador, com os
+O cadastro confirma a conta automaticamente no servidor e entra nas perguntas
+com a senha escolhida. Não é necessário abrir um link no e-mail. O resultado é
+calculado no navegador, com os
 mesmos pesos do questionário completo e textos fixos para os oito Guardiões.
 Empates são mostrados. O teste grátis não chama o gerador, a biblioteca nem a IA.
 
@@ -24,6 +26,24 @@ pagos em andamento e leituras salvas seguem o seu fluxo original.
 `/?teste=gratis` abre a entrada gratuita. `/?compra=aprovada` continua sendo a
 entrada para quem comprou e ainda precisa criar a conta.
 
+### Cadastro direto
+
+Aplique `supabase/cadastro-direto.sql` e publique a Edge Function
+`supabase/functions/cadastro-direto/index.ts` antes do site. A função usa as
+variáveis padrão do Supabase e confirma somente contas novas com
+`email_confirm: true`. A chave administrativa fica no servidor. Em seguida,
+o navegador faz o login normal com a senha informada, que mantém a sessão.
+Contas existentes mantêm sua senha e seus dados; o endereço do administrador
+é reservado e não pode ser criado por essa função.
+
+A função aceita a chave pública do projeto, restringe a origem ao domínio do
+site e limita cada conexão a 30 tentativas em 15 minutos. A tabela privada
+guarda somente o identificador HMAC da conexão. Registros com mais de duas
+horas são apagados na próxima tentativa de cadastro.
+Somente `service_role` pode executar a função de limite ou acessar essa tabela.
+O cadastro não chama IA. A configuração global de confirmação de e-mail do
+projeto não precisa ser alterada.
+
 **Como funciona:** a cliente entra, faz o cadastro, responde passo a passo e recebe o mapa. Tudo fica salvo; você vê tudo em `/admin`.
 A chave do Claude fica **só no servidor** (Vercel). Nunca coloque ela em arquivo do site.
 
@@ -32,7 +52,7 @@ Peças: **Supabase** (login + banco de dados), **Vercel** (site + função que c
 ## 1) Supabase (grátis para começar)
 1. Crie conta em supabase.com → *New project*.
 2. Menu **SQL Editor** → cole todo o conteúdo de `supabase/schema.sql` → *Run*.
-3. **Authentication → Providers → Email**: ligado. Deixe "Confirm email" ligado (recomendado).
+3. **Authentication → Providers → Email**: ligado. Para o cadastro direto, aplique `supabase/cadastro-direto.sql` e publique a função `cadastro-direto` conforme a seção acima.
 4. **Authentication → URL Configuration**: em *Site URL* coloque o endereço final do site (ex.: https://mapa.seudominio.com.br).
 5. **Project Settings → API**: copie *Project URL*, a chave *anon public* e a chave *service_role* (esta é secreta).
 6. Abra `public/config.js` e preencha `SUPABASE_URL` e `SUPABASE_ANON_KEY`.
@@ -58,7 +78,7 @@ O Claude **da API é cobrado à parte** da assinatura do Claude.ai.
 5. Sempre que mudar variável, faça *Redeploy*.
 
 ## 4) Primeiro acesso (você, administrador)
-1. Abra o site, clique em criar conta usando **contato.energystudio@gmail.com** e confirme o e-mail.
+1. Abra o site e entre na sua conta usando **contato.energystudio@gmail.com**.
 2. Entre em `seusite.com.br/admin` com esse e-mail: lista de todas as cadastradas, filtro, exportar CSV e botão **Abrir mapa** de cada leitura.
 3. Só esse e-mail enxerga o admin (regra aplicada no banco, não só na tela). Você não tem limite de mapas.
 
@@ -69,7 +89,7 @@ Abrir o site no navegador → menu → *Adicionar à tela inicial*.
 - **Tempo:** a função tem limite de 60 s (o plano gratuito da Vercel pode limitar a menos). Por isso o mapa é gerado em seis etapas, em lotes de duas chamadas paralelas. Se der tempo esgotado, use plano Pro ou reduza `max_tokens` em `api/_prompt.js`/`gerar.js`.
 - **LGPD:** a cliente marca a concordância antes de gerar. Inclua política de privacidade no site e avise que dados de nascimento ficam guardados.
 - **Texto do mapa:** o prompt trata ferida/guardião como hipótese, sem diagnóstico, sem causa de origem. Mantenha isso na comunicação comercial.
-- **Não testado de verdade aqui:** o fluxo foi testado ponta a ponta com Supabase e Claude simulados. Faça 1 mapa real depois do deploy para conferir a chave, o schema e a confirmação por e-mail.
+- **Validação:** os testes usam Supabase e Claude simulados. Cobrem o cadastro com confirmação automática no servidor, o login subsequente, contas existentes e a proteção da função administrativa.
 - **Cobrar das clientes (Hotmart, Stripe, Pix):** ainda não incluído. Dá para ligar depois (pagamento libera o acesso).
 
 

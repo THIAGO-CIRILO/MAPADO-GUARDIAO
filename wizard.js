@@ -275,7 +275,6 @@ function wz() {
     return;
   }
   if (s === 'freeResult') { R.innerHTML = freeResultHtml(); return; }
-  if (s === 'confirma') { R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Confira o seu e-mail</h2><p class="lead">Enviamos um link para <b>${esc(W.email || '')}</b>. Clique nele para confirmar e depois volte aqui para entrar.</p><div class="wz-nav"><button id="wzToLogin" type="button">Já confirmei, entrar</button></div></div></div>`; return; }
   if (s === 'novasenha') { R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Nova senha</h2><label>Nova senha (mínimo 6 caracteres)<input id="wzPass" type="password" autocomplete="new-password"></label><p class="wz-err" role="alert">${esc(W.err)}</p><div class="wz-nav"><button id="wzSetPass" type="button">Salvar senha</button></div></div></div>`; return; }
   if (s === 'lista') {
     R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Meu Mapa do Guardião</h2><p class="lead">Seu mapa é único. Você pode consultá-lo e baixar o PDF sempre que quiser.</p><div class="wz-list">${W.maps.map(m => `<button type="button" data-map="${m.id}">Mapa de ${fdate(m.created_at)}<small>${esc(m.guardiao || '')} · ${esc(m.potencial || '')}</small></button>`).join('')}</div></div></div>`; return;
@@ -454,11 +453,20 @@ async function doAuth() {
   try {
     if (m === 'forgot') { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: AUTH_REDIRECT_URL }); if (error) throw error; W.msg = 'Pronto! Se o e-mail existir, o link chegou na sua caixa de entrada.'; }
     else if (m === 'signup') {
-      const options = { emailRedirectTo: AUTH_REDIRECT_URL };
-      if (W.intent !== 'paid') options.data = { nome: W.freeName, origem: 'teste_gratis' };
-      const { data, error } = await sb.auth.signUp({ email, password: pass, options }); if (error) throw error;
-      if (data.session) { W.user = data.session.user; W.busy = false; return afterLogin(); }
-      W.screen = 'confirma';
+      const response = await fetch(CFG.SUPABASE_URL + '/functions/v1/cadastro-direto', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'apikey': CFG.SUPABASE_ANON_KEY },
+        body: JSON.stringify({ email, password: pass, nome: W.freeName || '', origem: W.intent !== 'paid' ? 'teste_gratis' : 'mapa_completo' }),
+        signal: AbortSignal.timeout(25000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.ok !== true) {
+        W.err = result.message || 'Não consegui criar sua conta agora. Tente novamente.';
+        W.busy = false;
+        return wz();
+      }
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error;
+      W.user = data.user; W.busy = false; return afterLogin();
     } else {
       const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error;
       W.freeName = '';
@@ -759,7 +767,6 @@ document.addEventListener('click', async e => {
   if (id === 'wzTabL') { W.mode = 'login'; W.err = ''; return wz(); }
   if (id === 'wzForgot') { W.mode = 'forgot'; W.err = ''; return wz(); }
   if (id === 'wzAuth') return doAuth();
-  if (id === 'wzToLogin') { W.screen = 'auth'; W.mode = 'login'; return wz(); }
   if (id === 'wzSetPass') { const v = $('wzPass').value; if (v.length < 6) { W.err = 'A senha precisa ter pelo menos 6 caracteres.'; return wz(); } const { error } = await sb.auth.updateUser({ password: v }); if (error) { W.err = msgAuth(error); return wz(); } history.replaceState(null, '', '/'); const { data } = await sb.auth.getSession(); W.user = data.session ? data.session.user : null; return afterLogin(); }
   if (id === 'wzOut') { if(W.busy)return;pauseMeditation();await sb.auth.signOut(); W.user = null; W.maps = []; W.hasAccess = false; W.freeName = ''; W.intent = 'free'; F.userId = null; W.screen = 'welcome'; return wz(); }
   if (id === 'wzPrintFull') {
