@@ -70,6 +70,7 @@ for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes
     shutil.copyfile(root / filename, out / filename)
 shutil.copytree(root / 'assets/fonts', out / 'fonts', dirs_exist_ok=True)
 shutil.copytree(root / 'assets/audio', out / 'audio', dirs_exist_ok=True)
+shutil.copytree(root / 'assets/previas', out / 'previas', dirs_exist_ok=True)
 
 # Use the current tracked wizard.js, not the outdated copy embedded in the ZIP.
 index_page = out / "index.html"
@@ -109,7 +110,7 @@ consulta_scripts = ''.join('<script src="/'+name+'?v=20261114-pdf-completo"></sc
 consulta_scripts += '<script src="/teste-gratis.js?v=20261130-gratis"></script>\n'
 
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
-html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261130-gratis"></head>', 1)
+html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261201-previas"></head>', 1)
 
 # Keep the detailed on-screen reading but remove the repetitive disclaimer embedded
 # in the old archive. Editorial responsibility is handled by the new server prompt.

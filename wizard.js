@@ -117,6 +117,20 @@ async function enterPaidReading() {
     W.busy = false;
   }
 }
+function freePdfPreview() {
+  const pages = [
+    ['resposta', 'A resposta para sua questão'],
+    ['guardiao', 'Seu Guardião e seu potencial'],
+    ['plano', 'O que fazer nas próximas 72 horas'],
+    ['meses', 'Seus próximos 12 meses']
+  ];
+  return `<div class="wz-pdf-preview">
+    <span class="eyebrow">Por dentro do mapa completo</span>
+    <p>Veja páginas reais de uma leitura de exemplo. Seu PDF será feito a partir das suas respostas e dos seus dados de nascimento.</p>
+    <div class="wz-pdf-grid">${pages.map(([file, label]) => `<a class="wz-pdf-page" href="/previas/${file}.webp" target="_blank" rel="noopener" aria-label="Ampliar: ${label}"><img src="/previas/${file}.webp" alt="Prévia do PDF: ${label}" width="893" height="1263" loading="lazy" decoding="async"><span>${label}</span><small>Toque para ampliar ↗</small></a>`).join('')}</div>
+    <p class="wz-pdf-note">O teste é gratuito. Para receber as 12 páginas personalizadas, compre o mapa por R$ 37, complete suas respostas e acesse o PDF na sua conta.</p>
+  </div>`;
+}
 function freeResultHtml() {
   const readings = Gratis.resultado(F.respostas);
   const names = readings.map(reading => reading.nome.replace(/^Guardião (da |do )/, ''));
@@ -145,6 +159,7 @@ function freeResultHtml() {
         <li><strong>Um plano para as próximas 72 horas.</strong> Um passo ajustado ao seu momento e aos apoios que você tem.</li>
         <li><strong>Sua Estação da Alma e os próximos 12 meses.</strong> Um foco e uma ação por mês, com as cores de cada estação.</li>
       </ul>
+      ${freePdfPreview()}
       <p class="wz-free-price">PDF personalizado de 12 páginas · <strong>R$ 37,00 à vista</strong><br>ou 8x de R$ 5,38</p>
       ${paid ? '<button id="wzFreePaid" type="button">Abrir meu mapa completo</button>' : `<a class="wz-free-cta" href="${Gratis.checkout}">Quero meu mapa completo por R$ 37</a><p class="gt-note">Na compra, use o mesmo e-mail desta conta. As cinco respostas do teste grátis serão aproveitadas no seu questionário.</p><button id="wzFreePaid" class="wz-link" type="button">Já paguei · Conferir meu acesso</button>`}
       ${F.paymentError ? '<p class="wz-msg" role="status">' + esc(F.paymentError) + '</p>' : ''}
@@ -238,6 +253,7 @@ function wz() {
           <div class="wz-nav"><button id="wzStart" type="button">${startLabel}</button></div>
           ${W.user ? '' : '<button class="wz-link" id="wzHave" type="button">Já tenho conta</button>'}
           <p class="gt-note">5 perguntas · Cerca de 2 minutos · Resultado gratuito ao terminar</p>
+          ${freePdfPreview()}
           <a class="wz-link" href="${Gratis.checkout}">Quero o mapa completo em PDF · R$ 37</a>
         </div>
       </div>`;
