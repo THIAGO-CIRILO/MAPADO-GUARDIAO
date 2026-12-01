@@ -119,15 +119,16 @@ async function enterPaidReading() {
 }
 function freePdfPreview() {
   const pages = [
-    ['resposta', 'A resposta para sua questão'],
-    ['guardiao', 'Seu Guardião e seu potencial'],
-    ['plano', 'O que fazer nas próximas 72 horas'],
-    ['meses', 'Seus próximos 12 meses']
+    ['mockup-aberto', 'Seu mapa completo em PDF'],
+    ['mockup-guardiao', 'Seu Guardião e seu potencial'],
+    ['mockup-pratica', 'Plano de ação e leitura dos meses'],
+    ['mockup-leitura', 'A resposta à sua questão'],
+    ['mockup-pdf', 'Material para consultar sempre que precisar']
   ];
   return `<div class="wz-pdf-preview">
     <span class="eyebrow">Por dentro do mapa completo</span>
     <p>Veja páginas reais de uma leitura de exemplo. Seu PDF será feito a partir das suas respostas e dos seus dados de nascimento.</p>
-    <div class="wz-pdf-grid">${pages.map(([file, label]) => `<a class="wz-pdf-page" href="/previas/${file}.webp" target="_blank" rel="noopener" aria-label="Ampliar: ${label}"><img src="/previas/${file}.webp" alt="Prévia do PDF: ${label}" width="893" height="1263" loading="lazy" decoding="async"><span>${label}</span><small>Toque para ampliar ↗</small></a>`).join('')}</div>
+    <div class="wz-pdf-grid wz-mockup-grid">${pages.map(([file, label]) => `<a class="wz-pdf-page" href="/previas/${file}.webp" target="_blank" rel="noopener" aria-label="Ampliar: ${label}"><img src="/previas/${file}.webp" alt="Prévia do PDF: ${label}" loading="lazy" decoding="async"><span>${label}</span><small>Toque para ampliar ↗</small></a>`).join('')}</div>
     <p class="wz-pdf-note">O teste é gratuito. Para receber as 12 páginas personalizadas, compre o mapa por R$ 37, complete suas respostas e acesse o PDF na sua conta.</p>
   </div>`;
 }
@@ -245,16 +246,15 @@ function wz() {
     R.innerHTML = `
       <div class="wz">
         <div class="wz-card" style="padding:28px 20px;gap:18px">
-          <span class="eyebrow">CAMPO GUARDIÃO</span>
-          <h1 style="font-size:2.3rem;line-height:1.05">Mapa do Guardião</h1>
+          <div class="wz-welcome-hero">
+            <div><span class="eyebrow">CAMPO GUARDIÃO</span><h1>Mapa do Guardião</h1></div>
+            <img src="/previas/mockup-topo.webp" alt="Exemplo do Mapa do Guardião aberto em três celulares" width="1450" height="1168" fetchpriority="high">
+          </div>
           <p class="wz-promise"><strong>Você sabe que tem alguma coisa errada. Só não sabe o que é. E, quando vê, já fez de novo.</strong></p>
           <p class="wz-sub">Existe um padrão que responde antes de você. No Campo Guardião, ele tem nome.</p>
           <p class="wz-sub">Faça seu cadastro e responda a cinco perguntas. Receba grátis o Guardião que mais aparece nas suas respostas, o que ele tenta proteger e um primeiro passo para observar na prática.</p>
           <div class="wz-nav"><button id="wzStart" type="button">${startLabel}</button></div>
           ${W.user ? '' : '<button class="wz-link" id="wzHave" type="button">Já tenho conta</button>'}
-          <p class="gt-note">5 perguntas · Cerca de 2 minutos · Resultado gratuito ao terminar</p>
-          ${freePdfPreview()}
-          <a class="wz-link" href="${Gratis.checkout}">Quero o mapa completo em PDF · R$ 37</a>
         </div>
       </div>`;
     return;

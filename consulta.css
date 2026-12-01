@@ -104,3 +104,9 @@
 .wz-pdf-page small{color:var(--accent);font-weight:400;font-size:.7rem}
 .wz-pdf-page:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .wz-pdf-preview .wz-pdf-note{background:var(--accent-soft);border-radius:8px;padding:12px}
+.wz-welcome-hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:center}
+.wz-welcome-hero h1{font-size:clamp(1.65rem,5vw,2.3rem);line-height:1.05;margin:8px 0 0}
+.wz-welcome-hero img{display:block;width:100%;height:auto;object-fit:contain}
+.wz-mockup-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+.wz-mockup-grid .wz-pdf-page img{aspect-ratio:auto;background:transparent;box-shadow:none;border:0}
+.wz-mockup-grid .wz-pdf-page{align-items:center;text-align:center}
