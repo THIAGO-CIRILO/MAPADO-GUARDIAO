@@ -71,7 +71,7 @@
 @media print{.consulta-details{display:none}}
 
 /* Paleta da marca: marrom, laranja e bege no fluxo de perguntas. */
-:root{--bg:#F0E8DB;--surface:#FAF6EE;--fg:#3A2C26;--muted:#6B5A50;--line:#DACDBA;--accent:#B04F1E;--accent-soft:#EEE0D2;--mark:#B04F1E;--mark-soft:#F0DFCE;--b1:#EEE0D2;--b2:#F0DFCE;--b3:#E9DED4;--b4:#E7DBCF}
+:root{--bg:#F0E8DB;--surface:#FAF6EE;--fg:#351A14;--muted:#6B5A50;--line:#DACDBA;--accent:#C34D1B;--accent-soft:#F4DED0;--mark:#C34D1B;--mark-soft:#F8E4D5;--b1:#F4DED0;--b2:#F8E4D5;--b3:#E9DED4;--b4:#E7DBCF;--cta:#C34D1B;--cta-hover:#A64219}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241A15;--surface:#34251E;--fg:#F6EEE4;--muted:#D2C2B1;--line:#6B5142;--accent:#E39565;--accent-soft:#4C352B;--mark:#F0B17F;--mark-soft:#513624;--b1:#493325;--b2:#4A3528;--b3:#46332B;--b4:#3B2B24;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#241A15;--surface:#34251E;--fg:#F6EEE4;--muted:#D2C2B1;--line:#6B5142;--accent:#E39565;--accent-soft:#4C352B;--mark:#F0B17F;--mark-soft:#513624;--b1:#493325;--b2:#4A3528;--b3:#46332B;--b4:#3B2B24;color-scheme:dark}
 
@@ -110,3 +110,7 @@
 .wz-mockup-grid{grid-template-columns:minmax(0,1fr);gap:18px}
 .wz-mockup-grid .wz-pdf-page img{aspect-ratio:auto;background:transparent;box-shadow:none;border:0}
 .wz-mockup-grid .wz-pdf-page{align-items:center;text-align:center}
+/* A cor de ação é laranja queimado inclusive quando o aparelho usa modo escuro. */
+.wz-free-cta,.wz-nav button:not(.ghost),.wz-tabs button[aria-selected="true"],#wzQuizStart,.consulta-toolbar button{background:var(--cta);border-color:var(--cta);color:#fff}
+.wz-free-cta:hover,.wz-nav button:not(.ghost):hover,.wz-tabs button[aria-selected="true"]:hover,#wzQuizStart:hover,.consulta-toolbar button:hover{background:var(--cta-hover);border-color:var(--cta-hover);filter:none;color:#fff}
+.wz-paid-hero{border-top:4px solid var(--cta)}.wz-paid-copy h1{color:var(--fg)}.wz-paid-copy h1 em{color:var(--accent)}.wz-paid-gallery{border-top:4px solid var(--cta)}.wz-paid-gallery .wz-pdf-page:hover{color:var(--accent)}

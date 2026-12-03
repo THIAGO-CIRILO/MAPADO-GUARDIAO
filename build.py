@@ -75,10 +75,10 @@ shutil.copytree(root / 'assets/previas', out / 'previas', dirs_exist_ok=True)
 # Use the current tracked wizard.js, not the outdated copy embedded in the ZIP.
 index_page = out / "index.html"
 html = index_page.read_text(encoding="utf-8")
-html=html.replace('<meta name="theme-color" content="#1D6B66">','<meta name="theme-color" content="#B04F1E">',1)
+html=html.replace('<meta name="theme-color" content="#1D6B66">','<meta name="theme-color" content="#C34D1B">',1)
 manifest_file=out/'manifest.json'
 manifest=json.loads(manifest_file.read_text(encoding='utf-8'))
-manifest.update(theme_color='#B04F1E',background_color='#F0E8DB')
+manifest.update(theme_color='#C34D1B',background_color='#F0E8DB')
 manifest_file.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 old_description='<meta name="description" content="Em 10 minutos, descubra o seu lugar de potência para ganhar ainda mais dinheiro. Mapa do Guardião, do Campo Guardião.">'
 if html.count(old_description)!=1:raise SystemExit('Unexpected app description in the archive')
@@ -110,7 +110,7 @@ consulta_scripts = ''.join('<script src="/'+name+'?v=20261114-pdf-completo"></sc
 consulta_scripts += '<script src="/teste-gratis.js?v=20261130-gratis"></script>\n'
 
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
-html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261201-mockups"></head>', 1)
+html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-laranja-queimado"></head>', 1)
 
 # Keep the detailed on-screen reading but remove the repetitive disclaimer embedded
 # in the old archive. Editorial responsibility is handled by the new server prompt.
