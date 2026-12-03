@@ -149,99 +149,66 @@ test('as 1024 combinações usam os pesos existentes e preservam todos os empate
   assert.deepEqual(gratis.respostas({ 0: '0', 1: 99, 2: 1, 3: false, 4: 2, 7: -1 }), { 4: 2 });
 });
 
-test('cadastro entra direto nas cinco perguntas, sem confirmação por e-mail e sem chamar o gerador', async () => {
+test('a entrada pública vende diretamente o PDF com as imagens reais, inclusive pelo link antigo', async () => {
+  for (const query of ['', '?teste=gratis']) {
+    const f = flow({ signedIn: false, query });
+    try {
+      await waitFor(() => f.$('wzStart'));
+      assert.match(f.w.document.querySelector('.wz-paid-copy h1').textContent, /próximo passo possível.*10 minutos/);
+      assert.equal(f.w.document.querySelector('.wz-paid-copy .wz-free-cta').href, gratis.checkout);
+      assert.equal(f.w.document.querySelectorAll('.wz-paid-gallery img').length, 6);
+      assert.ok(!f.$('wzFreeNext'));
+      assert.ok(!f.$('wzFreeStart'));
+      assert.deepEqual(f.errors, []);
+    } finally { await f.close(); }
+  }
+});
+
+test('cadastro depois da compra mantém confirmação automática e aguarda pagamento se não aprovado', async () => {
   const f = flow({ signedIn: false });
-  try {
-    await waitFor(() => f.$('wzStart'));
-    f.click('wzStart');
-    f.type('wzFreeName', 'Ana Teste');
-    f.type('wzEmail', USER.email);
-    f.type('wzPass', 'senha-de-teste');
-    f.click('wzAuth');
-    await waitFor(() => f.$('wzFreeNext'));
-    assert.equal(f.calls.find(call => call.type === 'signup').payload.origem, 'teste_gratis');
-    assert.ok(!f.$('wzToLogin'));
-    assert.equal(f.calls.filter(call => call.type === 'login').length, 1);
-    await answerFree(f);
-    await waitFor(() => f.state.profile?.teste_gratis);
-    assert.deepEqual(f.state.profile.teste_gratis, { versao: 1, respostas: ANSWERS });
-    assert.equal(f.state.profile.nome, 'Ana Teste');
-    assert.match(f.w.document.body.textContent, /Um primeiro passo/);
-    assert.match(f.w.document.body.textContent, /próximos 12 meses/);
-    assert.match(f.w.document.body.textContent, /R\$ 37,00/);
-    assert.equal(f.w.document.querySelector('.wz-free-cta').href, gratis.checkout);
-    assert.deepEqual(f.calls.filter(call => call.type === 'fetch').map(call => call.url), ['https://db.invalid/functions/v1/cadastro-direto']);
-    assert.deepEqual(f.errors, []);
-  } finally { await f.close(); }
-});
-
-test('falha no cadastro permite tentar novamente e não passa para o login ou a IA', async () => {
-  const f = flow({ signedIn: false, signupFails: true });
-  try {
-    await waitFor(() => f.$('wzStart'));
-    f.click('wzStart');
-    f.type('wzFreeName', 'Ana Teste'); f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste');
-    f.click('wzAuth');
-    await waitFor(() => f.w.document.body.textContent.includes('Cadastro indisponível no momento'));
-    assert.equal(f.calls.filter(call => call.type === 'login').length, 0);
-    assert.equal(f.$('wzAuth').disabled, false);
-    assert.equal(f.$('wzFreeName').value, 'Ana Teste');
-    f.state.signupFails = false;
-    f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
-    await waitFor(() => f.$('wzFreeNext'));
-    assert.equal(f.calls.filter(call => call.type === 'login').length, 1);
-    assert.ok(f.calls.filter(call => call.type === 'fetch').every(call => call.url.endsWith('/cadastro-direto')));
-    assert.deepEqual(f.errors, []);
-  } finally { await f.close(); }
-});
-
-test('cadastro repetido só abre as perguntas depois de autenticar a senha', async () => {
-  const f = flow({ signedIn: false, loginFails: true });
   try {
     await waitFor(() => f.$('wzStart')); f.click('wzStart');
-    f.type('wzFreeName', 'Ana Teste'); f.type('wzEmail', USER.email); f.type('wzPass', 'senha-incorreta'); f.click('wzAuth');
-    await waitFor(() => f.calls.some(call => call.type === 'login') && f.$('wzAuth') && !f.$('wzAuth').disabled);
-    assert.ok(!f.$('wzFreeNext'));
-    assert.equal(f.state.user, null);
-    assert.equal(f.calls.filter(call => call.type === 'save').length, 0);
+    f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
+    await waitFor(() => f.$('wzCheckPayment'));
+    assert.equal(f.calls.find(c => c.type === 'signup').payload.origem, 'mapa_completo');
+    assert.equal(f.calls.filter(c => c.type === 'login').length, 1);
+    assert.ok(!f.$('wzFreeNext')); assert.ok(!f.$('wzFreeStart'));
+    assert.equal(f.w.document.querySelector('.wz-free-cta').href, gratis.checkout);
     assert.deepEqual(f.errors, []);
   } finally { await f.close(); }
 });
 
-test('quem já tem conta entra com e-mail e senha e segue para o teste grátis', async () => {
-  const f = flow({ signedIn: false });
+test('falha de cadastro e login mantém proteção do fluxo pago', async () => {
+  const f = flow({ signedIn: false, signupFails: true });
   try {
-    await waitFor(() => f.$('wzHave'));
-    f.click('wzHave');
-    f.type('wzEmail', USER.email);
-    f.type('wzPass', 'senha-de-teste');
-    f.click('wzAuth');
-    await waitFor(() => f.$('wzFreeNext'));
-    assert.ok(!f.$('wzToLogin'));
-    assert.equal(f.calls.filter(call => call.type === 'login').length, 1);
+    await waitFor(() => f.$('wzStart')); f.click('wzStart');
+    f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
+    await waitFor(() => f.w.document.body.textContent.includes('Cadastro indisponível no momento'));
+    assert.equal(f.calls.filter(c => c.type === 'login').length, 0);
+    f.state.signupFails = false; f.state.loginFails = true;
+    f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
+    await waitFor(() => f.calls.some(c => c.type === 'login') && f.$('wzAuth') && !f.$('wzAuth').disabled);
+    assert.equal(f.state.user, null); assert.ok(!f.$('wzContext'));
     assert.deepEqual(f.errors, []);
   } finally { await f.close(); }
 });
 
-test('resultado salvo abre em outro navegador e pagamento continua necessário para o PDF', async () => {
+test('login direto da página de vendas exige pagamento, mesmo com resultado grátis antigo', async () => {
+  const f = flow({ signedIn: false, query: '?entrar=1', profile: { nome: 'Ana', teste_gratis: { versao: 1, respostas: ANSWERS } } });
+  try {
+    await waitFor(() => f.$('wzAuth'));
+    f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
+    await waitFor(() => f.$('wzCheckPayment'));
+    assert.ok(!f.$('wzFreePaid')); assert.ok(!f.$('wzContext')); assert.ok(!f.$('wzFreeNext'));
+    assert.equal(f.calls.filter(c => c.type === 'fetch').length, 0);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
+});
+
+test('compra aprovada preserva as cinco respostas antigas e pede as cinco restantes', async () => {
   const f = flow({ profile: { nome: 'Ana', teste_gratis: { versao: 1, respostas: ANSWERS } } });
   try {
-    await waitFor(() => f.$('wzFreePaid'));
-    assert.ok(!f.$('wzFreeNext'));
-    f.click('wzFreePaid');
-    await waitFor(() => f.w.document.body.textContent.includes('O pagamento ainda não foi confirmado'));
-    assert.ok(!f.$('wzContext'));
-    assert.equal(f.calls.filter(call => call.type === 'fetch').length, 0);
-    assert.deepEqual(f.errors, []);
-  } finally { await f.close(); }
-});
-
-test('compra aprovada aproveita cinco alternativas e pede as cinco restantes no fluxo completo', async () => {
-  const f = flow({ profile: { nome: 'Ana', teste_gratis: { versao: 1, respostas: ANSWERS } } });
-  try {
-    await waitFor(() => f.$('wzFreePaid'));
-    f.state.paid = true;
-    f.click('wzFreePaid');
+    await waitFor(() => f.$('wzCheckPayment')); f.state.paid = true; f.click('wzCheckPayment');
     await waitFor(() => f.$('wzContext'));
     for (const value of Object.values(entrada)) { f.type('wzContext', value); f.click('wzNext'); }
     f.type('wzName', 'Ana Teste'); f.type('wzBirth', '1990-05-15'); f.click('wzNext');
@@ -256,33 +223,17 @@ test('compra aprovada aproveita cinco alternativas e pede as cinco restantes no 
     const draft = f.snapshot().gtDraft;
     for (const index of gratis.indices) assert.equal(draft.ans[index], ANSWERS[index]);
     assert.equal(Object.keys(draft.ans).filter(key => /^\d+$/.test(key)).length, 10);
-    assert.equal(f.calls.filter(call => call.type === 'fetch' && call.url.startsWith('/api/')).length, 0);
+    assert.equal(f.calls.filter(c => c.type === 'fetch' && c.url.startsWith('/api/')).length, 0);
     assert.deepEqual(f.errors, []);
   } finally { await f.close(); }
 });
 
-test('falha ao salvar mantém resultado e respostas locais até uma nova tentativa', async () => {
-  const f = flow({ saveFails: true });
+test('comprador sem teste prévio começa questionário completo e não herda dados de outra conta', async () => {
+  const f = flow({ paid: true, query: '?teste=gratis', local: { gtFree: { versao: 1, userId: 'outra-conta', respostas: ANSWERS, completed: true, saved: true } } });
   try {
-    await answerFree(f);
-    await waitFor(() => f.$('wzFreeSave'));
-    assert.match(f.w.document.body.textContent, /Não consegui salvar na conta/);
-    assert.deepEqual(f.snapshot().gtFree.respostas, ANSWERS);
-    f.state.saveFails = false;
-    f.click('wzFreeSave');
-    await waitFor(() => f.state.profile?.teste_gratis);
-    assert.match(f.w.document.body.textContent, /Resultado salvo na sua conta/);
-    assert.equal(f.calls.filter(call => call.type === 'fetch').length, 0);
-    assert.deepEqual(f.errors, []);
-  } finally { await f.close(); }
-});
-
-test('um cadastro não recebe as respostas gratuitas de outra conta neste navegador', async () => {
-  const f = flow({ local: { gtFree: { versao: 1, userId: 'outra-conta', respostas: ANSWERS, completed: true, saved: true } } });
-  try {
-    await waitFor(() => f.$('wzFreeNext'));
-    assert.equal(f.$('wzFreeNext').disabled, true);
-    assert.ok(!f.$('wzFreePaid'));
+    await waitFor(() => f.$('wzContext'));
+    assert.ok(!f.$('wzFreeNext'));
+    assert.equal(Object.keys(f.snapshot().gtDraft?.ans || {}).filter(k => /^\d+$/.test(k)).length, 0);
     assert.deepEqual(f.errors, []);
   } finally { await f.close(); }
 });

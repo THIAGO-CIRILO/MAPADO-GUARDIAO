@@ -82,7 +82,7 @@ manifest.update(theme_color='#B04F1E',background_color='#F0E8DB')
 manifest_file.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 old_description='<meta name="description" content="Em 10 minutos, descubra o seu lugar de potência para ganhar ainda mais dinheiro. Mapa do Guardião, do Campo Guardião.">'
 if html.count(old_description)!=1:raise SystemExit('Unexpected app description in the archive')
-html=html.replace(old_description,'<meta name="description" content="Faça o teste grátis do Campo Guardião. Responda a cinco perguntas e conheça o Guardião que aparece nas suas respostas.">',1)
+html=html.replace(old_description,'<meta name="description" content="Identifique o próximo passo possível para mudar a rota atual. Receba seu Mapa do Guardião personalizado em PDF, com 12 páginas, por R$ 37.">',1)
 # Prepare a standalone quiz motor for the administrator from the public site archive.
 quiz_begin = html.find('const GT_G = {')
 quiz_finish = html.find('const gtDraft =', quiz_begin)

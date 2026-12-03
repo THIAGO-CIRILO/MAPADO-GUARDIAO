@@ -14,5 +14,10 @@ test('página de vendas mantém checkout, contato e navegação utilizáveis',()
   for(const img of d.images)assert.ok(img.src&&!img.src.includes('placeholder')&&img.alt);
   assert.match(d.body.textContent,/8x de R\$ 5,38/);assert.match(d.body.textContent,/R\$ 37,00/);
   assert.match(d.getElementById('recebe').textContent,/PDF individual · 12 páginas/);
+  assert.match(d.querySelector('h1').textContent,/Identifique o próximo passo possível.*10 minutos/);
+  assert.match(d.querySelector('.hero .lead').textContent,/Eu já sei muita coisa ruim sobre mim/);
+  assert.equal(d.querySelectorAll('#por-dentro img').length,6);
+  assert.ok(!d.querySelector('a[href*="teste=gratis"]'));
+  for(const img of d.querySelectorAll('img[src^="/previas/"]'))assert.ok(fs.existsSync('public'+new URL(img.src).pathname));
  }finally{dom.window.close();}
 });
