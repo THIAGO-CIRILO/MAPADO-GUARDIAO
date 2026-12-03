@@ -156,7 +156,7 @@ test('a entrada pública vende diretamente o PDF com as imagens reais, inclusive
       await waitFor(() => f.$('wzStart'));
       assert.match(f.w.document.querySelector('.wz-paid-copy h1').textContent, /próximo passo possível.*10 minutos/);
       assert.equal(f.w.document.querySelector('.wz-paid-copy .wz-free-cta').href, gratis.checkout);
-      assert.equal(f.w.document.querySelectorAll('.wz-paid-gallery img').length, 6);
+      assert.equal(f.w.document.querySelectorAll('.wz-paid-gallery img').length, 7);
       assert.ok(!f.$('wzFreeNext'));
       assert.ok(!f.$('wzFreeStart'));
       assert.deepEqual(f.errors, []);

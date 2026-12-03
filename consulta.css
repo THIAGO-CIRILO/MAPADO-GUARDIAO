@@ -114,3 +114,4 @@
 .wz-free-cta,.wz-nav button:not(.ghost),.wz-tabs button[aria-selected="true"],#wzQuizStart,.consulta-toolbar button{background:var(--cta);border-color:var(--cta);color:#fff}
 .wz-free-cta:hover,.wz-nav button:not(.ghost):hover,.wz-tabs button[aria-selected="true"]:hover,#wzQuizStart:hover,.consulta-toolbar button:hover{background:var(--cta-hover);border-color:var(--cta-hover);filter:none;color:#fff}
 .wz-paid-hero{border-top:4px solid var(--cta)}.wz-paid-copy h1{color:var(--fg)}.wz-paid-copy h1 em{color:var(--accent)}.wz-paid-gallery{border-top:4px solid var(--cta)}.wz-paid-gallery .wz-pdf-page:hover{color:var(--accent)}
+.wz-paid-image img{max-width:420px;margin-inline:auto;border:1px solid var(--line);box-shadow:0 12px 30px #351a1420}.wz-paid-gallery .wz-pdf-page img{aspect-ratio:595/842;background:#FBF8F2;border:1px solid var(--line);border-radius:5px}
