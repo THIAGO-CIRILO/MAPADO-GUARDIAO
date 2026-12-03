@@ -51,12 +51,13 @@ test('gerador envia todo contexto, mantém autorização e grava a versão nova'
  const handler=require('../api/gerar.js');
  const originalFetch=global.fetch,oldEnv={...process.env};
  Object.assign(process.env,{SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'public-test',ANTHROPIC_API_KEY:'test-key'});delete process.env.BIBLIOTECA_RPC_SECRET;
- const source=partes();let saved,calls=0,lastPayload,allowed=true,override=null,released=0;
+ const source=partes();let saved,calls=0,lastPayload,allowed=true,override=null,released=0,checkpoint=null;
  global.fetch=async(url,options={})=>{
   if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id:'u1',email:'ana@example.invalid'}));
   if(url.endsWith('/tem_acesso_guardiao'))return new Response(JSON.stringify(allowed));
   if(url.endsWith('/recuperar_assinatura_guardiao'))return new Response('null');
-  if(url.endsWith('/iniciar_fase_guardiao'))return new Response(JSON.stringify({estado:'reservada'}));
+  if(url.endsWith('/referencia_geracao_guardiao'))return new Response(JSON.stringify(checkpoint));
+  if(url.endsWith('/iniciar_fase_guardiao'))return new Response(JSON.stringify({estado:checkpoint&&JSON.parse(options.body).p_assinatura!==checkpoint.assinatura?'questionario_ja_definido':'reservada'}));
   if(url.endsWith('/concluir_fase_guardiao')){saved=JSON.parse(options.body);return new Response('true');}
   if(url.endsWith('/liberar_fase_guardiao')){released++;return new Response('true');}
   if(url.includes('api.anthropic.com')){calls++;lastPayload=JSON.parse(options.body);const fields=lastPayload.output_config.format.schema.properties;return new Response(JSON.stringify({content:[{type:'text',text:JSON.stringify(override||(fields.lugar_potencia?source.b:fields.meses?source.f:fields.objetivo?source.d:source.c))}],stop_reason:'end_turn'}));}
@@ -66,6 +67,11 @@ test('gerador envia todo contexto, mantém autorização e grava a versão nova'
  const run=async b=>{let status=200,value;const res={setHeader(){},status(n){status=n;return this;},json(v){value=v;return this;}};await handler({method:'POST',headers:{authorization:'Bearer fake-token'},body:b},res);return {status,value};};
  try{
   let result=await run(body);assert.equal(result.status,200);assert.equal(saved.p_parte.versao_consulta,2);assert.equal(Object.keys(saved.p_parte.areas_vida).length,12);
+  checkpoint={assinatura:'a'.repeat(64),contexto:{teste:Object.fromEntries(Object.entries(body.teste).reverse()),dossier:Object.fromEntries(Object.entries(body.dossier).reverse()),dadosCiclos:body.dadosCiclos}};
+  result=await run(body);assert.equal(result.status,200);assert.equal(saved.p_assinatura,checkpoint.assinatura);
+  const beforeMismatch=calls;
+  result=await run({...body,dossier:{...body.dossier,numerologia:{numero_natal:9}}});assert.equal(result.status,409);assert.equal(calls,beforeMismatch);
+  checkpoint=null;
   for(const text of Object.values(entrada))assert.ok(lastPayload.messages[0].content.includes(text));
   assert.ok(lastPayload.messages[0].content.includes('Minha resposta exata'));
   assert.equal(Object.keys(lastPayload.output_config.format.schema.properties.areas_vida.properties).length,12);

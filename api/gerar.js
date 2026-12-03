@@ -7,6 +7,7 @@ const { avaliarEditorial } = require('./_editorial.js');
 const consulta = require('./_consulta.js');
 const estacoes = require('./_estacoes.js');
 const { createHash } = require('node:crypto');
+const { isDeepStrictEqual } = require('node:util');
 const T = { type: 'string' };
 const obj = props => ({ type: 'object', properties: props, required: Object.keys(props), additionalProperties: false });
 const array = items => ({ type: 'array', items });
@@ -162,14 +163,28 @@ module.exports = async function handler(req, res) {
     const assinaturaExistente = isUpgrade ? null : await rpc('recuperar_assinatura_guardiao', {});
     const recuperando = typeof assinaturaExistente === 'string' &&
       /^[a-f0-9]{64}$/.test(assinaturaExistente) && assinaturaExistente !== assinatura;
-    const assinaturaEfetiva = recuperando ? assinaturaExistente : assinatura;
+    let assinaturaEfetiva = recuperando ? assinaturaExistente : assinatura;
     const params = { p_fase: fase, p_assinatura: assinaturaEfetiva };
     const upgradeRpc=(acao,payload={})=>rpc('guardiao_atualizar_consulta',{
       p_acao:acao,p_mapa_id:atualizarMapaId,p_fase:fase,p_assinatura:assinatura,p_payload:payload
     });
-    const gate = isUpgrade
+    let gate = isUpgrade
       ? await upgradeRpc('iniciar',{teste,dossier,dadosCiclos})
       : await rpc('iniciar_fase_guardiao', params);
+    // JSONB may reorder keys on restore. Use the original reservation only
+    // when the authenticated server snapshot exactly matches this request.
+    if (!isUpgrade && gate.estado === 'questionario_ja_definido') {
+      const checkpoint = await rpc('referencia_geracao_guardiao', {});
+      const original = checkpoint?.contexto;
+      if (/^[a-f0-9]{64}$/.test(checkpoint?.assinatura || '') &&
+          original && isDeepStrictEqual(original.teste, teste) &&
+          isDeepStrictEqual(original.dossier, dossier) &&
+          isDeepStrictEqual(original.dadosCiclos, dadosCiclos)) {
+        assinaturaEfetiva = checkpoint.assinatura;
+        params.p_assinatura = assinaturaEfetiva;
+        gate = await rpc('iniciar_fase_guardiao', params);
+      }
+    }
     if (gate.estado === 'concluido')
       return res.status(409).json({ erro: 'Seu Mapa do Guardião já foi gerado. Acesse seu painel para visualizá-lo e baixar o PDF.', fase });
     if(gate.estado==='nao_encontrado')return res.status(404).json({erro:'Não encontrei esse mapa na sua conta.',fase});

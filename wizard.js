@@ -104,6 +104,7 @@ async function enterPaidReading() {
       return wz();
     }
     W.hasAccess = true;
+    if(await offerResume())return;
     await loadFreeTest();
     reuseFreeAnswers();
     W.screen = 'step';
@@ -116,6 +117,12 @@ async function enterPaidReading() {
   } finally {
     W.busy = false;
   }
+}
+async function offerResume(){
+  const {data,error}=await sb.rpc('referencia_geracao_guardiao');
+  if(error)throw error;
+  if(!data?.contexto)return false;
+  W.screen='retomar';W.err='';W.msg='';wz();return true;
 }
 function freePdfPreview() {
   const pages = [
@@ -296,6 +303,7 @@ function wz() {
     R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Meu Mapa do Guardião</h2><p class="lead">Seu mapa é único. Você pode consultá-lo e baixar o PDF sempre que quiser.</p><div class="wz-list">${W.maps.map(m => `<button type="button" data-map="${m.id}">Mapa de ${fdate(m.created_at)}<small>${esc(m.guardiao || '')} · ${esc(m.potencial || '')}</small></button>`).join('')}</div></div></div>`; return;
   }
   if (s === 'loading') { R.innerHTML = '<div class="wz"><div class="wz-load"><span class="gt-dot"></span><p class="wz-msg">Abrindo…</p></div></div>'; return; }
+  if(s==='retomar'){R.innerHTML='<div class="wz"><div class="wz-card"><h2>Continue seu mapa</h2><p>Seu pagamento e suas respostas estão salvos. Continue de onde parou, sem preencher novamente.</p><button id="wzRetry" type="button">Continuar minha leitura</button></div></div>';return;}
   if (s === 'sincronizar') {
     const total=Object.keys(Entrada.respostasMarcadas(D.ans,GT_Q.length)).length;
     const complete=total>=8 && String(D.name||'').trim().length>=2 &&
@@ -451,6 +459,7 @@ async function afterLogin() {
   if (new URLSearchParams(location.search).get('teste') === 'gratis') return openFreeTest();
   if (!W.hasAccess && W.intent !== 'paid') return openFreeTest();
   if (!W.hasAccess) { W.screen = 'aguardando'; return wz(); }
+  try{if(await offerResume())return;}catch(e){W.err='Não consegui consultar sua leitura salva. Tente de novo.';W.resetError=true;W.screen='erro';return wz();}
   await loadFreeTest();
   reuseFreeAnswers();
   W.screen = 'step'; D.step = D.step || newFirstStep(); wz();
@@ -567,7 +576,11 @@ async function gerar() {
   }
   const dataFixa=andamentoAnterior?.referencia || iso(todayObj);
   // A retry on another day or browser uses the first submitted questionnaire.
-  const frozen=upgrading?andamentoAnterior?.contexto:null;
+  const frozen=andamentoAnterior?.contexto||null;
+  if(!upgrading&&frozen?.perfil&&frozen?.respostas){
+    const pf=frozen.perfil;
+    Object.assign(D,{ans:{...frozen.respostas},name:pf.nome,birth:pf.nascimento,time:pf.hora||'',uf:pf.uf||'',city:pf.cidade||'',lat:pf.lat??'',lon:pf.lon??'',tz:pf.tz??'',dst:!!pf.dst,goal:pf.objetivo,flowVersion:2,estacoesVersion:frozen.teste.versao_estacoes===1?1:0,contextoVersion:frozen.teste.contextos_complementares?1:0,contextosComplementares:frozen.teste.contextos_complementares||{},step:'obj'});
+  }
   if(frozen?.teste?.contexto_atual){
     D.ans._consulta={versao:2,...Entrada.contexto(frozen.teste.contexto_atual)};
     D.goal=intake().questao;W.assinaturaAtualizacao=andamentoAnterior.assinatura;gtSave();
@@ -624,7 +637,7 @@ async function gerar() {
   Object.assign(p, { name: D.name.trim(), birth: D.birth, goal: D.goal.trim(), time: D.time || '', dst: !!D.dst, city: D.city ? `${D.city}, ${D.uf}` : '', lat: parseFloat(D.lat), lon: parseFloat(D.lon), tz: parseFloat(D.tz) });
   p.gt = { ans: Object.assign({}, D.ans) }; D.pid = p.id; db.cur = p.id; refStr = dataFixa; gtSave();
   fillForm(); render();
-  const S = gtScore(D.ans);let dossier = frozen?.dossier || buildDossier('atual');
+  const S = (!upgrading&&frozen?.scores)||gtScore(D.ans);let dossier = frozen?.dossier || buildDossier('atual');
   if (!dossier) { W.busy = false; W.err = 'Não consegui calcular os ciclos. Confira a data de nascimento.'; W.screen = 'erro'; return wz(); }
   if(D.flowVersion!==2)delete dossier.areas;
   else if(!frozen) {dossier.pessoa.nome=p.name;dossier.pessoa.cidade=p.city;dossier.pessoa.nascimento_iso=D.birth;dossier.pessoa.hora_informada=!!D.time;dossier.arcano_pessoal=Entrada.arcanoPessoal(D.birth);}
@@ -776,7 +789,7 @@ document.addEventListener('click', async e => {
   if(t.dataset?.apoio){const c=Contexto.campos.find(x=>x.key===t.dataset.apoio),o=c?.opcoes[Number(t.dataset.escolha)];if(o){D.contextosComplementares={...D.contextosComplementares,[c.key]:o};gtSave();return wz();}return;}
   if(id==='wzOpenReading'){if(!W.mapReady)return;pauseMeditation();if(!W.preparedMaps)W.preparedMaps=new Set();W.preparedMaps.add(W.activeMapId);W.screen='result';wz();window.scrollTo(0,0);return;}
   if (id === 'wzStart') { W.intent = 'free'; if (!W.user) { W.screen = 'auth'; W.mode = 'signup'; return wz(); } if (W.maps.length) return openMap(W.maps[0].id, false); return openFreeTest(); }
-  if (id === 'wzCheckPayment') { if (!(await liberarAcesso())) return; await loadFreeTest(); reuseFreeAnswers(); W.screen = 'step'; D.step = D.step || newFirstStep(); return wz(); }
+  if (id === 'wzCheckPayment') { if (!(await liberarAcesso())) return; if(await offerResume())return; await loadFreeTest(); reuseFreeAnswers(); W.screen = 'step'; D.step = D.step || newFirstStep(); return wz(); }
   if (id === 'wzHave') { W.screen = 'auth'; W.mode = 'login'; W.err = ''; return wz(); }
   if (id === 'wzBackW') { W.screen = 'welcome'; W.err = ''; W.msg = ''; return wz(); }
   if (id === 'wzTabS') { W.mode = 'signup'; W.err = ''; return wz(); }

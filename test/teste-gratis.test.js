@@ -49,8 +49,8 @@ function flow({ signedIn = true, paid = false, profile = null, local = null, sav
     auth,
     rpc: async name => {
       calls.push({ type: 'rpc', name });
-      assert.ok(['tem_acesso_guardiao', 'guardiao_consultar_reinicio'].includes(name), 'RPC inesperado no teste grátis: ' + name);
-      return { data: name === 'tem_acesso_guardiao' ? state.paid : 0, error: null };
+      assert.ok(['tem_acesso_guardiao', 'guardiao_consultar_reinicio', 'referencia_geracao_guardiao'].includes(name), 'RPC inesperado no teste grátis: ' + name);
+      return { data: name === 'tem_acesso_guardiao' ? state.paid : name === 'referencia_geracao_guardiao' ? null : 0, error: null };
     },
     from: table => ({
       select() { return this; },
