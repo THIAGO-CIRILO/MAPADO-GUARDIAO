@@ -74,7 +74,22 @@ module.exports = async function handler(req, res) {
 
   const jwt = /^(?:Bearer) (.+)$/i.exec(req.headers.authorization || '')?.[1];
   if (!jwt || jwt.length > 4096) return res.status(401).json({ erro: 'Entre novamente na sua conta.' });
-  const { fase, teste, dossier, dadosCiclos, atualizarMapaId, leituraGerada } = req.body || {};
+  let { fase, teste, dossier, dadosCiclos, atualizarMapaId, leituraGerada, clienteAdmin } = req.body || {};
+  const adminMode=clienteAdmin!==undefined;
+  let adminSnapshot;
+  const adminRpc=async (acao,parte=null)=>{
+    const response=await fetch(base+'/rest/v1/rpc/guardiao_admin_gerar',{method:'POST',headers:{apikey:publicKey,Authorization:'Bearer '+jwt,'Content-Type':'application/json'},body:JSON.stringify({p_user_id:clienteAdmin,p_acao:acao,p_fase:fase,p_parte:parte}),signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw Error('ADMIN_RPC_DENIED');
+    return response.json();
+  };
+  if(adminMode){
+    if(typeof clienteAdmin!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clienteAdmin)||!Object.hasOwn(SCHEMAS,fase)||atualizarMapaId)return res.status(400).json({erro:'Cliente ou etapa inválida.'});
+    try{adminSnapshot=await adminRpc('referencia');}catch{return res.status(403).json({erro:'Não foi possível autorizar a geração administrativa.'});}
+    if(adminSnapshot.estado==='concluido')return res.status(409).json({erro:'O mapa já está salvo.',fase});
+    if(adminSnapshot.estado!=='ok')return res.status(409).json({erro:'É necessário pagamento ativo e questionário original completo.',fase});
+    ({teste,dossier,dadosCiclos}=adminSnapshot.contexto);
+    leituraGerada=adminSnapshot.leitura;
+  }
   if (!Object.hasOwn(SCHEMAS, fase) || !teste || !dossier ||
       typeof teste !== 'object' || typeof dossier !== 'object' ||
       Array.isArray(teste) || Array.isArray(dossier)) {
@@ -118,7 +133,7 @@ module.exports = async function handler(req, res) {
     if (!user.id || !user.email) return res.status(401).json({ erro: 'Sessão inválida.' });
 
     // A valid login is not a purchase. Confirm access using authenticated Supabase RLS.
-    const entitlement = await fetch(base + '/rest/v1/rpc/tem_acesso_guardiao', {
+    const entitlement = adminMode?null:await fetch(base + '/rest/v1/rpc/tem_acesso_guardiao', {
       method: 'POST',
       headers: {
         apikey: publicKey, Authorization: 'Bearer ' + jwt,
@@ -127,11 +142,11 @@ module.exports = async function handler(req, res) {
       body: '{}',
       signal: AbortSignal.timeout(8000)
     });
-    if (!entitlement.ok) {
+    if (!adminMode&&!entitlement.ok) {
       console.error('Guardiao entitlement lookup failed', entitlement.status);
       return res.status(503).json({ erro: 'Não foi possível conferir seu acesso. Tente novamente em alguns instantes.', fase });
     }
-    if ((await entitlement.json()) !== true) {
+    if (!adminMode&&(await entitlement.json()) !== true) {
       return res.status(403).json({
         erro: 'Seu acesso ao Mapa do Guardião ainda não está liberado. Após a compra, entre usando o mesmo e-mail informado na Kiwify.',
         fase
@@ -160,7 +175,7 @@ module.exports = async function handler(req, res) {
     // saving its map (for example after a site update). Recover ONLY when the
     // same authenticated and paid account has all five original parts ready.
     // The stored signature remains immutable; no stage A-E is re-generated.
-    const assinaturaExistente = isUpgrade ? null : await rpc('recuperar_assinatura_guardiao', {});
+    const assinaturaExistente = adminMode?adminSnapshot.assinatura:isUpgrade ? null : await rpc('recuperar_assinatura_guardiao', {});
     const recuperando = typeof assinaturaExistente === 'string' &&
       /^[a-f0-9]{64}$/.test(assinaturaExistente) && assinaturaExistente !== assinatura;
     let assinaturaEfetiva = recuperando ? assinaturaExistente : assinatura;
@@ -168,12 +183,12 @@ module.exports = async function handler(req, res) {
     const upgradeRpc=(acao,payload={})=>rpc('guardiao_atualizar_consulta',{
       p_acao:acao,p_mapa_id:atualizarMapaId,p_fase:fase,p_assinatura:assinatura,p_payload:payload
     });
-    let gate = isUpgrade
+    let gate = adminMode?await adminRpc('iniciar'):isUpgrade
       ? await upgradeRpc('iniciar',{teste,dossier,dadosCiclos})
       : await rpc('iniciar_fase_guardiao', params);
     // JSONB may reorder keys on restore. Use the original reservation only
     // when the authenticated server snapshot exactly matches this request.
-    if (!isUpgrade && gate.estado === 'questionario_ja_definido') {
+    if (!adminMode && !isUpgrade && gate.estado === 'questionario_ja_definido') {
       const checkpoint = await rpc('referencia_geracao_guardiao', {});
       const original = checkpoint?.contexto;
       if (/^[a-f0-9]{64}$/.test(checkpoint?.assinatura || '') &&
@@ -204,7 +219,7 @@ module.exports = async function handler(req, res) {
     }
     // Reservation is atomic across multiple tabs. Always release failed attempts.
     const release = async () => {
-      try { if(isUpgrade)await upgradeRpc('liberar');else await rpc('liberar_fase_guardiao', params); }
+      try { if(adminMode)await adminRpc('liberar');else if(isUpgrade)await upgradeRpc('liberar');else await rpc('liberar_fase_guardiao', params); }
       catch (e) { console.error('Cannot release phase reservation', fase); }
     };
     liberarReservaPendente = release;
@@ -333,7 +348,7 @@ module.exports = async function handler(req, res) {
         await renderConsulta({guardiao:teste.guardiao_principal?.nome,potencial:teste.potencial_principal?.nome,resultado:{...leituraParaSintese,...parte,entrada_consulta:teste.contexto_atual,dados_pessoa:dossier.pessoa,arcano_pessoal:calculosConsulta.arcano_pessoal}},{});
       }
     }
-    const saved = isUpgrade ? (await upgradeRpc('concluir',parte))?.ok===true : await rpc('concluir_fase_guardiao', { ...params, p_parte: parte });
+    const saved = adminMode?(await adminRpc('concluir',parte))?.ok===true:isUpgrade ? (await upgradeRpc('concluir',parte))?.ok===true : await rpc('concluir_fase_guardiao', { ...params, p_parte: parte });
     if (saved !== true)
       return res.status(503).json({ erro: 'Falha ao salvar a etapa. Aguarde antes de tentar de novo.', fase });
     liberarReservaPendente = null;

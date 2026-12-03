@@ -7,6 +7,7 @@ const cfg=window.APP_CONFIG||{};
 let db=null,me=null,loading=false,items=[],selected=null;
 let manualCase=null,manualMeta=null;
 let resetCase=null,resetBusy=false;
+let generating=false;
 const el=(tag,txt,cls)=>{
  const e=document.createElement(tag);
  if(txt!==undefined&&txt!==null)e.textContent=String(txt);
@@ -99,6 +100,8 @@ async function load(){
    if(c.tem_mapa){
     action.append(button('Baixar PDF',async()=>downloadPdf(c.mapa_id,c),'dark'));
     action.append(button('Marcar entregue',async()=>registerDelivery(c)));
+   }else if(c.tem_questionario&&c.pagamento==='ativo'){
+    action.append(button('Concluir leitura e gerar PDF',async()=>generatePaid(c),'dark'));
    }else if(c.tem_questionario&&c.etapas_prontas===5&&c.pagamento!=='não_localizado'){
     action.append(button('Gerar PDF manualmente',async()=>recover(c),'dark'));
    }else if(!c.tem_questionario&&c.etapas_prontas===5){
@@ -109,7 +112,7 @@ async function load(){
      action.append(button('Zerar cadastro',async()=>openReset(c),'dangerButton'));
    ac.append(action);tr.append(ac);body.append(tr);
   }
-  status(rows.length+' registro(s) encontrados. Nenhuma consulta desta página gera chamadas ao Claude.');
+  status(rows.length+' registro(s) encontrados. Consultar o histórico não consome créditos.');
  }catch(e){status('Falha ao carregar os casos: '+errText(e),true);}
  finally{loading=false;$('refresh').disabled=false;}
 }
@@ -239,6 +242,33 @@ async function copyRequest(c){
    window.prompt('Copie esta orientação para enviar à cliente:',msg);
   }
  }catch(e){window.prompt('Copie esta orientação:',msg);}
+}
+async function generatePaid(c){
+ if(generating)return;
+ if(!c.tem_questionario||c.pagamento!=='ativo'||!validUUID(c.user_id))return status('É necessário pagamento ativo e questionário salvo.',true);
+ if(!window.confirm('Concluir a leitura original de '+c.email+'? Somente as etapas faltantes consumirão créditos. O mapa ficará salvo na conta da pessoa.'))return;
+ generating=true;
+ const controls=[...$('cases').querySelectorAll('button')];controls.forEach(b=>b.disabled=true);$('refresh').disabled=true;
+ try{
+  const history=success(await db.rpc('guardiao_admin_detalhes',{p_user_id:c.user_id}));
+  if(history?.teste?.versao_consulta!==2){if(c.etapas_prontas===5)await recover(c);else throw Error('A leitura antiga ainda não tem todas as etapas necessárias.');return;}
+  const ready=new Set((history.etapas||[]).filter(p=>p.estado==='pronta').map(p=>p.fase));
+  for(const fase of ['a','b','c','e','f','d']){
+   if(ready.has(fase))continue;
+   status('Gerando etapa '+fase.toUpperCase()+' de '+(c.nome||c.email)+' · '+ready.size+'/6 concluídas. Não feche esta página.');
+   const session=success(await db.auth.getSession())?.session;
+   if(!session?.access_token)throw Error('Sua sessão expirou.');
+   const r=await fetch('/api/gerar',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({clienteAdmin:c.user_id,fase})});
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok||!data.ok)throw Error((data.erro||'Não foi possível concluir a etapa')+' (Etapa '+fase.toUpperCase()+')');
+   ready.add(fase);
+  }
+  status('As seis etapas estão prontas. Registrando o mapa…');
+  const id=success(await db.rpc('guardiao_admin_finalizar',{p_user_id:c.user_id}));
+  if(!validUUID(id))throw Error('O mapa não foi registrado.');
+  await load();await downloadPdf(id,c);
+ }catch(e){status('Não foi possível concluir: '+errText(e)+'. As etapas prontas permanecem salvas; retome depois.',true);}
+ finally{generating=false;controls.forEach(b=>b.disabled=false);$('refresh').disabled=false;}
 }
 async function recover(c){
  if(!c.tem_questionario||c.etapas_prontas!==5)return status('Não há material suficiente para uma recuperação segura.',true);

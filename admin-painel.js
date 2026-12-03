@@ -43,7 +43,7 @@ function draw(){
   const list=ROWS.filter(({p,m,h})=>{const l=labels(m,h);return (!pending||(!m&&h?.pagamento))&&(!q||[p.nome,p.email,p.cidade,p.uf,l.guardiao,l.ferida,l.potencial].join(' ').toLowerCase().includes(q));});
   $('rows').innerHTML=list.map(({p,m,h})=>{
     const l=labels(m,h),g=l.guardiao||'', status=state(p,m,h);
-    const action=m?'<a class="btn ghost" href="/?ver='+encodeURIComponent(m.id)+'">Abrir mapa</a>':h?.questionario?'<a class="btn ghost" href="/recuperacao#busca='+encodeURIComponent(p.email||'')+'">Ver respostas</a>':'';
+    const action=m?'<a class="btn ghost" href="/?ver='+encodeURIComponent(m.id)+'">Abrir mapa</a>':h?.questionario?'<a class="btn ghost" href="/recuperacao#busca='+encodeURIComponent(p.email||'')+'">'+(h.pagamento?'Gerar PDF / Ver respostas':'Ver respostas')+'</a>':'';
     return '<tr><td>'+fd(p.created_at)+(m?'<small>mapa em '+fd(m.created_at)+'</small>':'')+'</td><td><b>'+esc(p.nome||'—')+'</b><small>'+esc(p.email)+'</small></td><td>'+fd(p.nascimento)+(p.hora?'<small>'+esc(p.hora)+'</small>':'')+'</td><td>'+esc(p.cidade||'')+(p.uf?', '+esc(p.uf):'')+'</td><td>'+(g?'<span class="tag">'+esc(g.replace(/^Guardião d[aeo] /,''))+'</span>':'')+'</td><td>'+esc(l.ferida||'')+'</td><td>'+esc(l.potencial||'')+'</td><td>'+esc((p.objetivo||'').slice(0,90))+((p.objetivo||'').length>90?'…':'')+'</td><td><b>'+esc(status)+'</b>'+(h?.pagamento?'<small>Pagamento aprovado</small>':'')+'</td><td>'+action+'</td></tr>';
   }).join('')||'<tr><td colspan="10" class="none">Nenhum resultado.</td></tr>';
 }
