@@ -294,6 +294,8 @@ async function registerDelivery(c){
  }catch(e){status('Não foi possível registrar a entrega: '+errText(e),true);}
 }
 function ready(){
+ const initialSearch=new URLSearchParams(location.hash.slice(1)).get('busca');
+ if(initialSearch)$('search').value=initialSearch.slice(0,150);
  $('loginForm').addEventListener('submit',login);
  $('searchForm').addEventListener('submit',e=>{e.preventDefault();load()});
  $('refresh').addEventListener('click',load);

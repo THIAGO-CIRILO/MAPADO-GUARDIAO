@@ -211,6 +211,13 @@ if admin_code.count(admin_app) != 1:
     raise SystemExit("Could not safely place the Claude credits access inside the admin panel")
 admin_credits = (root / 'admin-creditos.html').read_text(encoding='utf-8')
 admin_code = admin_code.replace(admin_app, admin_app + '\n' + admin_credits, 1)
+admin_code = admin_code.replace('<span>cadastros sem mapa</span></div></div>', '<span>cadastros sem mapa</span></div><div class="stat"><b id="sP">0</b><span>pagos sem mapa</span></div></div>', 1)
+admin_code = admin_code.replace('<button class="ghost" id="csv"', '<label style="display:flex;align-items:center;gap:6px"><input style="width:auto" type="checkbox" id="onlyPaidPending">Só pagos sem mapa</label><button class="ghost" id="refreshAdmin" type="button">Atualizar</button><button class="ghost" id="csv"', 1)
+admin_code = admin_code.replace('<th>Objetivo</th><th></th>', '<th>Objetivo</th><th>Situação</th><th></th>', 1)
+admin_start = admin_code.index('<script>\nconst C = window.APP_CONFIG')
+admin_end = admin_code.index('</script>', admin_start)
+admin_code = admin_code[:admin_start] + '<script src="/admin-painel.js?v=20261203"></script>' + admin_code[admin_end+len('</script>'):]
+shutil.copyfile(root / 'admin-painel.js', out / 'admin-painel.js')
 library_link = '<a id="guardiaoLibraryLink" href="/biblioteca" style="position:fixed;bottom:18px;right:18px;z-index:9999;background:#F04A12;color:#fff;padding:11px 17px;border-radius:10px;text-decoration:none;font:700 13px system-ui,sans-serif;box-shadow:0 6px 22px #351A1444">Biblioteca de livros</a>'
 if admin_code.count("</body>") != 1:
     raise SystemExit("Could not safely add the private library navigation to admin")
