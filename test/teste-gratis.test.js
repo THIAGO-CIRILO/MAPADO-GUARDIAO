@@ -169,6 +169,16 @@ test('a entrada pública vende o PDF com imagens reais e oferece o teste grátis
 test('o teste grátis entrega apenas um Guardião e seis prévias bloqueadas, sem geração de IA', async () => {
   const f=flow({signedIn:false,query:'?teste=gratis'});
   try{
+    await waitFor(()=>f.$('wzFreeStart'));
+    assert.match(f.w.document.querySelector('.wz-free-copy h1').textContent,/escolhendo por você/);
+    assert.match(f.$('wzFreeStart').textContent,/Descobrir meu Guardião Grátis/);
+    assert.equal(f.w.document.querySelectorAll('.wz-free-steps article').length,3);
+    assert.ok(!f.$('wzFreeName'));
+    f.click('wzFreeStartBottom');
+    await waitFor(()=>f.$('wzFreeName'));
+    f.click('wzBackW');
+    await waitFor(()=>f.$('wzFreeStart'));
+    f.click('wzFreeStart');
     await waitFor(()=>f.$('wzFreeName'));
     f.type('wzFreeName','Ana Teste');f.type('wzEmail',USER.email);f.type('wzPass','senha-de-teste');f.click('wzAuth');
     await answerFree(f);

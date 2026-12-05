@@ -202,6 +202,45 @@ function wz() {
   const R = root(), s = W.screen;
   if (s === 'boot') { R.innerHTML = '<div class="wz"><div class="wz-load"><span class="gt-dot"></span><p class="wz-msg">Carregando…</p></div></div>'; return; }
   if (s === 'config') { R.innerHTML = '<div class="wz"><div class="wz-card"><h2>Falta configurar</h2><p class="lead">Preencha o arquivo <b>config.js</b> com o endereço e a chave pública do seu Supabase (veja o README) e publique de novo.</p></div></div>'; return; }
+  if (s === 'freeWelcome') {
+    R.innerHTML = `
+      <main class="wz wz-free-welcome">
+        <section class="wz-card wz-free-hero">
+          <div class="wz-free-copy">
+            <span class="eyebrow">CAMPO GUARDIÃO · TESTE GRATUITO</span>
+            <h1>Descubra o que está escolhendo por você <em>antes mesmo de você perceber.</em></h1>
+            <p class="wz-sub">Você já sabe muita coisa sobre si. Mas, quando chega a hora de agir, por que continua repetindo aquilo que gostaria de mudar?</p>
+            <p>Em cinco perguntas, identifique o Guardião que mais aparece nas suas respostas e entenda o que ele tenta proteger.</p>
+            <button class="wz-free-start" id="wzFreeStart" type="button">Descobrir meu Guardião Grátis <span aria-hidden="true">→</span></button>
+            <div class="wz-free-meta"><span>5 perguntas</span><span>Resultado na hora</span><span>Sem pagamento</span></div>
+            <button class="wz-link" id="wzHave" type="button">Já tenho conta</button>
+          </div>
+          <div class="wz-free-visual">
+            <div class="wz-free-example">
+              <span class="eyebrow">EXEMPLO DE RESULTADO</span>
+              <div class="wz-free-emblem" aria-hidden="true"><svg viewBox="0 0 84 84" fill="none"><circle cx="42" cy="42" r="38" stroke="currentColor" stroke-width="1"/><circle cx="42" cy="42" r="30" stroke="currentColor" stroke-dasharray="2 5"/><path d="M42 17c9 8 16 11 22 13v12c0 13-9 22-22 29-13-7-22-16-22-29V30c6-2 13-5 22-13Z" stroke="currentColor" stroke-width="1.5"/><path d="M42 29v26M29 42h26M33 33l18 18m0-18-18 18" stroke="currentColor" stroke-width="1.3"/><circle cx="42" cy="42" r="5" fill="currentColor"/></svg></div>
+              <small>O Guardião que mais apareceu</small>
+              <h2>Perfeccionismo</h2>
+              <p>Tenta proteger você do erro e do julgamento. O preço pode ser adiar decisões mesmo quando já tem o suficiente para começar.</p>
+              <div class="wz-free-example-note">Você não é o padrão. Você pode reconhecer quando ele assume o comando.</div>
+            </div>
+          </div>
+        </section>
+        <section class="wz-card wz-free-explainer">
+          <span class="eyebrow">O QUE É UM GUARDIÃO?</span>
+          <h2>Algumas reações aprenderam a proteger você.</h2>
+          <p>No Campo Guardião, chamamos de Guardião uma forma de proteção que pode aparecer nas suas escolhas: evitar julgamento, manter um vínculo ou buscar segurança. O problema começa quando essa proteção decide por você mesmo quando já existe outra possibilidade.</p>
+          <div class="wz-free-steps">
+            <article><span>01</span><h3>Cadastre-se grátis</h3><p>Nome, e-mail e uma senha para salvar seu resultado.</p></article>
+            <article><span>02</span><h3>Responda cinco perguntas</h3><p>Escolha as respostas que mais têm a ver com a sua vida hoje.</p></article>
+            <article><span>03</span><h3>Conheça seu Guardião</h3><p>Veja o padrão que mais apareceu e como ele pode influenciar suas escolhas.</p></article>
+          </div>
+          <button class="wz-free-start" id="wzFreeStartBottom" type="button">Descobrir meu Guardião Grátis <span aria-hidden="true">→</span></button>
+          <p class="gt-note">O teste é gratuito e reflexivo, não é um diagnóstico. O Mapa completo é opcional.</p>
+        </section>
+      </main>`;
+    return;
+  }
   if (s === 'welcome') {
     R.innerHTML = `
       <div class="wz wz-paid-welcome">
@@ -225,13 +264,13 @@ function wz() {
   if (s === 'auth') {
     const m = W.mode;
     const freeSignup=m==='signup'&&W.intent==='free';
-    R.innerHTML = `<div class="wz"><div class="wz-card"><h2>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Recuperar senha' : 'Criar a sua conta'}</h2><p class="lead">${m === 'forgot' ? 'Digite o seu e-mail e enviaremos um link para criar uma nova senha.' : freeSignup ? 'Crie sua conta grátis para salvar o resultado das cinco perguntas.' : 'Use o mesmo e-mail da compra para consultar seu mapa pelo celular ou computador.'}</p>
+    R.innerHTML = `<div class="wz"><div class="wz-card"><h2>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Recuperar senha' : freeSignup ? 'Comece seu teste gratuito' : 'Criar a sua conta'}</h2><p class="lead">${m === 'forgot' ? 'Digite o seu e-mail e enviaremos um link para criar uma nova senha.' : freeSignup ? 'Cadastre seu nome e e-mail e crie uma senha para salvar seu resultado. Depois, responda às cinco perguntas. Sem pagamento.' : 'Use o mesmo e-mail da compra para consultar seu mapa pelo celular ou computador.'}</p>
       ${m === 'forgot' ? '' : `<div class="wz-tabs" role="tablist"><button type="button" role="tab" id="wzTabS" aria-selected="${m === 'signup'}">Criar conta</button><button type="button" role="tab" id="wzTabL" aria-selected="${m === 'login'}">Já tenho conta</button></div>`}
       ${freeSignup ? '<label>Seu nome<input id="wzFreeName" autocomplete="name" maxlength="120" value="'+esc(W.freeName||'')+'"></label>' : ''}
       <label>E-mail<input id="wzEmail" type="email" autocomplete="email" inputmode="email" value="${esc(W.email || '')}"></label>
       ${m === 'forgot' ? '' : `<label>Senha${m === 'signup' ? ' (mínimo 6 caracteres)' : ''}<input id="wzPass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}"></label>`}
       <p class="wz-err" role="alert">${esc(W.err)}</p><p class="wz-msg">${esc(W.msg)}</p>
-      <div class="wz-nav"><button class="ghost" id="wzBackW" type="button">Voltar</button><button id="wzAuth" type="button"${W.busy ? ' disabled' : ''}>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Enviar link' : 'Criar conta'}</button></div>
+      <div class="wz-nav"><button class="ghost" id="wzBackW" type="button">Voltar</button><button id="wzAuth" type="button"${W.busy ? ' disabled' : ''}>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Enviar link' : freeSignup ? 'Começar meu teste grátis' : 'Criar conta'}</button></div>
       ${m === 'login' ? '<button class="wz-link" id="wzForgot" type="button">Esqueci a minha senha</button>' : ''}</div></div>`; return;
   }
   if (s === 'aguardando') {
@@ -730,17 +769,17 @@ document.addEventListener('click', async e => {
   }
   if (id === 'wzFreePrev' && W.screen === 'freeQuiz') {
     if (F.step > 0) F.step -= 1;
-    else W.screen = 'welcome';
+    else W.screen = 'freeWelcome';
     wz();
     return window.scrollTo(0, 0);
   }
-  if (id === 'wzFreeStart') { W.intent='free'; if(!W.user){W.screen='auth';W.mode='signup';W.err='';W.msg='';return wz();} return openFreeTest(); }
+  if (id === 'wzFreeStart' || id === 'wzFreeStartBottom') { W.intent='free'; if(W.screen==='welcome'){W.screen='freeWelcome';wz();return window.scrollTo(0,0);} if(!W.user){W.screen='auth';W.mode='signup';W.err='';W.msg='';wz();return window.scrollTo(0,0);} return openFreeTest(); }
   if(id==='wzFreeSave')return saveFreeTest();
   if(id==='wzFreePaid')return enterPaidReading();
   if (id === 'wzStart') { W.intent = 'paid'; if (!W.user) { W.screen = 'auth'; W.mode = 'signup'; W.msg='Use o mesmo e-mail utilizado na compra.'; return wz(); } return enterPaidReading(); }
   if (id === 'wzCheckPayment') { if (!(await liberarAcesso())) return; if(await offerResume())return; await loadFreeTest(); reuseFreeAnswers(); W.screen = 'step'; D.step = D.step || newFirstStep(); return wz(); }
   if (id === 'wzHave') { W.screen = 'auth'; W.mode = 'login'; W.err = ''; return wz(); }
-  if (id === 'wzBackW') { W.screen = 'welcome'; W.err = ''; W.msg = ''; return wz(); }
+  if (id === 'wzBackW') { W.screen = W.intent==='free'?'freeWelcome':'welcome'; W.err = ''; W.msg = ''; return wz(); }
   if (id === 'wzTabS') { W.mode = 'signup'; W.err = ''; return wz(); }
   if (id === 'wzTabL') { W.mode = 'login'; W.err = ''; return wz(); }
   if (id === 'wzForgot') { W.mode = 'forgot'; W.err = ''; return wz(); }
@@ -910,7 +949,7 @@ async function boot() {
     W.msg = 'Crie sua conta com o mesmo e-mail utilizado na compra da Kiwify.';
     return wz();
   }
-  if(W.intent==='free'){W.screen='auth';W.mode='signup';return wz();}
+  if(W.intent==='free'){W.screen='freeWelcome';return wz();}
   if(params.get('entrar')==='1'){W.screen='auth';W.mode='login';return wz();}
   W.screen = 'welcome'; wz();
 }
