@@ -198,12 +198,15 @@ function drawBar() {
   bar.hidden = W.screen === 'boot';
 }
 function wz() {
+  document.body.classList.toggle('free-landing',W.screen==='freeWelcome');
+  document.body.classList.toggle('free-flow',W.screen==='freeWelcome'||W.screen==='freeQuiz'||W.screen==='freeResult'||(W.screen==='auth'&&W.intent==='free'));
   drawBar();
   const R = root(), s = W.screen;
   if (s === 'boot') { R.innerHTML = '<div class="wz"><div class="wz-load"><span class="gt-dot"></span><p class="wz-msg">Carregando…</p></div></div>'; return; }
   if (s === 'config') { R.innerHTML = '<div class="wz"><div class="wz-card"><h2>Falta configurar</h2><p class="lead">Preencha o arquivo <b>config.js</b> com o endereço e a chave pública do seu Supabase (veja o README) e publique de novo.</p></div></div>'; return; }
   if (s === 'freeWelcome') {
     R.innerHTML = `
+      <header class="free-site-header"><div class="free-site-nav"><a class="free-site-brand" href="/venda">Mapa do Guardião<small>Campo Guardião · Thiago Cervi</small></a><button class="free-site-login" id="wzHave" type="button">Já tenho conta</button></div></header>
       <main class="wz wz-free-welcome">
         <section class="wz-card wz-free-hero">
           <div class="wz-free-copy">
@@ -211,9 +214,8 @@ function wz() {
             <h1>Descubra o que está escolhendo por você <em>antes mesmo de você perceber.</em></h1>
             <p class="wz-sub">Você já sabe muita coisa sobre si. Mas, quando chega a hora de agir, por que continua repetindo aquilo que gostaria de mudar?</p>
             <p>Em cinco perguntas, identifique o Guardião que mais aparece nas suas respostas e entenda o que ele tenta proteger.</p>
-            <button class="wz-free-start" id="wzFreeStart" type="button">Descobrir meu Guardião Grátis <span aria-hidden="true">→</span></button>
+            <button class="wz-free-start" id="wzFreeStart" type="button">Descobrir meu Guardião Grátis</button>
             <div class="wz-free-meta"><span>5 perguntas</span><span>Resultado na hora</span><span>Sem pagamento</span></div>
-            <button class="wz-link" id="wzHave" type="button">Já tenho conta</button>
           </div>
           <div class="wz-free-visual">
             <div class="wz-free-example">
@@ -235,10 +237,10 @@ function wz() {
             <article><span>02</span><h3>Responda cinco perguntas</h3><p>Escolha as respostas que mais têm a ver com a sua vida hoje.</p></article>
             <article><span>03</span><h3>Conheça seu Guardião</h3><p>Veja o padrão que mais apareceu e como ele pode influenciar suas escolhas.</p></article>
           </div>
-          <button class="wz-free-start" id="wzFreeStartBottom" type="button">Descobrir meu Guardião Grátis <span aria-hidden="true">→</span></button>
+          <button class="wz-free-start" id="wzFreeStartBottom" type="button">Descobrir meu Guardião Grátis</button>
           <p class="gt-note">O teste é gratuito e reflexivo, não é um diagnóstico. O Mapa completo é opcional.</p>
         </section>
-      </main>`;
+      </main><aside class="free-site-sticky" aria-label="Começar teste gratuito"><div><p><b>Teste gratuito</b><small>5 perguntas · Resultado na hora</small></p><button class="wz-free-start" id="wzFreeStartSticky" type="button">Descobrir meu Guardião</button></div></aside>`;
     return;
   }
   if (s === 'welcome') {
@@ -773,7 +775,7 @@ document.addEventListener('click', async e => {
     wz();
     return window.scrollTo(0, 0);
   }
-  if (id === 'wzFreeStart' || id === 'wzFreeStartBottom') { W.intent='free'; if(W.screen==='welcome'){W.screen='freeWelcome';wz();return window.scrollTo(0,0);} if(!W.user){W.screen='auth';W.mode='signup';W.err='';W.msg='';wz();return window.scrollTo(0,0);} return openFreeTest(); }
+  if (id === 'wzFreeStart' || id === 'wzFreeStartBottom' || id === 'wzFreeStartSticky') { W.intent='free'; if(W.screen==='welcome'){W.screen='freeWelcome';wz();return window.scrollTo(0,0);} if(!W.user){W.screen='auth';W.mode='signup';W.err='';W.msg='';wz();return window.scrollTo(0,0);} return openFreeTest(); }
   if(id==='wzFreeSave')return saveFreeTest();
   if(id==='wzFreePaid')return enterPaidReading();
   if (id === 'wzStart') { W.intent = 'paid'; if (!W.user) { W.screen = 'auth'; W.mode = 'signup'; W.msg='Use o mesmo e-mail utilizado na compra.'; return wz(); } return enterPaidReading(); }

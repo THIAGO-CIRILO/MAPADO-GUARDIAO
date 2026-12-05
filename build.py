@@ -66,7 +66,7 @@ def use_real_auth(html, filename):
     return html
 
 # Shared intake, page model, and PDF layout for the personalized consultation.
-for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js','consulta.css','hero-composition.css','meditacao.html','teste-gratis.js'):
+for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js','consulta.css','hero-composition.css','wizard.css','meditacao.html','teste-gratis.js'):
     shutil.copyfile(root / filename, out / filename)
 shutil.copytree(root / 'assets/fonts', out / 'fonts', dirs_exist_ok=True)
 shutil.copytree(root / 'assets/audio', out / 'audio', dirs_exist_ok=True)
@@ -110,7 +110,7 @@ consulta_scripts = ''.join('<script src="/'+name+'?v=20261114-pdf-completo"></sc
 consulta_scripts += '<script src="/teste-gratis.js?v=20261130-gratis"></script>\n'
 
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
-html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-prints-reais"><link rel="stylesheet" href="/hero-composition.css?v=20261205"></head>', 1)
+html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-prints-reais"><link rel="stylesheet" href="/hero-composition.css?v=20261205"><link rel="stylesheet" href="/wizard.css?v=20261205-editorial"></head>', 1)
 
 # Keep the detailed on-screen reading but remove the repetitive disclaimer embedded
 # in the old archive. Editorial responsibility is handled by the new server prompt.
