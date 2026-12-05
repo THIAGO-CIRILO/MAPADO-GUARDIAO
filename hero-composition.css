@@ -1,0 +1,15 @@
+/* Vitrine do produto: páginas reais, sem substituir ou alterar o PDF. */
+.pdf-showcase{position:relative;display:block;isolation:isolate;width:100%;max-width:580px;aspect-ratio:1/1.06;margin:0 auto;text-decoration:none;outline-offset:4px;}
+.pdf-showcase::before{content:"";position:absolute;inset:15% 2% 9%;z-index:-1;background:radial-gradient(ellipse at center,#d6a07836 0,transparent 72%);}
+.pdf-showcase .showcase-paper{position:absolute;display:block;width:48%;height:auto;max-width:none;max-height:none;margin:0;border:1px solid #d2c4b4;border-radius:2px;box-shadow:0 13px 25px #351a142b;background:#faf6ee;object-fit:contain;transform-origin:center;}
+.pdf-showcase .sheet-back{left:6%;top:18%;transform:rotate(-12deg);z-index:1;}
+.pdf-showcase .sheet-right{right:5%;top:21%;transform:rotate(12deg);z-index:2;}
+.pdf-showcase .sheet-front{left:7%;top:38%;width:45%;transform:rotate(-7deg);z-index:3;}
+.pdf-showcase .showcase-phone{position:absolute;z-index:4;left:24%;top:3%;width:52%;aspect-ratio:0.595;box-sizing:border-box;padding:2.3%;border:1px solid #675951;border-radius:12%/7%;background:linear-gradient(135deg,#53423a 0%,#211b18 23%,#302620 70%,#5d4c43 100%);box-shadow:0 24px 45px #351a144c,0 2px 7px #351a1440;transform:rotate(-2deg);}
+.pdf-showcase .showcase-screen{position:relative;display:flex;flex-direction:column;justify-content:center;height:100%;overflow:hidden;border-radius:9%/5.4%;background:#faf6ee;border:1px solid #171310;}
+.pdf-showcase .showcase-notch{position:absolute;z-index:2;top:2.3%;left:34%;width:32%;height:2.3%;border-radius:100px;background:#211b18;}
+.pdf-showcase .showcase-phone-label{display:block;text-align:center;font:700 clamp(6px,1.1vw,10px)/1.2 Figtree,Arial,sans-serif;letter-spacing:.08em;color:#9e4b29;text-transform:uppercase;padding:8% 4% 3%;}
+.pdf-showcase .showcase-phone .showcase-page{display:block;width:100%;height:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;object-fit:contain;}
+.pdf-showcase .showcase-bottom{display:block;width:30%;height:1%;border-radius:100px;background:#5f5149;margin:4% auto 2%;}
+.pdf-showcase:focus-visible{outline:2px solid #c34d1b;border-radius:10px;}
+@media(max-width:650px){.pdf-showcase{max-width:445px;aspect-ratio:1/1.08;}.pdf-showcase .showcase-phone{width:55%;left:22.5%;top:3%;padding:2.4%;}.pdf-showcase .showcase-paper{width:49%;}.pdf-showcase .sheet-front{width:46%;}}

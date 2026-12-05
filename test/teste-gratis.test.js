@@ -157,6 +157,8 @@ test('a entrada pública vende diretamente o PDF com as imagens reais, inclusive
       assert.match(f.w.document.querySelector('.wz-paid-copy h1').textContent, /próximo passo possível.*10 minutos/);
       assert.equal(f.w.document.querySelector('.wz-paid-copy .wz-free-cta').href, gratis.checkout);
       assert.equal(f.w.document.querySelectorAll('.wz-paid-gallery img').length, 7);
+      assert.equal(f.w.document.querySelectorAll('.pdf-showcase .showcase-paper').length,3);
+      assert.equal(f.w.document.querySelector('.showcase-phone .showcase-page').getAttribute('src'),'/previas/pdf-resposta.webp');
       assert.ok(!f.$('wzFreeNext'));
       assert.ok(!f.$('wzFreeStart'));
       assert.deepEqual(f.errors, []);
