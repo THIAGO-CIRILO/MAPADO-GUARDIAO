@@ -190,6 +190,11 @@ test('o teste grátis entrega apenas um Guardião e seis prévias bloqueadas, se
     assert.equal(f.calls.find(c=>c.type==='signup').payload.origem,'teste_gratis');
     assert.match(f.w.document.querySelector('.wz-free-result h1').textContent,/Seu Guardião é:/);
     assert.equal(f.w.document.querySelectorAll('.wz-locked').length,6);
+    assert.equal(f.w.document.querySelectorAll('.wz-locked .locked-sheet').length,12);
+    assert.equal(f.w.document.querySelectorAll('.free-offer-sheets .locked-sheet').length,4);
+    assert.equal(f.w.document.querySelectorAll('.wz-locked .locked-tag').length,6);
+    for(const img of f.w.document.querySelectorAll('.wz-free-result .locked-sheet'))assert.ok(fs.existsSync(path.join(ROOT,'public',img.getAttribute('src'))));
+    assert.match(f.w.document.querySelector('.free-offer-mockup figcaption').textContent,/Páginas de exemplo/);
     assert.equal(f.w.document.querySelector('.wz-free-result .wz-free-cta').href,gratis.checkout);
     assert.equal(f.calls.filter(c=>c.type==='fetch'&&c.url.startsWith('/api/')).length,0);
     assert.ok(!f.$('wzContext'));
