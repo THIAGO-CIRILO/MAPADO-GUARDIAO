@@ -9,7 +9,19 @@
  const signos=['Áries','Touro','Gêmeos','Câncer','Leão','Virgem','Libra','Escorpião','Sagitário','Capricórnio','Aquário','Peixes'];
  const promessa={inicio:'O seu lugar de potência é onde',destaque:'a sua energia rende mais e custa menos.'};
  const meditacao='https://mapado-guardiao.vercel.app/meditacao';
- const paginasDoPDF=12;
+ const paginasDoPDF=13;
+ const contatoAoVivo='mailto:contato.energystudio@gmail.com?subject=Quero%20meu%20Mapa%20do%20Guardi%C3%A3o%20da%20Alma';
+ const conviteCurto='Seu mapa te mostrou quem está te segurando. Quer descobrir comigo, ao vivo, o que a sua alma está pedindo agora? Encontro individual de 2 horas, online, R$ 495.';
+ function elementoNatal(r){
+  const natal=r.estudo_estacoes?.natal;
+  const nomes=['Fogo','Terra','Ar','Água'],contagem=[0,0,0,0];
+  const planetas=['Sol','Lua','Mercúrio','Vênus','Marte','Júpiter','Saturno','Urano','Netuno','Plutão'];
+  const pos=planetas.map(p=>natal?.[p]?.longitude).filter(v=>typeof v==='number'&&Number.isFinite(v));
+  if(pos.length<9)return null;
+  pos.forEach(v=>contagem[Math.floor(((v%360+360)%360)/30)%4]++);
+  const min=Math.min(...contagem),menos=nomes.filter((_,i)=>contagem[i]===min);
+  return card('Elementos no mapa natal', 'Menor presença: '+menos.join(' e ')+'. '+nomes.map((n,i)=>n+': '+contagem[i]).join(' · ')+'. Leitura simbólica de '+pos.length+' posições, não uma medição da sua energia.',{fullWidth:true});
+ }
  const atalhosPDF=[
   {label:'Tabela e plano de 72h',page:2},{label:'Estação atual e meses',page:3},
   {label:'Suas respostas',page:6},{label:'As 12 áreas',page:8},
@@ -209,6 +221,7 @@
   acao.table=tabelaPDF(rows.slice(0,3));
   acao.after=[card('Se a situação não aparecer em três dias',
    'Pense na última vez em que aconteceu e escreva a resposta que daria hoje. Deixe a frase à mão para a próxima vez.')];
+  acao.cta={text:conviteCurto,label:'Quero fazer ao vivo',url:contatoAoVivo};
 
   if(estacao.estacao){
    const box=estacao.blocks[0];
@@ -220,6 +233,8 @@
   }
   estacao.blocks=estacao.blocks.map(b=>b.label==='Seu arcano pessoal'&&nomeArcano?
    {...b,label:'Arcano pessoal · '+trecho(nomeArcano,65)}:b);
+  const elemento=elementoNatal(r);
+  if(elemento)estacao.blocks.push(elemento);
 
   mensais.forEach((page,i)=>{
    page.blocks=page.blocks.map((b,j)=>{
@@ -306,6 +321,18 @@
     blocks:dias,
     after:[card('Como conferir o que mudou',trecho(r.pergunta,170)||
      'Anote o que você fez, o que aconteceu e qual resposta quer repetir.',{tone:'soft'})]
+   },
+   {
+    title:'Um convite, não uma oferta',section:'MAPA DO GUARDIÃO DA ALMA',
+    intro:'Você já sabe qual Guardião está gastando a sua energia. '+(elemento?'Já sabe qual elemento está menos representado no seu mapa. ':'')+'Já tem o seu plano de 72 horas. O mapa te mostrou o caminho. Agora eu quero te fazer uma pergunta:',
+    blocks:[
+     card('Você quer caminhar esse caminho comigo, ao vivo?','O Mapa do Guardião da Alma é um encontro individual de 2 horas, online, só eu e você. Não é uma leitura pronta. É a gente fazendo as perguntas juntas para a sua alma.',{tone:'soft'}),
+     card('1. Reconhecer - o espelho do agora','O que está se repetindo nos relacionamentos, no trabalho, nas emoções e na espiritualidade. O que pede atenção agora.'),
+     card('2. Escutar - a voz da alma','Uma prática intuitiva e simbólica com 5 perguntas: como você está, o que é importante agora, o cenário maior, o seu desafio concreto e como atravessá-lo.'),
+     card('3. Direcionar - o mapa da jornada','Astrologia, numerologia, arcanos, setênios e os elementos juntos, para mostrar suas potências, seus ciclos e o que você já pode começar.'),
+     card('O que você recebe','Você sai com o Relatório do Guardião da Alma e o Relatório dos Ciclos de Vida, com a estação que a sua alma está atravessando. A ferramenta vem depois da pessoa. Sempre. Por isso esse encontro é individual e as vagas por semana são poucas, porque são 2 horas só para você.')
+    ],
+    cta:{text:'Investimento: R$ 495,00',label:'Quero fazer meu Mapa do Guardião da Alma ao vivo',url:contatoAoVivo,post:'Se não for agora, tudo bem. Faça primeiro o seu plano de 72 horas. Quando sentir que precisa de alguém do seu lado para atravessar, esse convite continua aqui.\nDeus abençoe. E alegria, sempre!\nThiago'}
    }
   ];
 

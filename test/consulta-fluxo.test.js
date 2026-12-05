@@ -95,7 +95,7 @@ test('questionário salva contexto, oferece meditação e baixa a leitura comple
   assert.equal(sintesePage.querySelectorAll('details.consulta-original').length,5);
   assert.ok([...sintesePage.querySelectorAll('details.consulta-original')].every(d=>!d.open));
   assert.equal(w.document.querySelectorAll('.consulta-details[open]').length,0);
-  assert.match($('wzPdf29').textContent,/12 páginas/);
+  assert.match($('wzPdf29').textContent,/13 páginas/);
   assert.ok(w.document.body.textContent.includes(entrada.cena));
   assert.equal(w.document.querySelector('.consulta-promise strong').textContent,'a sua energia rende mais e custa menos.');
   assert.equal(w.document.querySelector('.consulta-card--potencia h3').textContent,partes().b.lugar_potencia.titulo);
@@ -103,7 +103,7 @@ test('questionário salva contexto, oferece meditação e baixa a leitura comple
   await waitFor(()=>$('gtPdfSt').textContent==='Seu PDF está pronto.');
   assert.equal(downloaded?.type,'application/pdf');
   const bytes=Buffer.from(await downloaded.arrayBuffer());
-  assert.equal((bytes.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,12);
+  assert.equal((bytes.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,13);
   assert.match(bytes.toString('latin1'),/\/D \(pagina11\)/, 'O atalho da prática aponta para a página 11.');
   assert.match(bytes.toString('latin1'),/https:\/\/mapado-guardiao\.vercel\.app\/meditacao/);
   assert.equal(calls.length,6,'Baixar não dispara outra leitura.');
@@ -114,16 +114,16 @@ test('questionário salva contexto, oferece meditação e baixa a leitura comple
   assert.ok(!errors.length,errors.join('\n'));
  }finally{w.close();global.fetch=originalFetch;process.env=originalEnv;}
 });
-test('PDF alternativo do navegador entrega as 12 páginas',async()=>{
+test('PDF alternativo do navegador entrega as 13 páginas',async()=>{
  const jsPDF=require('jspdf').jsPDF;let output;
  const context={window:{jspdf:{jsPDF:function(opts){const doc=new jsPDF(opts);doc.save=()=>{output=Buffer.from(doc.output('arraybuffer'));};return doc;}},GuardiaoConsulta:require('../consulta-modelo.js'),GuardiaoPdfLayout:require('../consulta-pdf-layout.js')},fetch:async url=>({ok:true,arrayBuffer:async()=>{const b=fs.readFileSync(path.join(ROOT,'assets',url));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}}),btoa:s=>Buffer.from(s,'binary').toString('base64'),Uint8Array};
  vm.runInNewContext(fs.readFileSync(path.join(ROOT,'consulta-pdf-browser.js'),'utf8'),context);
  const m=mapa();await context.window.GuardiaoPdfConsulta.download({name:'Ana Exemplo',gt:{res:m.resultado,ans:m.respostas}},null,{});
  assert.ok(output);fs.writeFileSync(path.join(ROOT,'qa/consulta-navegador.pdf'),output);
- assert.equal((output.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,12);
+ assert.equal((output.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,13);
  for(const key of Object.keys(m.resultado.sintese_respostas))m.resultado.sintese_respostas[key]=('responsabilidade '.repeat(45)).slice(0,375).trim();
  m.resultado.objetivo.leitura=Array(75).fill('clareza').join(' ')+'.';m.resultado.objetivo.proximo_passo=Array(25).fill('critério').join(' ')+'.';
  await context.window.GuardiaoPdfConsulta.download({name:'Ana Exemplo',gt:{res:m.resultado,ans:m.respostas}},null,{});
- assert.equal((output.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,12);
+ assert.equal((output.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,13);
  fs.writeFileSync(path.join(ROOT,'qa/consulta-navegador-sintese-maxima.pdf'),output);
 });

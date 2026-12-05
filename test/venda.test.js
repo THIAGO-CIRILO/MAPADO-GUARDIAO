@@ -21,7 +21,7 @@ test('página de vendas mantém checkout, contato e navegação utilizáveis',()
   assert.match(d.querySelector('.hero .lead').textContent,/Eu já sei muita coisa ruim sobre mim/);
   assert.equal(d.querySelectorAll('#por-dentro img').length,7);
   assert.ok([...d.querySelectorAll('img[src^="/previas/"]')].every(img=>img.getAttribute('src').startsWith('/previas/pdf-')));
-  assert.ok(!d.querySelector('a[href*="teste=gratis"]'));
+  assert.ok(d.querySelector('a[href*="teste=gratis"]'));
   for(const img of d.querySelectorAll('img[src^="/previas/"]'))assert.ok(fs.existsSync('public'+new URL(img.src).pathname));
  }finally{dom.window.close();}
 });

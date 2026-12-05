@@ -149,8 +149,8 @@ test('as 1024 combinações usam os pesos existentes e preservam todos os empate
   assert.deepEqual(gratis.respostas({ 0: '0', 1: 99, 2: 1, 3: false, 4: 2, 7: -1 }), { 4: 2 });
 });
 
-test('a entrada pública vende diretamente o PDF com as imagens reais, inclusive pelo link antigo', async () => {
-  for (const query of ['', '?teste=gratis']) {
+test('a entrada pública vende o PDF com imagens reais e oferece o teste grátis', async () => {
+  for (const query of ['']) {
     const f = flow({ signedIn: false, query });
     try {
       await waitFor(() => f.$('wzStart'));
@@ -160,10 +160,27 @@ test('a entrada pública vende diretamente o PDF com as imagens reais, inclusive
       assert.equal(f.w.document.querySelectorAll('.pdf-showcase .showcase-paper').length,3);
       assert.equal(f.w.document.querySelector('.showcase-phone .showcase-page').getAttribute('src'),'/previas/pdf-resposta.webp');
       assert.ok(!f.$('wzFreeNext'));
-      assert.ok(!f.$('wzFreeStart'));
+      assert.ok(f.$('wzFreeStart'));
       assert.deepEqual(f.errors, []);
     } finally { await f.close(); }
   }
+});
+
+test('o teste grátis entrega apenas um Guardião e seis prévias bloqueadas, sem geração de IA', async () => {
+  const f=flow({signedIn:false,query:'?teste=gratis'});
+  try{
+    await waitFor(()=>f.$('wzFreeName'));
+    f.type('wzFreeName','Ana Teste');f.type('wzEmail',USER.email);f.type('wzPass','senha-de-teste');f.click('wzAuth');
+    await answerFree(f);
+    assert.equal(f.calls.find(c=>c.type==='signup').payload.origem,'teste_gratis');
+    assert.match(f.w.document.querySelector('.wz-free-result h1').textContent,/Seu Guardião é:/);
+    assert.equal(f.w.document.querySelectorAll('.wz-locked').length,6);
+    assert.equal(f.w.document.querySelector('.wz-free-result .wz-free-cta').href,gratis.checkout);
+    assert.equal(f.calls.filter(c=>c.type==='fetch'&&c.url.startsWith('/api/')).length,0);
+    assert.ok(!f.$('wzContext'));
+    f.state.paid=true;f.click('wzFreePaid');await waitFor(()=>f.$('wzContext'));
+    assert.deepEqual(f.errors,[]);
+  }finally{await f.close();}
 });
 
 test('cadastro depois da compra mantém confirmação automática e aguarda pagamento se não aprovado', async () => {

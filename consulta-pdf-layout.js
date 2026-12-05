@@ -172,6 +172,17 @@
    y+=12*scale;
   }
   cards(page.after||[]);
+  if(page.cta){
+   drawText(page.cta.text,10.5,'regular',C.ink,2);
+   const top=y+6*scale,h=27*scale;
+   parts.push(()=>{
+    painter.rect(M,top,CW,h,'#A94720',null,5);
+    painter.text(page.cta.label,M+12*scale,top+7*scale,CW-24*scale,10*scale,'bold',C.white);
+    painter.link(M,top,CW,h,page.cta.url);
+   });
+   y=top+h+8*scale;
+   drawText(page.cta.post,10,'regular',C.muted,1);
+  }
 
   if(page.nav){
    drawText('VÁ DIRETO AO PONTO',8.6,'bold',accent,3);
