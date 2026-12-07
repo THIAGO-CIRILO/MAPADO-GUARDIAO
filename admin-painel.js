@@ -44,9 +44,42 @@ function draw(){
   $('rows').innerHTML=list.map(({p,m,h})=>{
     const l=labels(m,h),g=l.guardiao||'', status=state(p,m,h);
     const action=m?'<a class="btn ghost" href="/?ver='+encodeURIComponent(m.id)+'">Abrir mapa</a>':h?.questionario?'<a class="btn ghost" href="/recuperacao#busca='+encodeURIComponent(p.email||'')+'">'+(h.pagamento?'Gerar PDF / Ver respostas':'Ver respostas')+'</a>':'';
-    return '<tr><td>'+fd(p.created_at)+(m?'<small>mapa em '+fd(m.created_at)+'</small>':'')+'</td><td><b>'+esc(p.nome||'—')+'</b><small>'+esc(p.email)+'</small></td><td>'+fd(p.nascimento)+(p.hora?'<small>'+esc(p.hora)+'</small>':'')+'</td><td>'+esc(p.cidade||'')+(p.uf?', '+esc(p.uf):'')+'</td><td>'+(g?'<span class="tag">'+esc(g.replace(/^Guardião d[aeo] /,''))+'</span>':'')+'</td><td>'+esc(l.ferida||'')+'</td><td>'+esc(l.potencial||'')+'</td><td>'+esc((p.objetivo||'').slice(0,90))+((p.objetivo||'').length>90?'…':'')+'</td><td><b>'+esc(status)+'</b>'+(h?.pagamento?'<small>Pagamento aprovado</small>':'')+'</td><td>'+action+'</td></tr>';
+    return '<tr><td>'+fd(p.created_at)+(m?'<small>mapa em '+fd(m.created_at)+'</small>':'')+'</td><td><b>'+esc(p.nome||'—')+'</b><small>'+esc(p.email)+'</small></td><td>'+fd(p.nascimento)+(p.hora?'<small>'+esc(p.hora)+'</small>':'')+'</td><td>'+esc(p.cidade||'')+(p.uf?', '+esc(p.uf):'')+'</td><td>'+(g?'<span class="tag">'+esc(g.replace(/^Guardião d[aeo] /,''))+'</span>':'')+'</td><td>'+esc(l.ferida||'')+'</td><td>'+esc(l.potencial||'')+'</td><td>'+esc((p.objetivo||'').slice(0,90))+((p.objetivo||'').length>90?'…':'')+'</td><td><b>'+esc(status)+'</b>'+(h?.pagamento?'<small>Pagamento aprovado</small>':'')+'</td><td>'+action+(p.email&&p.email.toLowerCase()!==ADMIN?'<button class="ghost" type="button" data-password-user="'+esc(p.id)+'">Redefinir senha</button>':'')+'</td></tr>';
   }).join('')||'<tr><td colspan="10" class="none">Nenhum resultado.</td></tr>';
 }
+let passwordTarget=null, passwordBusy=false;
+function resetPasswordDialog(row){
+  passwordTarget=row;
+  let dialog=$('adminPasswordDialog');
+  if(!dialog){
+    dialog=document.createElement('dialog');dialog.id='adminPasswordDialog';dialog.style.cssText='width:min(92vw,480px);padding:24px;border:1px solid #DACDBA;border-radius:12px;background:#FAF6EE;color:#351A14';
+    dialog.innerHTML='<form id="adminPasswordForm"><h2>Redefinir senha da cliente</h2><p id="adminPasswordAccount"></p><p>Confirme a identidade da cliente antes de alterar. Use uma senha individual, com pelo menos 12 caracteres, letras e números.</p><label>Nova senha<input id="adminPasswordNew" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label><label>Confirmar nova senha<input id="adminPasswordConfirm" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label><p id="adminPasswordStatus" role="status" aria-live="polite"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ghost" id="adminPasswordCancel" type="button">Cancelar</button><button id="adminPasswordSubmit" type="submit">Salvar nova senha</button></div></form>';
+    document.body.appendChild(dialog);
+    $('adminPasswordCancel').onclick=()=>{if(!passwordBusy)dialog.close();};
+    dialog.addEventListener('close',()=>{if(!passwordBusy){$('adminPasswordForm').reset();passwordTarget=null;}});
+    dialog.addEventListener('cancel',e=>{if(passwordBusy)e.preventDefault();});
+    $('adminPasswordForm').addEventListener('submit',async e=>{
+      e.preventDefault();if(passwordBusy||!passwordTarget)return;
+      const selected=passwordTarget, password=$('adminPasswordNew').value, confirmation=$('adminPasswordConfirm').value, status=$('adminPasswordStatus');
+      if(password!==confirmation){status.textContent='As senhas não coincidem.';return;}
+      if(password.length<12||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password)){status.textContent='Use pelo menos 12 caracteres, letras e números.';return;}
+      passwordBusy=true;$('adminPasswordSubmit').disabled=true;status.textContent='Redefinindo senha…';
+      try{
+        const {data}=await sb.auth.getSession();
+        if(!data.session?.access_token)throw Error('Entre novamente como administrador.');
+        const r=await fetch(C.SUPABASE_URL+'/functions/v1/redefinir-senha-admin',{method:'POST',headers:{'content-type':'application/json',apikey:C.SUPABASE_ANON_KEY,authorization:'Bearer '+data.session.access_token},body:JSON.stringify({user_id:selected.p.id,email:selected.p.email,password,confirmation})});
+        const result=await r.json().catch(()=>({}));
+        if(!r.ok||result.ok!==true)throw Error(result.message||'Não foi possível redefinir a senha.');
+        $('adminPasswordForm').reset();status.textContent='Senha redefinida. A cliente pode entrar com a nova senha.';
+        if(selected.m){location.assign('/?ver='+encodeURIComponent(selected.m.id));return;}
+      }catch(error){status.textContent=error.message||'Não foi possível confirmar a alteração.';}
+      finally{passwordBusy=false;$('adminPasswordSubmit').disabled=false;}
+    });
+  }
+  $('adminPasswordAccount').textContent=(row.p.nome||'Cliente')+' · '+row.p.email;
+  $('adminPasswordForm').reset();$('adminPasswordStatus').textContent='';dialog.showModal();
+}
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-password-user]');if(!b||passwordBusy)return;const row=ROWS.find(r=>r.p.id===b.dataset.passwordUser);if(row)resetPasswordDialog(row);});
 async function enter(user){
   if(!user||(user.email||'').toLowerCase()!==ADMIN){show('login');$('lerr').textContent=user?'Esta conta não é de administrador.':'';if(user)await sb.auth.signOut();return;}
   show('app');await load();

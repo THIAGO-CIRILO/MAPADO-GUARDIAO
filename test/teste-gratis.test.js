@@ -185,7 +185,10 @@ test('o teste grátis entrega apenas um Guardião e seis prévias bloqueadas, se
     await waitFor(()=>f.$('wzFreeStart'));
     f.click('wzFreeStart');
     await waitFor(()=>f.$('wzFreeName'));
-    f.type('wzFreeName','Ana Teste');f.type('wzEmail',USER.email);f.type('wzPass','senha-de-teste');f.click('wzAuth');
+    f.type('wzFreeName','Ana Teste');f.type('wzEmail',USER.email);f.type('wzPass','senha-de-teste');f.type('wzConfirmPass','diferente');f.click('wzAuth');
+    assert.match(f.w.document.body.textContent,/As senhas não coincidem/);
+    assert.ok(!f.calls.some(c=>c.type==='signup'));
+    f.type('wzPass','senha-de-teste');f.type('wzConfirmPass','senha-de-teste');f.click('wzAuth');
     await answerFree(f);
     assert.equal(f.calls.find(c=>c.type==='signup').payload.origem,'teste_gratis');
     assert.match(f.w.document.querySelector('.wz-free-result h1').textContent,/Seu Guardião é:/);
@@ -207,7 +210,7 @@ test('cadastro depois da compra mantém confirmação automática e aguarda paga
   const f = flow({ signedIn: false });
   try {
     await waitFor(() => f.$('wzStart')); f.click('wzStart');
-    f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
+    f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste'); f.type('wzConfirmPass','senha-de-teste'); f.click('wzAuth');
     await waitFor(() => f.$('wzCheckPayment'));
     assert.equal(f.calls.find(c => c.type === 'signup').payload.origem, 'mapa_completo');
     assert.equal(f.calls.filter(c => c.type === 'login').length, 1);
@@ -221,11 +224,11 @@ test('falha de cadastro e login mantém proteção do fluxo pago', async () => {
   const f = flow({ signedIn: false, signupFails: true });
   try {
     await waitFor(() => f.$('wzStart')); f.click('wzStart');
-    f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
+    f.type('wzEmail', USER.email); f.type('wzPass', 'senha-de-teste'); f.type('wzConfirmPass','senha-de-teste'); f.click('wzAuth');
     await waitFor(() => f.w.document.body.textContent.includes('Cadastro indisponível no momento'));
     assert.equal(f.calls.filter(c => c.type === 'login').length, 0);
     f.state.signupFails = false; f.state.loginFails = true;
-    f.type('wzPass', 'senha-de-teste'); f.click('wzAuth');
+    f.type('wzPass', 'senha-de-teste'); f.type('wzConfirmPass','senha-de-teste'); f.click('wzAuth');
     await waitFor(() => f.calls.some(c => c.type === 'login') && f.$('wzAuth') && !f.$('wzAuth').disabled);
     assert.equal(f.state.user, null); assert.ok(!f.$('wzContext'));
     assert.deepEqual(f.errors, []);

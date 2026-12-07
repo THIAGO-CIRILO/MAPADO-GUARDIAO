@@ -287,6 +287,7 @@ function wz() {
       ${freeSignup ? '<label>Seu nome<input id="wzFreeName" autocomplete="name" maxlength="120" value="'+esc(W.freeName||'')+'"></label>' : ''}
       <label>E-mail<input id="wzEmail" type="email" autocomplete="email" inputmode="email" value="${esc(W.email || '')}"></label>
       ${m === 'forgot' ? '' : `<label>Senha${m === 'signup' ? ' (mínimo 6 caracteres)' : ''}<input id="wzPass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}"></label>`}
+      ${m === 'signup' ? '<label>Confirme a senha<input id="wzConfirmPass" type="password" autocomplete="new-password"></label>' : ''}
       <p class="wz-err" role="alert">${esc(W.err)}</p><p class="wz-msg">${esc(W.msg)}</p>
       <div class="wz-nav"><button class="ghost" id="wzBackW" type="button">Voltar</button><button id="wzAuth" type="button"${W.busy ? ' disabled' : ''}>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Enviar link' : freeSignup ? 'Começar meu teste grátis' : 'Criar conta'}</button></div>
       ${m === 'login' ? '<button class="wz-link" id="wzForgot" type="button">Esqueci a minha senha</button>' : ''}</div></div>`; return;
@@ -310,7 +311,7 @@ function wz() {
     return;
   }
   if (s === 'freeResult') { R.innerHTML = freeResultHtml(); return; }
-  if (s === 'novasenha') { R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Nova senha</h2><label>Nova senha (mínimo 6 caracteres)<input id="wzPass" type="password" autocomplete="new-password"></label><p class="wz-err" role="alert">${esc(W.err)}</p><div class="wz-nav"><button id="wzSetPass" type="button">Salvar senha</button></div></div></div>`; return; }
+  if (s === 'novasenha') { R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Nova senha</h2><label>Nova senha (mínimo 6 caracteres)<input id="wzPass" type="password" autocomplete="new-password"></label><label>Confirme a nova senha<input id="wzConfirmPass" type="password" autocomplete="new-password"></label><p class="wz-err" role="alert">${esc(W.err)}</p><div class="wz-nav"><button id="wzSetPass" type="button">Salvar senha e acessar meu mapa</button></div></div></div>`; return; }
   if (s === 'lista') {
     R.innerHTML = `<div class="wz"><div class="wz-card"><h2>Meu Mapa do Guardião</h2><p class="lead">Seu mapa é único. Você pode consultá-lo e baixar o PDF sempre que quiser.</p><div class="wz-list">${W.maps.map(m => `<button type="button" data-map="${m.id}">Mapa de ${fdate(m.created_at)}<small>${esc(m.guardiao || '')} · ${esc(m.potencial || '')}</small></button>`).join('')}</div></div></div>`; return;
   }
@@ -480,6 +481,7 @@ async function doAuth() {
   if (!/^\S+@\S+\.\S+$/.test(email)) { W.err = 'Digite um e-mail válido.'; return wz(); }
   const pass = $('wzPass') ? $('wzPass').value : '';
   if (m !== 'forgot' && pass.length < 6) { W.err = 'A senha precisa ter pelo menos 6 caracteres.'; return wz(); }
+  if(m==='signup'&&pass!==$('wzConfirmPass').value){W.err='As senhas não coincidem.';return wz();}
   W.busy = true; $('wzAuth').disabled = true;
   try {
     if (m === 'forgot') { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: AUTH_REDIRECT_URL }); if (error) throw error; W.msg = 'Pronto! Se o e-mail existir, o link chegou na sua caixa de entrada.'; }
@@ -802,7 +804,7 @@ document.addEventListener('click', async e => {
   if (id === 'wzTabL') { W.mode = 'login'; W.err = ''; return wz(); }
   if (id === 'wzForgot') { W.mode = 'forgot'; W.err = ''; return wz(); }
   if (id === 'wzAuth') return doAuth();
-  if (id === 'wzSetPass') { const v = $('wzPass').value; if (v.length < 6) { W.err = 'A senha precisa ter pelo menos 6 caracteres.'; return wz(); } const { error } = await sb.auth.updateUser({ password: v }); if (error) { W.err = msgAuth(error); return wz(); } history.replaceState(null, '', '/'); const { data } = await sb.auth.getSession(); W.user = data.session ? data.session.user : null; return afterLogin(); }
+  if (id === 'wzSetPass') { if(W.busy)return;const v = $('wzPass').value; if (v.length < 6) { W.err = 'A senha precisa ter pelo menos 6 caracteres.'; return wz(); } if(v!==$('wzConfirmPass').value){W.err='As senhas não coincidem.';return wz();}W.busy=true;t.disabled=true;try{const { error } = await sb.auth.updateUser({ password: v }); if (error) { W.err = msgAuth(error); return wz(); } history.replaceState(null, '', '/'); const { data } = await sb.auth.getSession(); W.user = data.session ? data.session.user : null;if(!W.user){W.screen='auth';W.mode='login';W.err='';W.msg='Senha alterada. Entre com sua nova senha.';return wz();} return afterLogin();}catch(e){W.err='Não consegui confirmar a atualização da senha. Tente novamente.';return wz();}finally{W.busy=false;t.disabled=false;} }
   if (id === 'wzOut') { if(W.busy)return;pauseMeditation();await sb.auth.signOut(); W.user = null; W.maps = []; W.hasAccess = false; W.freeName = ''; W.intent = 'paid'; F.userId = null; W.screen = 'welcome'; return wz(); }
   if (id === 'wzPrintFull') {
     try{
