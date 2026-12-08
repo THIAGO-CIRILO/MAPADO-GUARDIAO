@@ -285,6 +285,7 @@ function wz() {
     R.innerHTML = `<div class="wz"><div class="wz-card"><h2>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Recuperar senha' : freeSignup ? 'Comece seu teste gratuito' : 'Criar a sua conta'}</h2><p class="lead">${m === 'forgot' ? 'Digite o seu e-mail e enviaremos um link para criar uma nova senha.' : freeSignup ? 'Cadastre seu nome e e-mail e crie uma senha para salvar seu resultado. Depois, responda às cinco perguntas. Sem pagamento.' : 'Use o mesmo e-mail da compra para consultar seu mapa pelo celular ou computador.'}</p>
       ${m === 'forgot' ? '' : `<div class="wz-tabs" role="tablist"><button type="button" role="tab" id="wzTabS" aria-selected="${m === 'signup'}">Criar conta</button><button type="button" role="tab" id="wzTabL" aria-selected="${m === 'login'}">Já tenho conta</button></div>`}
       ${freeSignup ? '<label>Seu nome<input id="wzFreeName" autocomplete="name" maxlength="120" value="'+esc(W.freeName||'')+'"></label>' : ''}
+      ${freeSignup ? '<label>WhatsApp (opcional)<input id="wzFreeWhatsapp" type="tel" autocomplete="tel" maxlength="24" placeholder="(11) 99999-9999" value="'+esc(W.freeWhatsapp||'')+'"><small>Se preencher, seu número será salvo como contato no seu cadastro.</small></label>' : ''}
       <label>E-mail<input id="wzEmail" type="email" autocomplete="email" inputmode="email" value="${esc(W.email || '')}"></label>
       ${m === 'forgot' ? '' : `<label>Senha${m === 'signup' ? ' (mínimo 6 caracteres)' : ''}<input id="wzPass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}"></label>`}
       ${m === 'signup' ? '<label>Confirme a senha<input id="wzConfirmPass" type="password" autocomplete="new-password"></label>' : ''}
@@ -474,6 +475,17 @@ async function afterLogin() {
 async function doAuth() {
   if (W.busy) return;
   const email = ($('wzEmail').value || '').trim(), m = W.mode; W.email = email; W.err = ''; W.msg = '';
+  let whatsapp;
+  const whatsappField = $('wzFreeWhatsapp');
+  if (whatsappField) {
+    W.freeWhatsapp = whatsappField.value.trim();
+    if (W.freeWhatsapp) {
+      const number = W.freeWhatsapp.replace(/[ ().-]/g, '');
+      if (/^\+[1-9][0-9]{9,14}$/.test(number)) whatsapp = number;
+      else if (/^[1-9][0-9]{9,10}$/.test(number)) whatsapp = '+55' + number;
+      else { W.err = 'Digite seu WhatsApp com DDD, ou deixe em branco.'; return wz(); }
+    }
+  }
   if ($('wzFreeName')) {
     W.freeName = $('wzFreeName').value.trim();
     if (W.freeName.length < 2) { W.err = 'Digite seu nome para continuar.'; return wz(); }
@@ -499,6 +511,17 @@ async function doAuth() {
         return wz();
       }
       const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error;
+      if (whatsapp) {
+        const { error: contactError } = await sb.from('perfis').upsert({
+          id: data.user.id, email: data.user.email, whatsapp
+        });
+        if (contactError) {
+          W.err = 'Sua conta foi criada, mas o WhatsApp não foi salvo. Tente novamente ou deixe o campo em branco.';
+          W.busy = false;
+          return wz();
+        }
+      }
+      W.freeWhatsapp = '';
       W.user = data.user; W.busy = false; return afterLogin();
     } else {
       const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error;

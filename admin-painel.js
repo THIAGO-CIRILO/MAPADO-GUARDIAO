@@ -40,11 +40,11 @@ async function load() {
 function labels(m,h){return m||h?.perfil||{};}
 function draw(){
   const q=$('q').value.trim().toLowerCase(), pending=$('onlyPaidPending').checked;
-  const list=ROWS.filter(({p,m,h})=>{const l=labels(m,h);return (!pending||(!m&&h?.pagamento))&&(!q||[p.nome,p.email,p.cidade,p.uf,l.guardiao,l.ferida,l.potencial].join(' ').toLowerCase().includes(q));});
+  const list=ROWS.filter(({p,m,h})=>{const l=labels(m,h);return (!pending||(!m&&h?.pagamento))&&(!q||[p.nome,p.email,p.whatsapp,p.cidade,p.uf,l.guardiao,l.ferida,l.potencial].join(' ').toLowerCase().includes(q));});
   $('rows').innerHTML=list.map(({p,m,h})=>{
     const l=labels(m,h),g=l.guardiao||'', status=state(p,m,h);
     const action=m?'<a class="btn ghost" href="/?ver='+encodeURIComponent(m.id)+'">Abrir mapa</a>':h?.questionario?'<a class="btn ghost" href="/recuperacao#busca='+encodeURIComponent(p.email||'')+'">'+(h.pagamento?'Gerar PDF / Ver respostas':'Ver respostas')+'</a>':'';
-    return '<tr><td>'+fd(p.created_at)+(m?'<small>mapa em '+fd(m.created_at)+'</small>':'')+'</td><td><b>'+esc(p.nome||'—')+'</b><small>'+esc(p.email)+'</small></td><td>'+fd(p.nascimento)+(p.hora?'<small>'+esc(p.hora)+'</small>':'')+'</td><td>'+esc(p.cidade||'')+(p.uf?', '+esc(p.uf):'')+'</td><td>'+(g?'<span class="tag">'+esc(g.replace(/^Guardião d[aeo] /,''))+'</span>':'')+'</td><td>'+esc(l.ferida||'')+'</td><td>'+esc(l.potencial||'')+'</td><td>'+esc((p.objetivo||'').slice(0,90))+((p.objetivo||'').length>90?'…':'')+'</td><td><b>'+esc(status)+'</b>'+(h?.pagamento?'<small>Pagamento aprovado</small>':'')+'</td><td>'+action+(p.email&&p.email.toLowerCase()!==ADMIN?'<button class="ghost" type="button" data-password-user="'+esc(p.id)+'">Redefinir senha</button>':'')+'</td></tr>';
+    return '<tr><td>'+fd(p.created_at)+(m?'<small>mapa em '+fd(m.created_at)+'</small>':'')+'</td><td><b>'+esc(p.nome||'—')+'</b><small>'+esc(p.email)+'</small>'+(p.whatsapp?'<small>WhatsApp: '+esc(p.whatsapp)+'</small>':'')+'</td><td>'+fd(p.nascimento)+(p.hora?'<small>'+esc(p.hora)+'</small>':'')+'</td><td>'+esc(p.cidade||'')+(p.uf?', '+esc(p.uf):'')+'</td><td>'+(g?'<span class="tag">'+esc(g.replace(/^Guardião d[aeo] /,''))+'</span>':'')+'</td><td>'+esc(l.ferida||'')+'</td><td>'+esc(l.potencial||'')+'</td><td>'+esc((p.objetivo||'').slice(0,90))+((p.objetivo||'').length>90?'…':'')+'</td><td><b>'+esc(status)+'</b>'+(h?.pagamento?'<small>Pagamento aprovado</small>':'')+'</td><td>'+action+(p.email&&p.email.toLowerCase()!==ADMIN?'<button class="ghost" type="button" data-password-user="'+esc(p.id)+'">Redefinir senha</button>':'')+'</td></tr>';
   }).join('')||'<tr><td colspan="10" class="none">Nenhum resultado.</td></tr>';
 }
 let passwordTarget=null, passwordBusy=false;
@@ -90,9 +90,9 @@ $('q').addEventListener('input',draw);
 $('onlyPaidPending').addEventListener('change',draw);
 $('refreshAdmin').addEventListener('click',load);
 $('csv').addEventListener('click',()=>{
- const cols=['Cadastro','Nome','E-mail','Nascimento','Hora','Cidade','UF','Objetivo','Guardião','Ferida','Potencial','Mapa em','Situação','Pagamento'];
+ const cols=['Cadastro','Nome','E-mail','WhatsApp','Nascimento','Hora','Cidade','UF','Objetivo','Guardião','Ferida','Potencial','Mapa em','Situação','Pagamento'];
  const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"';
- const out=[cols.map(q).join(';')].concat(ROWS.map(({p,m,h})=>{const l=labels(m,h);return [fd(p.created_at),p.nome,p.email,fd(p.nascimento),p.hora,p.cidade,p.uf,p.objetivo,l.guardiao,l.ferida,l.potencial,m&&fd(m.created_at),state(p,m,h),h?.pagamento?'Aprovado':''].map(q).join(';');}));
+ const out=[cols.map(q).join(';')].concat(ROWS.map(({p,m,h})=>{const l=labels(m,h);return [fd(p.created_at),p.nome,p.email,p.whatsapp,fd(p.nascimento),p.hora,p.cidade,p.uf,p.objetivo,l.guardiao,l.ferida,l.potencial,m&&fd(m.created_at),state(p,m,h),h?.pagamento?'Aprovado':''].map(q).join(';');}));
  const url=URL.createObjectURL(new Blob(['\uFEFF'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='mapa-do-guardiao-cadastros.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 (async()=>{if(!sb){$('msg').hidden=false;$('msg').textContent='Falta configurar o site.';return;}const {data}=await sb.auth.getSession();enter(data.session?data.session.user:null);})();
