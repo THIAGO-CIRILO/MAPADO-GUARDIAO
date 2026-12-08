@@ -28,6 +28,24 @@
   {label:'Mais situações',page:12},{label:'Prática e sete dias',page:13}
  ];
  const clean=v=>typeof v==='string'?v.trim():'';
+ const guardioes=[
+  ['apr','Aprovação','O Agradador'],
+  ['ctl','Controle','O Vigia'],
+  ['per','Perfeccionismo','O Perfeito'],
+  ['inv','Invisibilidade','O Escondido','O Invisível'],
+  ['car','Sobrecarga','O Carregador'],
+  ['dis','Distância','A Muralha','O Distante'],
+  ['adi','Adiamento','O Cauteloso','O Adiador'],
+  ['prv','Prova','O Guerreiro','O que Precisa Provar']
+ ];
+ const normalizarGuardiao=valor=>clean(valor).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+  .replace(/^(?:guardiao|codigo|padrao) d[aeo] /,'');
+ function identificarGuardiao(valor){
+  const busca=normalizarGuardiao(valor);
+  const entrada=guardioes.find(item=>item.some(nome=>normalizarGuardiao(nome)===busca));
+  if(entrada)return {nome:entrada[2],padrao:entrada[1]};
+  return {nome:clean(valor)||'Seu padrão de proteção',padrao:''};
+ }
  const card=(label,body,props={})=>({label,body:clean(body),tone:'outline',...props});
  const field=(label,text)=>({label,text});
  const resultado=map=>map.resultado||map.gt?.res||{};
@@ -74,7 +92,7 @@
 
   const input=contexto(r,map);
   const nome=primeiroNome(r,map,profile);
-  const guardiao=clean(map.guardiao)||'O seu padrão de proteção';
+  const guardiao=identificarGuardiao(map.guardiao);
   const g=r.guardiao||{},p=r.potencial||{},pl=r.plano||{};
   const est=r.versao_estacoes===1&&Estacoes.obter(r.estacao_alma?.estacao)?r.estacao_alma:null;
   const lugar=r.lugar_potencia||{};
@@ -95,8 +113,8 @@
       tone:'soft',fullWidth:true,
       fields:[field('Por onde começar',trecho(r.objetivo?.proximo_passo,250))].filter(f=>f.text)
      }),
-     card(guardiao,trecho(g.leitura,210),{
-      eyebrow:'Seu Guardião',
+     card(guardiao.nome,trecho(g.leitura,210),{
+      eyebrow:guardiao.padrao?'Seu Guardião · Padrão de '+guardiao.padrao:'Seu Guardião',
       fields:[field('O que tenta proteger',trecho(g.beneficio,165)),field('O custo hoje',trecho(g.preco,165))].filter(f=>f.text)
      }),
      card(trecho(lugar.titulo||map.potencial||'Seu potencial em uso',85),trecho(lugar.leitura||p.leitura,280),{
@@ -230,7 +248,7 @@
   const input=contexto(r,map);
   const g=r.guardiao||{},p=r.potencial||{},pl=r.plano||{};
   const nome=primeiroNome(r,map,profile);
-  const guardiao=clean(map.guardiao).replace(/^Guardi(?:ão|ã) (?:da|do|de) /iu,'')||'Seu padrão de proteção';
+  const guardiao=identificarGuardiao(map.guardiao);
   const potencial=clean(map.potencial);
   const nomeArcano=clean(r.arcano_pessoal?.nome);
   const setenio=r.estudo_estacoes?.ciclos_atual?.faixa_setenio;
@@ -247,7 +265,6 @@
 
   capa.section='Sua pergunta de agora';
   capa.note='O Guardião em destaque se refere à situação que você trouxe. Outros podem aparecer conforme o contexto.';
-  capa.blocks[1].label=trecho(guardiao,72);
   capa.blocks[1].kind='headline';
   capa.blocks[2].fields=apoio?[field(potencial?'Potencial em uso · '+trecho(potencial,55):'Um gesto para experimentar',apoio)]:[];
   capa.nav=atalhosPDF;
@@ -306,8 +323,9 @@
    },
    {
     title:'Como seu Guardião entra em ação',section:'O QUE O TESTE ACRESCENTA',columns:2,
+    intro:guardiao.padrao?guardiao.nome+' é o nome do Guardião. '+guardiao.padrao+' é o padrão de proteção que apareceu nesta situação.':'',
     blocks:[
-     card('O que se repete',trecho(g.leitura,440),{eyebrow:guardiao,kind:'headline'}),
+     card('O que se repete',trecho(g.leitura,440),{eyebrow:guardiao.nome,kind:'headline'}),
      card('O que tenta proteger',trecho(g.beneficio,265),{
       fields:[field('O custo hoje',trecho(g.preco,265))].filter(f=>f.text)
      }),

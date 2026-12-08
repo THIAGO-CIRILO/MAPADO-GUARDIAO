@@ -33,6 +33,7 @@ function focoDaLeitura(teste){
 }
 function buildFocoConsulta(teste){
  return [
+  'Ao nomear o Guardião, use o apelido do teste como nome do personagem e o termo do resultado como padrão de proteção. Exemplo: O Vigia é a figura que representa o padrão de Controle. Sempre que usar os dois termos, deixe essa relação clara.',
   'PRIORIDADE DA LEITURA: a questão é o que precisa de resposta; o desejo é o resultado que a pessoa quer conseguir dizer, decidir ou fazer. Cena, reação e receio explicam o impasse. As escolhas fixas, os apoios, o mapa natal e os livros ajudam a interpretar esse impasse; não substituem nem redefinem o pedido.',
   'Não confunda compreender o receio com recomendar continuar como está. Não troque o desejo por obter aprovação de outra pessoa, preservar um vínculo a qualquer custo ou apenas marcar uma conversa, salvo quando esse for o resultado pedido. Uma conversa pode ser um meio; explique como ela ajuda a pessoa a avançar no que quer. Preserve sua autonomia e proponha ações que dependam dela, respeitando os apoios e condições relatados.',
   'Responda à questão antes de propor um exercício. Cada seção deve acrescentar uma compreensão ou ação específica; citar uma palavra do relato e depois dar um conselho genérico não basta. Não transfira a interpretação para o leitor com frases como "consulte a área ligada à sua pergunta", "escolha uma aplicação possível" ou "relacione isso à sua vida".',
