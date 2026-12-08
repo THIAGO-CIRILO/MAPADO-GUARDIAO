@@ -2,6 +2,7 @@
 // Executado apenas no servidor Vercel. A chave Anthropic nunca é enviada ao navegador.
 const { buildPrompt } = require('./_prompt.js');
 const { obterContextoBibliografico } = require('./_biblioteca.js');
+const { selecionarIds } = require('./_atlas_visual.js');
 const { calcularCiclos } = require('./_ciclos.js');
 const { avaliarEditorial } = require('./_editorial.js');
 const consulta = require('./_consulta.js');
@@ -340,6 +341,10 @@ module.exports = async function handler(req, res) {
     if (isConsulta) {
       parte = consulta.compatibilidade(parte, fase);
       parte.versao_consulta = 2;
+      if (fase === 'a') {
+        const ids = await selecionarIds(teste.guardiao_principal?.nome, teste.contexto_atual);
+        if (ids) parte.atlas_visual_ids = ids;
+      }
       if(teste.contextos_complementares)parte.contextos_complementares=teste.contextos_complementares;
       if (fase === 'b') parte.arcano_pessoal = calculosConsulta.arcano_pessoal;
       parte=estacoes.anexar(parte,fase,estudoEstacoes);

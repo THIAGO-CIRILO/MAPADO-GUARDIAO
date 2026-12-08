@@ -103,6 +103,12 @@
   drawText(page.intro,11.9,'regular',C.muted,6);
   y+=14*scale;
 
+  if(page.arte){
+   const height=555*scale,width=height*2/3,top=y;
+   parts.push(()=>painter.image(page.arte,(W-width)/2,top,width,height));
+   y+=height+13*scale;
+  }
+
   if(page.legend){
    const colors=Object.values(Estacoes.paletas);
    const gap=7*scale,width=(CW-3*gap)/4,top=y;

@@ -3,6 +3,7 @@
 const PDFDocument = require('pdfkit');
 const { renderCompact } = require('./_relatorio_compacto.js');
 const { renderConsulta } = require('./_consulta_pdf.js');
+const { carregarArtes } = require('./_atlas_visual.js');
 const { URL } = require('node:url');
 const W = 841.89, H = 595.28;
 const HEX={dark:'#2C1A17',ink:'#35241E',muted:'#75665E',orange:'#F04A12',burnt:'#A94324',ivory:'#F7F1E9',paper:'#FFFCF7',sand:'#E6DBCE',light:'#F0E7DD',line:'#D7C9BA',white:'#FFFFFF'};
@@ -388,7 +389,8 @@ module.exports=async function handler(req,res){
     const profile=await fetch(base+'/rest/v1/perfis?id=eq.'+encodeURIComponent(m.user_id)+'&select=*',{headers,signal:AbortSignal.timeout(9000)});
     const profiles=profile.ok?await profile.json():[];
     const consulta=m.resultado?.versao_consulta===2;
-    const pdf=await (consulta?renderConsulta:renderCompact)(m,profiles?.[0]||{});
+    const perfil=profiles?.[0]||{};
+    const pdf=consulta ? await renderConsulta(m,perfil,await carregarArtes(m)) : await renderCompact(m,perfil);
     const filename=(consulta?'Mapa_do_Guardiao_':'Mapa_do_Guardiao_Edicao_Essencial_')+String(m.resultado?.dados_pessoa?.nome||profiles?.[0]?.nome||'Meu_Mapa').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,60)+'.pdf';
     res.setHeader('Content-Type','application/pdf');
     res.setHeader('Content-Disposition','attachment; filename="'+filename+'"');
