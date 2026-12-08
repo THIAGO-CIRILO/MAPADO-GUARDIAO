@@ -82,7 +82,7 @@ manifest.update(theme_color='#C34D1B',background_color='#F0E8DB')
 manifest_file.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 old_description='<meta name="description" content="Em 10 minutos, descubra o seu lugar de potência para ganhar ainda mais dinheiro. Mapa do Guardião, do Campo Guardião.">'
 if html.count(old_description)!=1:raise SystemExit('Unexpected app description in the archive')
-html=html.replace(old_description,'<meta name="description" content="Identifique o próximo passo possível para mudar a rota atual. Receba seu Mapa do Guardião personalizado em PDF, com 12 páginas, por R$ 37.">',1)
+html=html.replace(old_description,'<meta name="description" content="Identifique o próximo passo possível para mudar a rota atual. Receba seu Mapa do Guardião personalizado em PDF, com 15 páginas, por R$ 37.">',1)
 # Prepare a standalone quiz motor for the administrator from the public site archive.
 quiz_begin = html.find('const GT_G = {')
 quiz_finish = html.find('const gtDraft =', quiz_begin)
@@ -106,7 +106,7 @@ close_tag = html.find("</script>", wizard_pos)
 if open_tag < 0 or close_tag < 0:
     raise SystemExit("Could not safely replace wizard script")
 wizard_source = (root / "wizard.js").read_text(encoding="utf-8")
-consulta_scripts = ''.join('<script src="/'+name+'?v=20261114-pdf-completo"></script>\n' for name in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js'))
+consulta_scripts = ''.join('<script src="/'+name+'?v=20261208-pdf-contexto"></script>\n' for name in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js'))
 consulta_scripts += '<script src="/teste-gratis.js?v=20261130-gratis"></script>\n'
 
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
@@ -252,7 +252,7 @@ if not photo.is_file() or not sales_source.is_file():
 shutil.copyfile(photo,out/photo.name)
 sales_html=sales_source.read_text(encoding='utf-8')
 for required in ('https://pay.kiwify.com.br/vT6ZxZd','8x de R$ 5,38','R$ 37,00',
-                 'dez perguntas fixas','três perguntas','12 páginas','Seu Guardião',
+                 'dez perguntas fixas','três perguntas','15 páginas','Seu Guardião',
                  'mailto:contato.energystudio@gmail.com'):
     if required not in sales_html:raise SystemExit('Sales content missing: '+required)
 if 'href="#"' in sales_html or '24 Guardiões' in sales_html:
@@ -261,5 +261,3 @@ if 'href="#"' in sales_html or '24 Guardiões' in sales_html:
 
 print("Prepared", len(list(out.rglob("*"))), "site paths; Supabase configured:",
       bool(client_config["SUPABASE_URL"] and client_config["SUPABASE_ANON_KEY"]))
-
-

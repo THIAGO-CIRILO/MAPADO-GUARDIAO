@@ -9,7 +9,7 @@
  const signos=['Áries','Touro','Gêmeos','Câncer','Leão','Virgem','Libra','Escorpião','Sagitário','Capricórnio','Aquário','Peixes'];
  const promessa={inicio:'O seu lugar de potência é onde',destaque:'a sua energia rende mais e custa menos.'};
  const meditacao='https://mapado-guardiao.vercel.app/meditacao';
- const paginasDoPDF=13;
+ const paginasDoPDF=15;
  const contatoAoVivo='mailto:contato.energystudio@gmail.com?subject=Quero%20meu%20Mapa%20do%20Guardi%C3%A3o%20da%20Alma';
  const conviteCurto='Seu mapa te mostrou quem está te segurando. Quer descobrir comigo, ao vivo, o que a sua alma está pedindo agora? Encontro individual de 2 horas, online, R$ 495.';
  function elementoNatal(r){
@@ -23,9 +23,9 @@
   return card('Elementos no mapa natal', 'Menor presença: '+menos.join(' e ')+'. '+nomes.map((n,i)=>n+': '+contagem[i]).join(' · ')+'. Leitura simbólica de '+pos.length+' posições, não uma medição da sua energia.',{fullWidth:true});
  }
  const atalhosPDF=[
-  {label:'Tabela e plano de 72h',page:2},{label:'Estação atual e meses',page:3},
-  {label:'Suas respostas',page:6},{label:'As 12 áreas',page:8},
-  {label:'Mais situações',page:10},{label:'Prática e sete dias',page:11}
+  {label:'Tabela e plano de 72h',page:4},{label:'Estação atual e meses',page:5},
+  {label:'Suas respostas',page:8},{label:'As 12 áreas',page:10},
+  {label:'Mais situações',page:12},{label:'Prática e sete dias',page:13}
  ];
  const clean=v=>typeof v==='string'?v.trim():'';
  const card=(label,body,props={})=>({label,body:clean(body),tone:'outline',...props});
@@ -190,6 +190,40 @@
   return areas.map((_,i)=>(solar?'Casa solar ':'Casa ')+(i+1)+' · '+signos[(Math.floor(base/30)+i)%12]);
  }
 
+ function paginasDeApoio(){
+  return [
+   {
+    title:'Você pode ter vários Guardiões',section:'COMO LER O SEU MAPA',columns:2,
+    intro:'O Guardião destacado neste Mapa é uma leitura da situação que você trouxe. Em outros momentos, formas diferentes de proteção podem aparecer. Mais de uma pode agir no mesmo episódio.',
+    blocks:[
+     card('No trabalho · O Perfeito','Você revisa uma proposta muito além do necessário porque quer evitar críticas. Observe se a revisão ainda melhora a entrega ou já está adiando o envio.'),
+     card('Na família · O Agradador','Você aceita um pedido antes de olhar sua agenda. Pode estar tentando preservar o vínculo e evitar que alguém se decepcione.'),
+     card('Dois na mesma situação','Você revisa demais a proposta para evitar críticas e, quando o cliente pede desconto, cede para evitar desagrado. O Perfeito e o Agradador podem aparecer em momentos diferentes da mesma conversa.',{fullWidth:true,tone:'soft'}),
+     card('Como honrar o Guardião','Honrar é reconhecer o que essa reação tenta preservar e decidir como cuidar disso agora.',{fullWidth:true,fields:[
+      field('Reconhecer','Descreva o que aconteceu e o que você fez. “Aceitei a tarefa antes de conferir meu tempo.”'),
+      field('Honrar','Dê nome ao cuidado por trás da reação. “Faz sentido eu querer preservar o vínculo. Também preciso considerar minha disponibilidade.”'),
+      field('Atualizar','Escolha uma resposta que respeite o vínculo e sua capacidade. “Vou conferir minha agenda e te respondo amanhã.”')
+     ]})
+    ]
+   },
+   {
+    title:'Balança da Culpa e quatro elementos',section:'DOIS EXERCÍCIOS PARA UMA SITUAÇÃO',columns:2,compact:true,
+    intro:'Escolha um episódio concreto. Use a balança para conferir sua responsabilidade e o termômetro para observar como você respondeu.',
+    blocks:[
+     card('Balança da Culpa · responsabilidade','Que acordo existia? Houve dano ou um combinado rompido? O que cabe reparar ou renegociar?'),
+     card('Balança da Culpa · desaprovação','O que eu temo que a outra pessoa pense ou sinta? Que parte dessa expectativa eu realmente combinei assumir?'),
+     card('Exemplo · dizer não a um pedido','Você recusou um favor que não havia prometido fazer. Pode acolher a frustração da pessoa e manter o limite. Se tinha assumido a tarefa, cabe avisar e renegociar o combinado.',{fullWidth:true,tone:'soft'}),
+     card('Termômetro dos quatro elementos','Para o mesmo episódio, marque de 0 a 10 quanto cada movimento apareceu. 0 significa “quase ausente” e 10, “muito presente”. Use as notas para escolher o que precisa de espaço agora.',{fullWidth:true}),
+     card('Terra · fazer','Que ação concreta eu tomei? Qual pequeno passo cabe agora?',{fields:[field('Nota','_____ / 10')]}),
+     card('Água · sentir','Que emoção apareceu? Consegui reconhecê-la antes de responder?',{fields:[field('Nota','_____ / 10')]}),
+     card('Ar · pensar','Que interpretação fiz? Que fatos tenho para conferi-la?',{fields:[field('Nota','_____ / 10')]}),
+     card('Fogo · impulso','O que tive vontade de fazer na hora? O que esse impulso pedia?',{fields:[field('Nota','_____ / 10')]}),
+     card('Exemplo · antes de responder','Se o Fogo disparou e a Terra ficou baixa, faça uma pausa e escolha um gesto concreto. “Vou pensar e te respondo às 18h.”',{fullWidth:true,tone:'soft'})
+    ]
+   }
+  ];
+ }
+
  function paginasPDF(map,profile={}){
   const r=resultado(map);
   const [capa,acao,estacao,...mensais]=paginas(map,profile);
@@ -212,6 +246,7 @@
   }).filter(c=>c.body||c.original);
 
   capa.section='Sua pergunta de agora';
+  capa.note='O Guardião em destaque se refere à situação que você trouxe. Outros podem aparecer conforme o contexto.';
   capa.blocks[1].label=trecho(guardiao,72);
   capa.blocks[1].kind='headline';
   capa.blocks[2].fields=apoio?[field(potencial?'Potencial em uso · '+trecho(potencial,55):'Um gesto para experimentar',apoio)]:[];
@@ -336,7 +371,7 @@
    }
   ];
 
-  return [capa,acao,estacao,...mensais,...paginasExtras].map(page=>({
+  return [capa,...paginasDeApoio(),acao,estacao,...mensais,...paginasExtras].map(page=>({
    ...page,nome,exemplo:profile.exemplo===true
   }));
  }

@@ -48,17 +48,17 @@ test('o esquema fixa cada mês e impede selecionar referências de outro períod
 });
 test('Estação atual e 12 meses mantêm as cores no PDF completo',async()=>{
  const x=exemplo(),p=paginasPDF(x.mapa),s=require('../consulta-estacoes.js');
- assert.equal(p.length,13);assert.equal(p[2].title,'Sua Estação da Alma');assert.equal(p[2].blocks[0].estacao,'outono');
- assert.ok(p[3].legend);assert.equal(p[3].blocks.length,6);assert.equal(p[4].blocks.length,6);assert.equal(p[3].columns,2);
- const meses=p.slice(3,5).flatMap(page=>page.blocks);
+ assert.equal(p.length,15);assert.match(p[1].title,/vários Guardiões/);assert.match(p[2].title,/Balança da Culpa/);assert.equal(p[4].title,'Sua Estação da Alma');assert.equal(p[4].blocks[0].estacao,'outono');
+ assert.ok(p[5].legend);assert.equal(p[5].blocks.length,6);assert.equal(p[6].blocks.length,6);assert.equal(p[5].columns,2);
+ const meses=p.slice(5,7).flatMap(page=>page.blocks);
  assert.deepEqual(meses.map(b=>s.obter(b.estacao).nome),x.mapa.resultado.meses.map(m=>s.obter(m.estacao).nome));
  assert.ok(meses.every(b=>b.fields.some(f=>f.label==='Um cuidado')));
- assert.equal(p[5].blocks.length,5);assert.ok(p[5].blocks.every(b=>b.original&&b.body));
- assert.equal(p[7].blocks.length+p[8].blocks.length,12);
- assert.equal(p[1].table.rows.length+p[9].table.rows.length,6);
- assert.equal(p[10].blocks.filter(b=>b.kind==='step').length,5);
- assert.equal(p[11].blocks.length,7);
- const b=await renderConsulta(x.mapa,{});assert.equal((b.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,13);
+ assert.equal(p[7].blocks.length,5);assert.ok(p[7].blocks.every(b=>b.original&&b.body));
+ assert.equal(p[9].blocks.length+p[10].blocks.length,12);
+ assert.equal(p[3].table.rows.length+p[11].table.rows.length,6);
+ assert.equal(p[12].blocks.filter(b=>b.kind==='step').length,5);
+ assert.equal(p[13].blocks.length,7);
+ const b=await renderConsulta(x.mapa,{});assert.equal((b.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,15);
  fs.mkdirSync('qa',{recursive:true});fs.writeFileSync('qa/consulta-estacoes.pdf',b);
 });
 test('textos no limite cabem nos dois formatos de PDF completo',async()=>{
@@ -68,11 +68,11 @@ test('textos no limite cabem nos dois formatos de PDF completo',async()=>{
  for(const [k,v] of Object.entries({natal:[45,329],numerologia:[35,249],arcano:[35,249]}))r.bases_leitura[k]=cap(...v);
  for(const m of r.meses)for(const [k,max] of Object.entries({potencial:140,cuidado:120,passo:120,porque:150}))m[k]=cap(100,max-1);
  for(const a of Object.values(r.estacoes_areas))a.leitura=cap(100,179);
- const before=structuredClone(x.mapa),b=await renderConsulta(x.mapa,{});assert.equal((b.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,13);assert.deepEqual(x.mapa,before);
+ const before=structuredClone(x.mapa),b=await renderConsulta(x.mapa,{});assert.equal((b.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,15);assert.deepEqual(x.mapa,before);
  fs.writeFileSync('qa/consulta-estacoes-limites.pdf',b);
  let output;const JsPDF=require('jspdf').jsPDF;
  const context={window:{jspdf:{jsPDF:function(o){const d=new JsPDF(o);d.save=()=>output=Buffer.from(d.output('arraybuffer'));return d;}},GuardiaoConsulta:require('../consulta-modelo.js'),GuardiaoPdfLayout:require('../consulta-pdf-layout.js')},fetch:async u=>({ok:true,arrayBuffer:async()=>{const bytes=fs.readFileSync(path.join(__dirname,'../assets',u));return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);}}),btoa:s=>Buffer.from(s,'binary').toString('base64'),Uint8Array};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../consulta-pdf-browser.js'),'utf8'),context);
  await context.window.GuardiaoPdfConsulta.download({...exemplo().mapa,name:'Ana Exemplo'},null,{});
- assert.ok(output);assert.equal((output.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,13);fs.writeFileSync('qa/consulta-estacoes-navegador.pdf',output);
+ assert.ok(output);assert.equal((output.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,15);fs.writeFileSync('qa/consulta-estacoes-navegador.pdf',output);
 });

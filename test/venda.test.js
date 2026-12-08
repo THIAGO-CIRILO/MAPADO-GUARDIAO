@@ -16,7 +16,7 @@ test('página de vendas mantém checkout, contato e navegação utilizáveis',()
   assert.equal(d.querySelector('.showcase-phone .showcase-page').getAttribute('src'),'/previas/pdf-resposta.webp');
   assert.ok(fs.existsSync('public/hero-composition.css'));
   assert.match(d.body.textContent,/8x de R\$ 5,38/);assert.match(d.body.textContent,/R\$ 37,00/);
-  assert.match(d.getElementById('recebe').textContent,/PDF individual · 12 páginas/);
+  assert.match(d.getElementById('recebe').textContent,/PDF individual · 15 páginas/);
   assert.match(d.querySelector('h1').textContent,/Identifique o próximo passo possível.*10 minutos/);
   assert.match(d.querySelector('.hero .lead').textContent,/Eu já sei muita coisa ruim sobre mim/);
   assert.equal(d.querySelectorAll('#por-dentro img').length,7);

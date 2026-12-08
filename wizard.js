@@ -103,7 +103,7 @@ function freeResultHtml(){
  <a class="wz-free-cta" href="${Gratis.checkout}">Desbloquear meu mapa completo · R$ 37</a>
  <p class="gt-note">Confira o que você recebe com o Mapa completo:</p>
  <div class="wz-locked-grid">${locks.map(([label,desc,files])=>'<article class="wz-locked"><div class="locked-visual" aria-hidden="true"><div class="locked-pages">'+sheets(files)+'</div><span class="wz-lock">'+lockIcon+'</span></div><div class="locked-copy"><span class="locked-tag">'+lockIcon+' BLOQUEADO</span><strong>'+esc(label)+'</strong><p>'+esc(desc)+'</p><small>Prévia de exemplo</small></div></article>').join('')}</div>
- <a class="wz-free-cta" href="${Gratis.checkout}">Desbloquear meu mapa completo · R$ 37</a><p class="gt-note">PDF de 12 páginas de leitura + convite final · garantia de 7 dias</p><p class="gt-note">Use o mesmo e-mail na compra. Suas respostas serão aproveitadas.</p><button class="wz-link" id="wzFreePaid" type="button">Já paguei · Conferir meu acesso</button>${F.saved||F.saving?'':'<button class="wz-link" id="wzFreeSave" type="button">Salvar meu resultado novamente</button>'}</section></div>`;
+ <a class="wz-free-cta" href="${Gratis.checkout}">Desbloquear meu mapa completo · R$ 37</a><p class="gt-note">PDF de 15 páginas, incluindo o convite final · garantia de 7 dias</p><p class="gt-note">Use o mesmo e-mail na compra. Suas respostas serão aproveitadas.</p><button class="wz-link" id="wzFreePaid" type="button">Já paguei · Conferir meu acesso</button>${F.saved||F.saving?'':'<button class="wz-link" id="wzFreeSave" type="button">Salvar meu resultado novamente</button>'}</section></div>`;
 }
 function reuseFreeAnswers() {
   if (!F.completed || !Gratis.completo(F.respostas) || D.flowVersion !== 2 || D.upgradeMapId || GT_Q.some((_, i) => D.ans[i] !== undefined)) return;
@@ -267,7 +267,7 @@ function wz() {
             <h1>Identifique o próximo passo possível para mudar a rota atual em 10 minutos, <em>sem precisar passar horas falando a mesma coisa. Chega.</em></h1>
             <p class="wz-sub">Um PDF com todas as informações para quem vive dizendo: “Eu já sei muita coisa ruim sobre mim, preciso saber quais as boas!”</p>
             <a class="wz-free-cta" href="${Gratis.checkout}">Quero meu Mapa do Guardião · R$ 37</a>
-            <p class="gt-note">PDF personalizado · 12 páginas · 1 ano de acesso</p>
+            <p class="gt-note">PDF personalizado · 15 páginas · 1 ano de acesso</p>
             <p class="gt-note">8x de R$ 5,38 ou R$ 37,00 à vista</p>
             <button class="ghost" id="wzFreeStart" type="button">Descobrir meu Guardião grátis</button><div class="wz-paid-links"><button class="wz-link" id="wzHave" type="button">Já tenho conta</button><button class="wz-link" id="wzStart" type="button">Já comprei · Criar conta</button></div>
           </div><a class="wz-paid-image pdf-showcase" href="/previas/pdf-resposta.webp" target="_blank" rel="noopener" aria-label="Ampliar a primeira página do Mapa do Guardião"><img class="showcase-paper sheet-back" src="/previas/pdf-estacao.webp" alt="" width="983" height="1390" aria-hidden="true"><img class="showcase-paper sheet-right" src="/previas/pdf-meses.webp" alt="" width="983" height="1390" aria-hidden="true"><img class="showcase-paper sheet-front" src="/previas/pdf-plano.webp" alt="" width="983" height="1390" aria-hidden="true"><span class="showcase-phone"><span class="showcase-screen"><span class="showcase-notch" aria-hidden="true"></span><span class="showcase-phone-label" aria-hidden="true">Seu mapa · PDF</span><img class="showcase-page" src="/previas/pdf-resposta.webp" alt="Primeira página real do Mapa do Guardião, com dados pessoais ocultados" width="983" height="1390" fetchpriority="high"><span class="showcase-bottom" aria-hidden="true"></span></span></span></a>
@@ -978,4 +978,3 @@ const _afterLogin = afterLogin;
 afterLogin = async function () { const ver = new URLSearchParams(location.search).get('ver'); if (ver) { syncLocal(); return openMap(ver, true); } return _afterLogin(); };
 boot();
 })();
-
