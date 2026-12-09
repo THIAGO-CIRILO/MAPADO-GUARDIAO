@@ -5,6 +5,7 @@ from zipfile import ZipFile
 import shutil
 import os
 import json
+import re
 
 root = Path(__file__).resolve().parent
 archive = root / "mapa-guardiao-site.zip"
@@ -75,6 +76,12 @@ shutil.copytree(root / 'assets/previas', out / 'previas', dirs_exist_ok=True)
 # Use the current tracked wizard.js, not the outdated copy embedded in the ZIP.
 index_page = out / "index.html"
 html = index_page.read_text(encoding="utf-8")
+# Keep every screen in the public map on the brand's light palette.
+html, theme_count = re.subn(r"<html\b([^>]*)>", r'<html\1 data-theme="light">', html, count=1)
+if theme_count != 1:
+    raise SystemExit("Build failed: public app is missing its HTML root")
+html = html.replace('<head>', '<head><meta name="color-scheme" content="only light">', 1)
+
 html=html.replace('<meta name="theme-color" content="#1D6B66">','<meta name="theme-color" content="#C34D1B">',1)
 manifest_file=out/'manifest.json'
 manifest=json.loads(manifest_file.read_text(encoding='utf-8'))
