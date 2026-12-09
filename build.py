@@ -117,7 +117,7 @@ consulta_scripts = ''.join('<script src="/'+name+'?v=20261208-nome-guardiao"></s
 consulta_scripts += '<script src="/teste-gratis.js?v=20261130-gratis"></script>\n'
 
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
-html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-prints-reais"><link rel="stylesheet" href="/hero-composition.css?v=20261205"><link rel="stylesheet" href="/wizard.css?v=20261205-editorial"></head>', 1)
+html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-prints-reais"><link rel="stylesheet" href="/hero-composition.css?v=20261205"><link rel="stylesheet" href="/wizard.css?v=20261209-editorial"></head>', 1)
 
 # Keep the detailed on-screen reading but remove the repetitive disclaimer embedded
 # in the old archive. Editorial responsibility is handled by the new server prompt.
