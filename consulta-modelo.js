@@ -11,6 +11,7 @@
  const meditacao='https://mapado-guardiao.vercel.app/meditacao';
  const paginasDoPDF=15;
  const contatoAoVivo='https://thiagocirilo.cmeterapias.net/tratamento';
+ const whatsappSuporte='https://wa.me/5516991326614?text='+encodeURIComponent('Oi, Thiago! Preciso de ajuda com meu Mapa do Guardião.');
  const conviteCurto='Se quiser olhar comigo para o padrão que apareceu no seu mapa, o próximo passo é conhecer o Mapa do Guardião da Alma.';
  function elementoNatal(r){
   const natal=r.estudo_estacoes?.natal;
@@ -376,6 +377,7 @@
      'Anote o que você fez, o que aconteceu e qual resposta quer repetir.',{tone:'soft'})]
    },
    {
+    suporte:{label:'Precisa de ajuda com seu PDF? Fale comigo pelo WhatsApp.',url:whatsappSuporte},
     title:'Seu próximo passo',section:'MAPA DO GUARDIÃO DA ALMA',
     intro:'Seu Mapa do Guardião te ajudou a reconhecer um padrão de proteção e a escolher algo para experimentar nas próximas 72 horas. Se quiser aprofundar essa leitura comigo, o próximo passo é o Mapa do Guardião da Alma.',
     blocks:[
@@ -394,5 +396,5 @@
   }));
  }
 
- return {areas,meditacao,paginas,paginasPDF,paginasDoPDF};
+ return {areas,meditacao,paginas,paginasPDF,paginasDoPDF,whatsappSuporte};
 });

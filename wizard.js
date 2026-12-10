@@ -361,6 +361,13 @@ function wz() {
       const note=document.createElement('span');
       note.id='gtPrintSt';note.className='note';
       note.textContent=p.gt.res.versao_consulta===2?'O mapa está salvo na sua conta. Você pode consultar e baixar quando precisar.':'Os dois formatos usam a leitura já salva e não consomem novos créditos do Claude.';
+      const suporte = document.createElement('a');
+      suporte.className = 'wz-support-link';
+      suporte.href = window.GuardiaoConsulta.whatsappSuporte;
+      suporte.target = '_blank';
+      suporte.rel = 'noopener';
+      suporte.textContent = 'Preciso de ajuda · WhatsApp';
+      $('wzPdf29').after(suporte);
       $('wzPdf29').parentNode.appendChild(note);
     }
     return;

@@ -190,6 +190,13 @@
    drawText(page.cta.post,10,'regular',C.muted,1);
   }
 
+  if(page.suporte){
+   const top=y+8*scale;
+   drawText(page.suporte.label,10.5,'bold',accent,8);
+   const height=y-top;
+   parts.push(()=>painter.link(M,top,CW,height,page.suporte.url));
+  }
+
   if(page.nav){
    drawText('VÁ DIRETO AO PONTO',8.6,'bold',accent,3);
    const gap=7*scale,width=(CW-2*gap)/3,top=y+6*scale;
