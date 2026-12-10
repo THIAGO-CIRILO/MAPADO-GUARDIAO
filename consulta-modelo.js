@@ -10,8 +10,8 @@
  const promessa={inicio:'O seu lugar de potência é onde',destaque:'a sua energia rende mais e custa menos.'};
  const meditacao='https://mapado-guardiao.vercel.app/meditacao';
  const paginasDoPDF=15;
- const contatoAoVivo='mailto:contato.energystudio@gmail.com?subject=Quero%20meu%20Mapa%20do%20Guardi%C3%A3o%20da%20Alma';
- const conviteCurto='Seu mapa te mostrou quem está te segurando. Quer descobrir comigo, ao vivo, o que a sua alma está pedindo agora? Encontro individual de 2 horas, online, R$ 495.';
+ const contatoAoVivo='https://thiagocirilo.cmeterapias.net/tratamento';
+ const conviteCurto='Se quiser olhar comigo para o padrão que apareceu no seu mapa, o próximo passo é conhecer o Mapa do Guardião da Alma.';
  function elementoNatal(r){
   const natal=r.estudo_estacoes?.natal;
   const nomes=['Fogo','Terra','Ar','Água'],contagem=[0,0,0,0];
@@ -273,7 +273,7 @@
   acao.table=tabelaPDF(rows.slice(0,3));
   acao.after=[card('Se a situação não aparecer em três dias',
    'Pense na última vez em que aconteceu e escreva a resposta que daria hoje. Deixe a frase à mão para a próxima vez.')];
-  acao.cta={text:conviteCurto,label:'Quero fazer ao vivo',url:contatoAoVivo};
+  acao.cta={text:conviteCurto,label:'Abrir a página do próximo passo',url:contatoAoVivo};
 
   if(estacao.estacao){
    const box=estacao.blocks[0];
@@ -376,16 +376,16 @@
      'Anote o que você fez, o que aconteceu e qual resposta quer repetir.',{tone:'soft'})]
    },
    {
-    title:'Um convite, não uma oferta',section:'MAPA DO GUARDIÃO DA ALMA',
-    intro:'Você já sabe qual Guardião está gastando a sua energia. '+(elemento?'Já sabe qual elemento está menos representado no seu mapa. ':'')+'Já tem o seu plano de 72 horas. O mapa te mostrou o caminho. Agora eu quero te fazer uma pergunta:',
+    title:'Seu próximo passo',section:'MAPA DO GUARDIÃO DA ALMA',
+    intro:'Seu Mapa do Guardião te ajudou a reconhecer um padrão de proteção e a escolher algo para experimentar nas próximas 72 horas. Se quiser aprofundar essa leitura comigo, o próximo passo é o Mapa do Guardião da Alma.',
     blocks:[
-     card('Você quer caminhar esse caminho comigo, ao vivo?','O Mapa do Guardião da Alma é um encontro individual de 2 horas, online, só eu e você. Não é uma leitura pronta. É a gente fazendo as perguntas juntas para a sua alma.',{tone:'soft'}),
+     card('Como é o encontro','São duas horas ao vivo, on-line, só eu e você. Você pode trazer a situação que apareceu no seu mapa. A gente olha para o que se repete e para o que pede ação, preparação ou encerramento.',{tone:'soft'}),
      card('1. Reconhecer - o espelho do agora','O que está se repetindo nos relacionamentos, no trabalho, nas emoções e na espiritualidade. O que pede atenção agora.'),
      card('2. Escutar - a voz da alma','Uma prática intuitiva e simbólica com 5 perguntas: como você está, o que é importante agora, o cenário maior, o seu desafio concreto e como atravessá-lo.'),
-     card('3. Direcionar - o mapa da jornada','Astrologia, numerologia, arcanos, setênios e os elementos juntos, para mostrar suas potências, seus ciclos e o que você já pode começar.'),
-     card('O que você recebe','Você sai com o Relatório do Guardião da Alma e o Relatório dos Ciclos de Vida, com a estação que a sua alma está atravessando. A ferramenta vem depois da pessoa. Sempre. Por isso esse encontro é individual e as vagas por semana são poucas, porque são 2 horas só para você.')
+     card('3. Direcionar - o próximo movimento','Astrologia, numerologia, arcanos, setênios e os elementos juntos, para mostrar suas potências, seus ciclos e o que você já pode começar.'),
+     card('O que você recebe','Você sai com o Relatório do Guardião da Alma e o Relatório dos Ciclos de Vida, com a estação que a sua alma está atravessando.')
     ],
-    cta:{text:'Investimento: R$ 495,00',label:'Quero fazer meu Mapa do Guardião da Alma ao vivo',url:contatoAoVivo,post:'Se não for agora, tudo bem. Faça primeiro o seu plano de 72 horas. Quando sentir que precisa de alguém do seu lado para atravessar, esse convite continua aqui.\nDeus abençoe. E alegria, sempre!\nThiago'}
+    cta:{text:'Abra a página abaixo para ver como funciona o encontro e como marcar o seu.',label:'Conhecer o Mapa do Guardião da Alma',url:contatoAoVivo,post:'Se não for agora, tudo bem. Faça primeiro o seu plano de 72 horas. Quando sentir que precisa de alguém do seu lado para atravessar, esse convite continua aqui.\nDeus abençoe. E alegria, sempre!\nThiago'}
    }
   ];
 
