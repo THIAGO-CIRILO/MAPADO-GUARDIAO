@@ -517,7 +517,18 @@ async function doAuth() {
         W.busy = false;
         return wz();
       }
-      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        // cadastro-direto also returns ok for an e-mail that already has an
+        // account (including the admin e-mail) without changing its password.
+        // The password typed here therefore does not replace the old one.
+        if (/invalid login/i.test(error.message || '')) {
+          W.mode = 'login'; W.busy = false;
+          W.err = 'Este e-mail já tem conta, então a senha que você acabou de criar não substitui a senha anterior. Entre com a senha antiga ou toque em "Esqueci a minha senha".';
+          return wz();
+        }
+        throw error;
+      }
       if (whatsapp) {
         const { error: contactError } = await sb.from('perfis').upsert({
           id: data.user.id, email: data.user.email, whatsapp
