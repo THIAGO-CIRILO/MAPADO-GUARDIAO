@@ -50,7 +50,13 @@ function selecionar(catalogo, guardiao, relato) {
   arte.temas.every(tema => temas[tema]?.test(completo)) &&
   arte.temas.some(tema => temas[tema]?.test(central)));
  candidatas.sort((a,b) => b.temas.length - a.temas.length || a.id - b.id);
- return [retrato.id, ...candidatas.slice(0,1).map(arte => arte.id)];
+ const escolhidas = candidatas.slice(0,3);
+ if (escolhidas.length < 2) {
+  const extras = guardioes.filter(arte => arte.categoria === 'situacao' && !escolhidas.includes(arte));
+  extras.sort((a,b) => a.id - b.id);
+  escolhidas.push(...extras.slice(0, 2 - escolhidas.length));
+ }
+ return [retrato.id, ...escolhidas.map(arte => arte.id)];
 }
 
 async function consultar(p_ids) {
@@ -81,7 +87,7 @@ async function carregarArtes(mapa) {
  const ids = Array.isArray(r.atlas_visual_ids) ? r.atlas_visual_ids :
   await selecionarIds(mapa.guardiao, r.entrada_consulta || mapa.respostas?._consulta);
  if (!ids?.length) return [];
- const validos = [...new Set(ids.filter(id => Number.isInteger(id) && id >= 1 && id <= 40))].slice(0,2);
+ const validos = [...new Set(ids.filter(id => Number.isInteger(id) && id >= 1 && id <= 40))].slice(0,3);
  if (!validos.length) return [];
  const artes = await consultar(validos);
  return validos.map(id => artes?.find(arte => arte.id === id && arte.categoria !== 'referencia' && arte.imagem)).filter(Boolean);

@@ -14,12 +14,12 @@ const catalogo=[
 ];
 
 test('Atlas cruza o Guardião principal com o assunto das respostas abertas',()=>{
- assert.deepEqual(selecionar(catalogo,'Código do Controle',mapa().resultado.entrada_consulta),[7,29]);
+ assert.deepEqual(selecionar(catalogo,'Código do Controle',mapa().resultado.entrada_consulta),[7,29,14]);
  assert.deepEqual(selecionar(catalogo,'O Invisível',{questao:'Quero mudar de trabalho'}),[12]);
- assert.deepEqual(selecionar(catalogo,'O Vigia',{questao:'Dúvida sobre meu orçamento doméstico'}),[7]);
- assert.deepEqual(selecionar(catalogo,'O Vigia',{questao:'Sinto culpa quando descanso'}),[7,27]);
- assert.deepEqual(selecionar(catalogo,'O Vigia',{questao:'Quero descansar',receio:'Tenho prazos em aberto'}),[7]);
- assert.deepEqual(selecionar(catalogo,'O Vigia',{receio:'Mudar de trabalho'}),[7]);
- assert.deepEqual(selecionar(catalogo,'O Vigia',{questao:'Quero decidir'}),[7]);
+ assert.deepEqual(selecionar(catalogo,'O Vigia',{questao:'Dúvida sobre meu orçamento doméstico'}),[7,14,27]);
+ assert.deepEqual(selecionar(catalogo,'O Vigia',{questao:'Sinto culpa quando descanso'}),[7,27,14]);
+ assert.deepEqual(selecionar(catalogo,'O Vigia',{questao:'Quero descansar',receio:'Tenho prazos em aberto'}),[7,14,27]);
+ assert.deepEqual(selecionar(catalogo,'O Vigia',{receio:'Mudar de trabalho'}),[7,14,27]);
+ assert.deepEqual(selecionar(catalogo,'O Vigia',{questao:'Quero decidir'}),[7,14,27]);
  assert.deepEqual(selecionar(catalogo,'Guardião desconhecido',{questao:'Quero mudar de trabalho'}),[]);
 });

@@ -33,7 +33,7 @@
   ['apr','Aprovação','O Agradador'],
   ['ctl','Controle','O Vigia'],
   ['per','Perfeccionismo','O Perfeito'],
-  ['inv','Invisibilidade','O Escondido','O Invisível'],
+  ['inv','Invisibilidade','O Invisível','O Escondido'],
   ['car','Sobrecarga','O Carregador'],
   ['dis','Distância','A Muralha','O Distante'],
   ['adi','Adiamento','O Cauteloso','O Adiador'],

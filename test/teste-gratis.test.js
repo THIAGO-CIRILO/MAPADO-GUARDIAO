@@ -138,7 +138,7 @@ test('as 1024 combinações usam os pesos existentes e preservam todos os empate
     if (result.length > 1) ties += 1;
     for (const reading of result) {
       seen.add(reading.key);
-      assert.ok(reading.pistas.length > 0 && reading.protecao && reading.passo);
+      assert.ok(reading.pistas.length > 0 && reading.protecao && reading.essencia && reading.compreender && reading.cotidiano && reading.imagem && !reading.passo);
       const selected = gratis.indices.map(index => motor.questions[index][2][answers[index]][0]);
       assert.ok(reading.pistas.every(pista => selected.includes(pista)));
     }
