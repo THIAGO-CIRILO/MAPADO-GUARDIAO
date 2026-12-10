@@ -119,7 +119,7 @@ consulta_scripts += '<script src="/infograficos-atlas.js?v=20261210-infograficos
 
 html = html.replace('O Escondido', 'O Invisível')
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
-html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-prints-reais"><link rel="stylesheet" href="/hero-composition.css?v=20261205"><link rel="stylesheet" href="/wizard.css?v=20261210-infograficos"></head>', 1)
+html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-prints-reais"><link rel="stylesheet" href="/hero-composition.css?v=20261205"><link rel="stylesheet" href="/wizard.css?v=20261210-primeiro-passo"></head>', 1)
 
 # Keep the detailed on-screen reading but remove the repetitive disclaimer embedded
 # in the old archive. Editorial responsibility is handled by the new server prompt.
