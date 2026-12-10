@@ -396,5 +396,5 @@
   }));
  }
 
- return {areas,meditacao,paginas,paginasPDF,paginasDoPDF,whatsappSuporte};
+ return {areas,meditacao,paginas,paginasPDF,paginasDoPDF,whatsappSuporte,identificarGuardiao};
 });

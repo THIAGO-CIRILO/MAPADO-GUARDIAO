@@ -7,6 +7,8 @@
  */
 'use strict';
 
+const { identificarGuardiao } = require('../consulta-modelo.js');
+
 const normalizar = value => String(value == null ? '' : value)
   .normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   .replace(/\s+/g,' ').trim();
@@ -116,10 +118,14 @@ function avaliarEditorial(parte, fase, teste={}) {
     if(!abertura || abertura.length<350){
       avisos.push({campo:'abertura',problema:'abertura sem profundidade suficiente'});
     }else{
-      const guardiao=normalizar(nomeTeste(teste?.guardiao_principal));
-      const potencial=normalizar(nomeTeste(teste?.potencial_principal));
-      // A carta deve tocar ao menos uma descoberta daquele questionário.
-      if(guardiao && potencial && !normalized.includes(guardiao) && !normalized.includes(potencial)){
+      const nome = nomeTeste(teste?.guardiao_principal);
+      const guardiao = identificarGuardiao(nome);
+      const potencial = nomeTeste(teste?.potencial_principal);
+      const referencias = [nome, guardiao.nome, guardiao.padrao, teste?.guardiao_principal?.apelido, potencial]
+        .map(normalizar).filter(Boolean);
+      const texto = ' ' + normalized.replace(/[^a-z0-9]+/g, ' ') + ' ';
+      // O relatório pode usar o nome do Guardião ou o padrão de proteção.
+      if(nome && potencial && !referencias.some(ref => texto.includes(' '+ref.replace(/[^a-z0-9]+/g,' ')+' '))){
         avisos.push({campo:'abertura',problema:'abertura sem referencias concretas aos resultados do teste'});
       }
     }
