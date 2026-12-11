@@ -1,0 +1,2274 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Jogo do Guardião</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"] { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #efeafd;
+        --bg-soft: #e3d9fb;
+        --card: #ffffff;
+        --card-soft: #f6f1ff;
+        --ink: #2c2145;
+        --ink-soft: #5d5178;
+        --line: #ddd0f7;
+        --brand: #6c4bd8;
+        --brand-deep: #4c2fa3;
+        --brand-soft: #e9e1ff;
+        --gold: #f2b13c;
+        --gold-soft: #fdeecb;
+        --teal: #1fae9c;
+        --teal-soft: #d3f3ee;
+        --rose: #ef7d9b;
+        --rose-soft: #fde3ec;
+        --shadow: 0 18px 40px rgba(76, 47, 163, .16);
+        --radius: 26px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171130;
+          --bg-soft: #1f1742;
+          --card: #251c4d;
+          --card-soft: #2d2260;
+          --ink: #f2edff;
+          --ink-soft: #c6bce8;
+          --line: #463a7d;
+          --brand: #a68cf5;
+          --brand-deep: #c9b8ff;
+          --brand-soft: #382b6e;
+          --gold: #ffc95e;
+          --gold-soft: #4a3a14;
+          --teal: #3fd3bf;
+          --teal-soft: #123f3a;
+          --rose: #ff9db8;
+          --rose-soft: #4a2436;
+          --shadow: 0 18px 40px rgba(0,0,0,.45);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      /* ---------- animated sky ---------- */
+      .sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+      .sky i { position: absolute; border-radius: 50%; display: block; }
+      .sky i:nth-child(1){ width:340px;height:340px; background:var(--bg-soft); top:-140px; right:-100px; opacity:.7;}
+      .sky i:nth-child(2){ width:220px;height:220px; background:var(--bg-soft); bottom:-90px; left:-80px; opacity:.6;}
+      .sky .star { border-radius: 50%; animation: twinkle 2.8s ease-in-out infinite; }
+      @keyframes twinkle { 0%,100% { transform: scale(1); opacity:.45; } 50% { transform: scale(1.5); opacity: 1; } }
+      .cloud {
+        position: absolute; background: var(--card); opacity: .55; border-radius: 99px;
+        animation: drift linear infinite;
+      }
+      .cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
+      .cloud::before { width: 55%; height: 190%; top: -95%; left: 14%; }
+      .cloud::after { width: 38%; height: 130%; top: -55%; right: 12%; }
+      @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(115vw); } }
+
+      .wrap {
+        position: relative; z-index: 1;
+        max-width: 540px; margin: 0 auto;
+        padding: 16px 16px 40px;
+      }
+
+      /* ---------- journey map ---------- */
+      .journey { margin: 2px 0 10px; padding: 12px 10px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+      .journey-track { position: relative; display: flex; justify-content: space-between; }
+      .journey-track::before {
+        content: ""; position: absolute; left: 6%; right: 6%; top: 17px; height: 6px;
+        background: var(--line); border-radius: 99px;
+      }
+      .journey-fill {
+        position: absolute; left: 6%; top: 17px; height: 6px; border-radius: 99px;
+        background: linear-gradient(90deg, var(--brand), var(--gold));
+        transition: width .7s ease; max-width: 88%;
+      }
+      .jnode { position: relative; z-index: 1; flex: 1; text-align: center; }
+      .jnode .ball {
+        width: 36px; height: 36px; margin: 0 auto; border-radius: 50%;
+        background: var(--card); border: 3px solid var(--line); color: var(--ink-soft);
+        display: grid; place-items: center; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .95rem;
+        transition: background .4s, border-color .4s, transform .4s;
+      }
+      .jnode .ball svg { width: 18px; height: 18px; }
+      .jnode .lbl { font-size: .66rem; font-weight: 800; color: var(--ink-soft); margin-top: 5px; line-height: 1.2; }
+      .jnode.done .ball { background: var(--brand); border-color: var(--brand); color: #fff; }
+      .jnode.done .lbl { color: var(--brand-deep); }
+      .jnode.now .ball { background: var(--gold); border-color: var(--gold); color: #4a3200; transform: scale(1.18); animation: pulseRing 1.6s ease-out infinite; }
+      .jnode.now .lbl { color: var(--ink); }
+      @keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(242,177,60,.55); } 70% { box-shadow: 0 0 0 12px rgba(242,177,60,0); } 100% { box-shadow: 0 0 0 0 rgba(242,177,60,0); } }
+
+      /* ---------- collection ---------- */
+      .collection { margin: 0 0 14px; }
+      .collection .ctitle { font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); text-align: center; margin-bottom: 7px; }
+      .slots { display: flex; gap: 7px; justify-content: center; }
+      .slot {
+        flex: 1; max-width: 96px; text-align: center; padding: 8px 4px 7px;
+        border: 2px dashed var(--line); border-radius: 15px; color: var(--ink-soft);
+        font-size: .66rem; font-weight: 800; line-height: 1.25; background: transparent;
+      }
+      .slot .sic { width: 26px; height: 26px; margin: 0 auto 3px; display: grid; place-items: center; opacity: .35; }
+      .slot .sic svg { width: 22px; height: 22px; }
+      .slot.got { border-style: solid; border-color: var(--gold); background: var(--gold-soft); color: var(--ink); animation: slotPop .55s cubic-bezier(.2,1.6,.4,1) both; }
+      .slot.got .sic { opacity: 1; }
+      @keyframes slotPop { 0% { transform: scale(.6) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
+
+      /* ---------- screens & cards ---------- */
+      .screen { animation: slideIn .5s cubic-bezier(.2,.9,.3,1) both; }
+      @keyframes slideIn { from { opacity: 0; transform: translateX(30px) scale(.985); } to { opacity: 1; transform: none; } }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 22px 20px 24px;
+        position: relative;
+      }
+
+      .phase-tag {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--brand-soft); color: var(--brand-deep);
+        border: 1px solid var(--line);
+        font-weight: 800; font-size: .8rem;
+        padding: 7px 13px; border-radius: 99px; margin-bottom: 14px;
+      }
+      .phase-tag .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); animation: twinkle 1.8s ease-in-out infinite; }
+
+      h1, h2 { font-family: "Baloo 2", "Nunito", sans-serif; line-height: 1.12; margin: 0; }
+      h1 { font-size: 2.05rem; font-weight: 800; }
+      h2 { font-size: 1.55rem; font-weight: 800; margin-bottom: 10px; }
+      p { line-height: 1.55; margin: 0 0 12px; }
+      .lead { font-size: 1.06rem; color: var(--ink-soft); }
+      .scene-text { font-size: 1.08rem; }
+      .small { font-size: .9rem; color: var(--ink-soft); }
+      strong { color: var(--brand-deep); }
+      @media (prefers-color-scheme: dark) { strong { color: var(--gold); } }
+
+      /* ---------- stage / illustration ---------- */
+      .stage {
+        border-radius: 20px;
+        background: var(--card-soft);
+        border: 1px solid var(--line);
+        padding: 18px 14px 10px;
+        margin: 16px 0 18px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+      .stage .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .stage .chars { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; gap: 4px; min-height: 120px; }
+      .stage svg { max-width: 100%; height: auto; }
+      .stage .caption { position: relative; z-index: 1; font-size: .93rem; color: var(--ink); opacity: .82; font-weight: 700; line-height: 1.45; padding: 8px 6px 6px; }
+
+      .guardian-big { animation: bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 90%; }
+      @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+      .guardian-pop { animation: gPop .8s cubic-bezier(.2,1.8,.4,1) both; transform-box: fill-box; transform-origin: 50% 95%; }
+      @keyframes gPop { 0% { transform: scale(0) translateY(30px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+      .blink { transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
+      @keyframes blink { 0%, 91%, 100% { transform: scaleY(1); } 94%, 97% { transform: scaleY(.08); } }
+      .wave-arm { transform-box: fill-box; transform-origin: 15% 15%; animation: wave 1.6s ease-in-out infinite; }
+      @keyframes wave { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-24deg); } }
+      .floaty { animation: bob 3.4s ease-in-out infinite; }
+      .sweat { animation: sweatDrop 1.5s ease-in infinite; }
+      @keyframes sweatDrop { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+
+      .heart-float { animation: floatUp 1.6s ease forwards; opacity: 0; }
+      @keyframes floatUp { 0% { opacity: 0; transform: translateY(6px) scale(.7);} 25% { opacity: 1;} 100% { opacity: 0; transform: translateY(-26px) scale(1.1);} }
+      .heart-rise { animation: riseLoop 3s ease-in infinite; opacity: 0; }
+      @keyframes riseLoop { 0% { opacity: 0; transform: translateY(10px) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) scale(1.15); } }
+      .sparkle-spin { transform-box: fill-box; transform-origin: center; animation: sparkleSpin 3s ease-in-out infinite; }
+      @keyframes sparkleSpin { 0%,100% { transform: scale(.7) rotate(0deg); opacity:.6; } 50% { transform: scale(1.2) rotate(40deg); opacity: 1; } }
+
+      /* ---------- choices & buttons ---------- */
+      .choices { display: grid; gap: 12px; margin-top: 16px; }
+      .choice {
+        appearance: none; width: 100%; text-align: left;
+        font-family: inherit; font-size: 1.02rem; font-weight: 700; color: var(--ink);
+        background: var(--card); border: 2px solid var(--line); border-radius: 18px;
+        padding: 16px; min-height: 60px; cursor: pointer;
+        display: flex; align-items: center; gap: 13px;
+        box-shadow: 0 4px 14px rgba(76, 47, 163, .06);
+        transition: border-color .2s, background .2s, transform .15s, opacity .3s;
+        animation: choiceIn .45s ease both;
+      }
+      .choices .choice:nth-child(2) { animation-delay: .08s; }
+      .choices .choice:nth-child(3) { animation-delay: .16s; }
+      .choices .choice:nth-child(4) { animation-delay: .24s; }
+      @keyframes choiceIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+      .choice:hover, .choice:focus-visible { border-color: var(--brand); background: var(--card-soft); outline: none; }
+      .choice:active { transform: scale(.97); }
+      .choice .ic {
+        flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px;
+        display: grid; place-items: center;
+        background: var(--brand-soft);
+      }
+      .choice .ic svg { width: 24px; height: 24px; }
+      .choice.gold .ic { background: var(--gold-soft); }
+      .choice.teal .ic { background: var(--teal-soft); }
+      .choice.rose .ic { background: var(--rose-soft); }
+      .choice .arr { margin-left: auto; color: var(--ink-soft); font-weight: 800; flex: 0 0 auto; }
+      .choice.old-picked { opacity: .45; border-style: dashed; pointer-events: none; }
+      .choice.old-picked .arr { visibility: hidden; }
+
+      .btn {
+        appearance: none; border: 0; cursor: pointer; width: 100%;
+        font-family: "Baloo 2", sans-serif; font-weight: 700; font-size: 1.12rem;
+        background: var(--brand); color: #fff;
+        border-radius: 18px; padding: 16px 18px; min-height: 60px;
+        box-shadow: 0 10px 22px rgba(108, 75, 216, .35);
+        transition: transform .15s, filter .2s;
+        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+        text-decoration: none; text-align: center;
+      }
+      .btn:hover { filter: brightness(1.07); }
+      .btn:active { transform: scale(.97); }
+      .btn.gold { background: var(--gold); color: #4a3200; box-shadow: 0 10px 22px rgba(242, 177, 60, .4); }
+      .btn.ghost {
+        background: transparent; color: var(--brand-deep);
+        border: 2px solid var(--line); box-shadow: none;
+        font-size: 1rem;
+      }
+      .btn-row { display: grid; gap: 12px; margin-top: 18px; }
+
+      /* ---------- talk ---------- */
+      .talk-steps-hint { display: flex; gap: 7px; flex-wrap: wrap; margin: 12px 0 2px; }
+      .talk-steps-hint span {
+        flex: 1 1 0; min-width: 96px; text-align: center;
+        background: var(--card-soft); border: 1px solid var(--line); border-radius: 12px;
+        padding: 8px 6px; font-size: .78rem; font-weight: 800; color: var(--ink-soft); line-height: 1.3;
+      }
+      .talk-steps-hint b { display: block; font-family: "Baloo 2", sans-serif; font-size: .95rem; color: var(--brand-deep); }
+      @media (prefers-color-scheme: dark) { .talk-steps-hint b { color: var(--gold); } }
+
+      .guardian-status {
+        position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 8px;
+        margin: 10px auto 0; padding: 7px 14px; border-radius: 99px;
+        font-size: .82rem; font-weight: 800; line-height: 1.25;
+        background: var(--card); border: 2px solid var(--line); color: var(--ink-soft);
+        transition: border-color .5s, color .5s, background .5s;
+      }
+      .guardian-status .sdot { width: 10px; height: 10px; border-radius: 50%; background: #a79bc9; flex: 0 0 auto; transition: background .5s; }
+      .guardian-status.s1 { border-color: var(--brand); color: var(--ink); }
+      .guardian-status.s1 .sdot { background: var(--brand); }
+      .guardian-status.s2 { border-color: var(--teal); color: var(--ink); }
+      .guardian-status.s2 .sdot { background: var(--teal); }
+      .guardian-status.s3 { border-color: var(--gold); background: var(--gold-soft); color: var(--ink); }
+      .guardian-status.s3 .sdot { background: var(--gold); }
+      .guardian-react { transition: filter .8s ease; display: inline-block; }
+
+      .talk-thread {
+        margin-top: 16px; border-radius: 20px; padding: 14px 12px 6px;
+        background: var(--card-soft); border: 1px solid var(--line);
+      }
+      .talk-legend { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 0 2px 10px; }
+      .talk-legend .who-key { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 800; letter-spacing: .03em; color: var(--ink-soft); }
+      .talk-legend .who-key i { width: 11px; height: 11px; border-radius: 50%; display: block; flex: 0 0 auto; }
+      .talk-legend .who-key.you i { background: var(--brand); }
+      .talk-legend .who-key.guard i { background: var(--teal); }
+      .talk-progress { display: flex; gap: 6px; margin: 0 2px 14px; }
+      .talk-progress i { flex: 1; height: 7px; border-radius: 99px; background: var(--line); display: block; transition: background .5s; }
+      .talk-progress i.on { background: linear-gradient(90deg, var(--brand), var(--gold)); }
+      .talk-empty {
+        border: 2px dashed var(--line); border-radius: 16px; padding: 16px 14px; margin-bottom: 12px;
+        text-align: center; color: var(--ink-soft); font-weight: 700; font-size: .94rem; line-height: 1.5;
+        background: var(--card);
+      }
+
+      .talk-exchange { position: relative; padding-left: 40px; margin-bottom: 16px; }
+      .talk-exchange::before {
+        content: ""; position: absolute; left: 14px; top: 34px; bottom: -14px; width: 3px;
+        background: var(--line); border-radius: 99px;
+      }
+      .talk-exchange:last-child::before { display: none; }
+      .talk-exchange .step-num {
+        position: absolute; left: 0; top: 2px; width: 31px; height: 31px; border-radius: 50%;
+        display: grid; place-items: center; z-index: 1;
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .95rem;
+        background: var(--gold); color: #4a3200; border: 2px solid var(--gold);
+        box-shadow: 0 4px 10px rgba(242,177,60,.35);
+      }
+      .bubble {
+        position: relative; max-width: 92%; padding: 11px 14px 12px;
+        font-size: 1rem; font-weight: 700; line-height: 1.45;
+      }
+      .bubble .who {
+        display: block; font-size: .66rem; font-weight: 800; letter-spacing: .09em;
+        margin-bottom: 4px;
+      }
+      .bubble.you {
+        margin-left: auto; margin-bottom: 8px;
+        background: var(--brand); color: #fff;
+        border-radius: 18px 18px 5px 18px;
+        box-shadow: 0 8px 18px rgba(108,75,216,.28);
+        animation: bubbleYou .45s cubic-bezier(.2,.9,.3,1) both;
+      }
+      .bubble.you .who { color: #e3d9ff; }
+      @media (prefers-color-scheme: dark) { .bubble.you { background: #6c4bd8; } .bubble.you .who { color: #d9ccff; } }
+      .bubble.guardian-says {
+        margin-right: auto;
+        background: var(--card); color: var(--ink);
+        border: 2px solid var(--teal); border-radius: 18px 18px 18px 5px;
+        box-shadow: 0 8px 18px rgba(31,174,156,.14);
+        animation: bubbleGuard .45s cubic-bezier(.2,.9,.3,1) .3s both;
+      }
+      .bubble.guardian-says .who { color: #0e7c6e; }
+      @media (prefers-color-scheme: dark) { .bubble.guardian-says .who { color: var(--teal); } }
+      @keyframes bubbleYou { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+      @keyframes bubbleGuard { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+
+      .say-card {
+        margin-top: 14px; border-radius: 20px; padding: 14px;
+        background: var(--gold-soft); border: 2px solid var(--gold);
+      }
+      .say-card .say-label {
+        font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+        color: var(--ink-soft); text-align: center; margin-bottom: 10px;
+      }
+      .say-card .choice { margin: 0; box-shadow: 0 8px 20px rgba(76,47,163,.12); }
+      .talk-done {
+        margin-top: 14px; border-radius: 20px; padding: 16px;
+        background: var(--teal-soft); border: 2px solid var(--teal);
+        font-weight: 700; line-height: 1.55;
+      }
+      .talk-done p { margin: 0; }
+
+      /* ---------- breath ---------- */
+      .breath-zone { text-align: center; padding: 8px 0 2px; }
+      .breath-circle {
+        width: 150px; height: 150px; margin: 10px auto 14px; border-radius: 50%;
+        border: 0; cursor: pointer; color: #fff;
+        background: radial-gradient(circle at 35% 30%, var(--teal), #128577);
+        font-family: "Baloo 2", sans-serif; font-weight: 700; font-size: 1rem;
+        box-shadow: 0 14px 30px rgba(31,174,156,.4);
+        animation: breathe 4s ease-in-out infinite;
+        transition: filter .2s;
+      }
+      .breath-circle:active { filter: brightness(1.12); }
+      @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.13); } }
+      .breath-dots { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
+      .breath-dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--line); display: block; transition: all .3s; }
+      .breath-dots i.on { background: var(--teal); transform: scale(1.3); }
+
+      .notice {
+        border-radius: 18px; padding: 15px 16px; margin-top: 16px;
+        background: var(--gold-soft); color: var(--ink);
+        border: 1px solid var(--gold);
+        font-weight: 700; line-height: 1.5; font-size: .98rem;
+        animation: slideIn .4s ease both;
+      }
+      .notice.teal { background: var(--teal-soft); border-color: var(--teal); }
+      .notice p { margin: 0; }
+
+      .loop-visual { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 4px; font-weight: 800; color: var(--ink-soft); font-size: .92rem; flex-wrap: wrap; }
+      .loop-visual .chip { background: var(--card-soft); border: 1px solid var(--line); border-radius: 99px; padding: 8px 13px; }
+      .loop-visual .spin { display: inline-block; animation: spin 2.4s linear infinite; font-size: 1.2rem; color: var(--brand); }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ---------- final ---------- */
+      .final-card {
+        border-radius: 22px; overflow: hidden;
+        border: 2px solid var(--gold);
+        background: var(--card);
+        margin-top: 18px;
+        animation: cardReveal .8s cubic-bezier(.2,1.4,.4,1) both .2s;
+      }
+      @keyframes cardReveal { from { opacity: 0; transform: translateY(26px) rotate(-2deg) scale(.94); } to { opacity: 1; transform: none; } }
+      .final-head {
+        background: linear-gradient(135deg, var(--brand), var(--brand-deep)); color: #fff; text-align: center;
+        padding: 20px 16px 14px;
+      }
+      .final-head .k { font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+      .final-head h3 { font-family: "Baloo 2", sans-serif; font-size: 1.6rem; margin: 6px 0 2px; line-height: 1.15; }
+      .final-body { padding: 18px 18px 20px; }
+      .final-body h4 { margin: 16px 0 6px; font-family: "Baloo 2", sans-serif; font-size: 1.02rem; color: var(--brand-deep); }
+      .final-body h4:first-child { margin-top: 0; }
+      @media (prefers-color-scheme: dark) { .final-body h4 { color: var(--gold); } }
+      .final-body p { margin: 0; }
+      .phrase-box {
+        background: var(--gold-soft); border-radius: 16px; padding: 14px 16px;
+        font-family: "Baloo 2", sans-serif; font-size: 1.08rem; font-weight: 700; text-align: center;
+      }
+      .collection-final { display: flex; gap: 7px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+
+      .intro-hero { text-align: center; padding-top: 6px; }
+      .intro-hero h1 { margin-bottom: 10px; }
+      .how { display: grid; gap: 10px; margin: 18px 0 4px; text-align: left; }
+      .how .row { display: flex; gap: 12px; align-items: center; background: var(--card-soft); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; font-weight: 700; font-size: .97rem; animation: choiceIn .5s ease both; }
+      .how .row:nth-child(2) { animation-delay: .07s; } .how .row:nth-child(3) { animation-delay: .14s; }
+      .how .row:nth-child(4) { animation-delay: .21s; } .how .row:nth-child(5) { animation-delay: .28s; }
+      .how .num { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-family: "Baloo 2", sans-serif; font-weight: 800; }
+
+      /* ---------- fx layer ---------- */
+      .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+      .particle { position: absolute; font-size: 16px; line-height: 1; animation: particleFly .9s ease-out forwards; }
+      @keyframes particleFly {
+        0% { transform: translate(0,0) scale(.5) rotate(0deg); opacity: 1; }
+        100% { transform: translate(var(--dx), var(--dy)) scale(1.25) rotate(160deg); opacity: 0; }
+      }
+      .confetti { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; animation: confettiFall linear forwards; }
+      @keyframes confettiFall {
+        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(105vh) rotate(720deg); opacity: .7; }
+      }
+
+
+      /* ---------- faces ---------- */
+      .face-txt { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+      .face-name { font-family: "Baloo 2", sans-serif; font-size: 1.14rem; font-weight: 800; line-height: 1.15; }
+      .face-sub { font-size: .87rem; color: var(--ink-soft); font-weight: 700; line-height: 1.35; }
+      .face-meta { font-size: .74rem; font-weight: 800; color: var(--brand-deep); letter-spacing: .02em; }
+      @media (prefers-color-scheme: dark) { .face-meta { color: var(--gold); } }
+
+      /* ---------- picks (correlation) ---------- */
+      .pick-list { display: grid; gap: 8px; margin: 12px 0 4px; text-align: left; }
+      .pick-item { display: flex; gap: 10px; align-items: flex-start; background: var(--card-soft); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-weight: 700; font-size: .95rem; line-height: 1.4; }
+      .pick-item .pn { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: #4a3200; display: grid; place-items: center; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .82rem; margin-top: 1px; }
+      .pick-item .pk { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 2px; }
+
+      /* ---------- box breathing ---------- */
+      .bchips { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 4px 0 2px; }
+      .bchip { padding: 7px 13px; border-radius: 99px; border: 2px solid var(--line); font-weight: 800; font-size: .82rem; color: var(--ink-soft); background: var(--card); transition: background .3s, color .3s, border-color .3s; }
+      .bchip.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+      .bball-wrap { display: grid; place-items: center; padding: 16px 0 8px; }
+      .bball {
+        width: 168px; height: 168px; border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #3fd3bf, #128577);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        color: #fff; box-shadow: 0 16px 34px rgba(31,174,156,.4);
+        will-change: transform; text-align: center; padding: 14px;
+      }
+      .bball .bl { font-family: "Baloo 2", sans-serif; font-size: 1.18rem; font-weight: 700; line-height: 1.1; }
+      .bball .bc { font-family: "Baloo 2", sans-serif; font-size: 2.7rem; font-weight: 800; line-height: 1; min-height: 2.7rem; }
+
+      /* ---------- talk: green box + avatars ---------- */
+      .talk-thread { background: var(--teal-soft); border-color: var(--teal); }
+      .say-card { background: var(--teal-soft); border-color: var(--teal); }
+      .msg-row { display: flex; gap: 8px; align-items: flex-end; }
+      .msg-row.you { justify-content: flex-end; margin-bottom: 8px; }
+      .msg-row.guard { justify-content: flex-start; }
+      .msg-row .bubble { margin: 0 !important; flex: 1 1 auto; min-width: 0; max-width: calc(100% - 44px); }
+      .avatar { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 10px rgba(44,33,69,.22); overflow: hidden; }
+      .avatar svg { width: 21px; height: 21px; display: block; }
+      .avatar.you-av { background: var(--brand); color: #fff; border: 2px solid var(--card); }
+      .avatar.guard-av { border: 2px solid var(--card); }
+      .talk-legend .who-key .avatar { width: 24px; height: 24px; box-shadow: none; }
+      .talk-legend .who-key .avatar svg { width: 15px; height: 15px; }
+
+      .gprev { display: flex; align-items: flex-end; gap: 2px; flex: 0 0 auto; background: var(--card-soft); border: 1px solid var(--line); border-radius: 14px; padding: 6px 8px 0; }
+      .gprev svg { width: 46px !important; height: auto; }
+      .gender-note { text-align: center; margin-top: 12px; }
+
+      footer { text-align: center; color: var(--ink-soft); font-size: .82rem; margin-top: 22px; line-height: 1.5; }
+      .hidden { display: none !important; }
+
+      @media (max-width: 430px) {
+        .wrap { padding: 12px 12px 36px; }
+        .card { padding: 18px 16px 20px; border-radius: 22px; }
+        h1 { font-size: 1.82rem; }
+        h2 { font-size: 1.42rem; }
+        .bubble { max-width: 94%; font-size: .97rem; }
+        .talk-exchange { padding-left: 36px; }
+        .talk-exchange::before { left: 12px; }
+        .talk-exchange .step-num { width: 27px; height: 27px; font-size: .88rem; }
+        .talk-steps-hint span { min-width: 0; font-size: .72rem; padding: 7px 4px; }
+        .jnode .lbl { font-size: .6rem; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .screen, .choice, .how .row, .bubble, .notice, .final-card, .slot.got { animation: none !important; }
+        .guardian-react { transition: none !important; }
+        .guardian-big, .guardian-pop, .blink, .wave-arm, .floaty, .sweat, .heart-rise, .sparkle-spin,
+        .cloud, .sky .star, .breath-circle, .loop-visual .spin, .jnode.now .ball, .phase-tag .dot { animation: none !important; }
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true">
+      <i></i><i></i>
+      <i class="star" style="width:13px;height:13px;background:var(--gold);top:10%;left:7%"></i>
+      <i class="star" style="width:9px;height:9px;background:var(--teal);top:20%;right:10%;animation-delay:.7s"></i>
+      <i class="star" style="width:8px;height:8px;background:var(--rose);top:58%;left:4%;animation-delay:1.3s"></i>
+      <i class="star" style="width:11px;height:11px;background:var(--gold);top:74%;right:6%;animation-delay:.4s"></i>
+      <i class="star" style="width:7px;height:7px;background:var(--brand);top:38%;left:3%;animation-delay:1.9s"></i>
+      <span class="cloud" style="width:74px;height:22px;top:6%;animation-duration:65s"></span>
+      <span class="cloud" style="width:52px;height:16px;top:16%;animation-duration:90s;animation-delay:-40s;opacity:.4"></span>
+      <span class="cloud" style="width:90px;height:26px;top:84%;animation-duration:110s;animation-delay:-70s;opacity:.35"></span>
+    </div>
+    <div class="fx-layer" id="fx" aria-hidden="true"></div>
+
+    <div class="wrap">
+      <div class="journey hidden" id="journey" aria-hidden="true">
+        <div class="journey-track" id="journeyTrack"><div class="journey-fill" id="journeyFill" style="width:0%"></div></div>
+      </div>
+
+      <div class="collection hidden" id="collection">
+        <div class="ctitle">Suas cartinhas da história</div>
+        <div class="slots" id="slots"></div>
+      </div>
+
+      <main id="app" aria-live="polite"></main>
+
+      <footer>Uma história curtinha de escolhas — feita para você se reconhecer, sem pressa e sem julgamento.</footer>
+    </div>
+
+    <script>
+      // ---------- tiny sound (optional, starts on first tap) ----------
+      var audioCtx = null;
+      function pop(freq) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = "sine"; o.frequency.value = freq || 620;
+          g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(); o.stop(audioCtx.currentTime + 0.2);
+        } catch (e) {}
+      }
+      function chime() { pop(660); setTimeout(function(){ pop(880); }, 110); setTimeout(function(){ pop(1180); }, 220); }
+
+      // ---------- fx: sparkles & confetti ----------
+      var fxLayer = document.getElementById("fx");
+      var FX_CHARS = ["✦", "✧", "♥", "★"];
+      var FX_COLORS = ["#f2b13c", "#ef7d9b", "#1fae9c", "#6c4bd8", "#ffc95e"];
+      function burstAt(x, y, n) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        for (var i = 0; i < (n || 10); i++) {
+          var s = document.createElement("span");
+          s.className = "particle";
+          s.textContent = FX_CHARS[Math.floor(Math.random() * FX_CHARS.length)];
+          s.style.left = x + "px"; s.style.top = y + "px";
+          s.style.color = FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)];
+          s.style.fontSize = (11 + Math.random() * 13) + "px";
+          var ang = Math.random() * Math.PI * 2, dist = 46 + Math.random() * 74;
+          s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+          s.style.setProperty("--dy", (Math.sin(ang) * dist - 26) + "px");
+          fxLayer.appendChild(s);
+          (function (el) { setTimeout(function () { el.remove(); }, 950); })(s);
+        }
+      }
+      function burstOn(el, n) {
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        burstAt(r.left + r.width / 2, r.top + r.height / 2, n);
+      }
+      function confetti() {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        for (var i = 0; i < 42; i++) {
+          var c = document.createElement("span");
+          c.className = "confetti";
+          c.style.left = Math.random() * 100 + "vw";
+          c.style.background = FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)];
+          c.style.animationDuration = (2.2 + Math.random() * 1.8) + "s";
+          c.style.animationDelay = (Math.random() * 0.7) + "s";
+          if (Math.random() > 0.5) c.style.borderRadius = "50%";
+          fxLayer.appendChild(c);
+          (function (el) { setTimeout(function () { el.remove(); }, 5200); })(c);
+        }
+      }
+
+      // ---------- color helper (gradient shades) ----------
+      function shade(hex, amt) {
+        var n = parseInt(hex.slice(1), 16);
+        var r = Math.min(255, Math.max(0, (n >> 16) + amt));
+        var g = Math.min(255, Math.max(0, ((n >> 8) & 255) + amt));
+        var b = Math.min(255, Math.max(0, (n & 255) + amt));
+        return "#" + ((r << 16) | (g << 8) | b).toString(16).padStart(6, "0");
+      }
+      var gidCounter = 0;
+
+      // ---------- guardian artwork ----------
+      // mood: "small" (childhood), "tense", "soft", "happy"
+      function guardianSVG(color, mood, size, popIn) {
+        gidCounter++;
+        var gid = "gg" + gidCounter;
+        var light = shade(color, 42), dark = shade(color, -30);
+        var scale = mood === "small" ? 0.72 : 1;
+        var eyes, mouth, extra = "";
+        var eyeOpen = '<g class="blink"><circle cx="86" cy="96" r="6.5" fill="#2c2145"/><circle cx="118" cy="96" r="6.5" fill="#2c2145"/><circle cx="88.5" cy="93.5" r="2.2" fill="#fff"/><circle cx="120.5" cy="93.5" r="2.2" fill="#fff"/></g>';
+        if (mood === "tense") {
+          eyes = '<g><circle cx="86" cy="97" r="6" fill="#2c2145"/><circle cx="118" cy="97" r="6" fill="#2c2145"/><path d="M76 86 l14 5 M128 86 l-14 5" stroke="#2c2145" stroke-width="3.6" stroke-linecap="round"/></g>';
+          mouth = '<path d="M92 124 q10 -7 20 0" stroke="#2c2145" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
+          extra = '<path class="sweat" d="M160 62 q6 9 0 13 q-6 -4 0 -13" fill="#7cc7e8"/>';
+        } else if (mood === "happy") {
+          eyes = '<path d="M77 97 q9 -10 18 0 M109 97 q9 -10 18 0" stroke="#2c2145" stroke-width="4.2" fill="none" stroke-linecap="round"/>';
+          mouth = '<path d="M89 113 q13 13 26 0" stroke="#2c2145" stroke-width="4" fill="none" stroke-linecap="round"/>';
+          extra = '<g fill="#f2b13c"><path class="sparkle-spin" d="M28 44 l2.4 6 6 2.4 -6 2.4 -2.4 6 -2.4 -6 -6 -2.4 6 -2.4 Z"/><path class="sparkle-spin" style="animation-delay:1s" d="M172 34 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z"/><path class="sparkle-spin" style="animation-delay:2s" d="M180 108 l1.8 4.4 4.4 1.8 -4.4 1.8 -1.8 4.4 -1.8 -4.4 -4.4 -1.8 4.4 -1.8 Z"/></g>';
+        } else if (mood === "soft") {
+          eyes = eyeOpen;
+          mouth = '<path d="M92 116 q10 8 20 0" stroke="#2c2145" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
+        } else {
+          eyes = eyeOpen;
+          mouth = '<path d="M94 118 q8 5 16 0" stroke="#2c2145" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
+        }
+        var armR = mood === "happy"
+          ? '<g class="wave-arm"><path d="M158 112 q20 -8 22 -26" stroke="' + dark + '" stroke-width="11" fill="none" stroke-linecap="round"/></g>'
+          : '<path d="M158 118 q14 6 12 18" stroke="' + dark + '" stroke-width="11" fill="none" stroke-linecap="round"/>';
+        var w = size || 190;
+        return '' +
+        '<svg width="' + w + '" viewBox="0 0 204 190" role="img" aria-label="Guardião, um personagem redondinho e fofo">' +
+          '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="' + light + '"/><stop offset="1" stop-color="' + color + '"/>' +
+          '</linearGradient></defs>' +
+          '<g class="' + (popIn ? "guardian-pop" : "guardian-big") + '" style="transform: scale(' + scale + '); transform-origin: 102px 170px">' +
+            '<ellipse cx="102" cy="174" rx="52" ry="9" fill="rgba(44,33,69,.14)"/>' +
+            '<ellipse cx="76" cy="168" rx="13" ry="7" fill="' + dark + '"/><ellipse cx="128" cy="168" rx="13" ry="7" fill="' + dark + '"/>' +
+            '<path d="M102 26 C 142 26 160 62 160 102 C 160 146 136 168 102 168 C 68 168 44 146 44 102 C 44 62 62 26 102 26 Z" fill="url(#' + gid + ')"/>' +
+            '<ellipse cx="102" cy="140" rx="26" ry="20" fill="rgba(255,255,255,.22)"/>' +
+            '<path d="M102 26 C 118 26 130 34 140 46 C 122 40 82 40 64 46 C 74 34 86 26 102 26 Z" fill="rgba(255,255,255,.3)"/>' +
+            '<path d="M102 6 l3.4 7.8 8.4.8 -6.3 5.5 1.9 8.2 -7.4 -4.3 -7.4 4.3 1.9 -8.2 -6.3 -5.5 8.4 -.8 Z" fill="#f2b13c" stroke="#d9931d" stroke-width="1.4" stroke-linejoin="round"/>' +
+            eyes + mouth + extra +
+            '<ellipse cx="64" cy="114" rx="10.5" ry="6.5" fill="#ef7d9b" opacity=".7"/>' +
+            '<ellipse cx="140" cy="114" rx="10.5" ry="6.5" fill="#ef7d9b" opacity=".7"/>' +
+            '<path d="M46 118 q-14 6 -12 18" stroke="' + dark + '" stroke-width="11" fill="none" stroke-linecap="round"/>' +
+            armR +
+          '</g>' +
+        '</svg>';
+      }
+
+      // ---------- girl artwork ----------
+      // mood: "sad", "ok", "happy", "worried"
+      function girlSVG(adult, mood) {
+        var hair = adult ? "#5b3a8c" : "#7a4fb0";
+        var dress = adult ? "#1fae9c" : "#ef7d9b";
+        var dressDark = adult ? "#128577" : "#e05d84";
+        var mouth, eyes;
+        if (mood === "sad") {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/><path d="M84 42 q6 -3 11 -1 M109 41 q6 -2 11 1" stroke="#2c2145" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+          mouth = '<path d="M96 68 q6 -5 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else if (mood === "happy") {
+          eyes = '<path d="M86 52 q6 -6 12 0 M106 52 q6 -6 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+          mouth = '<path d="M95 63 q7 7 14 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else if (mood === "worried") {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/>';
+          mouth = '<path d="M97 66 q5 3 10 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/><circle cx="93.2" cy="50.8" r="1.1" fill="#fff"/><circle cx="113.2" cy="50.8" r="1.1" fill="#fff"/>';
+          mouth = '<path d="M96 63 q6 6 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        }
+        var hairExtra = adult
+          ? '<circle cx="102" cy="16" r="11" fill="' + hair + '"/><path d="M72 50 a30 30 0 0 1 60 0 l3 34 q-8 4 -11 -2 l-2 -24 q-20 -9 -40 0 l-2 24 q-3 6 -11 2 Z" fill="' + hair + '"/>'
+          : '<circle cx="76" cy="34" r="9" fill="' + hair + '"/><circle cx="128" cy="34" r="9" fill="' + hair + '"/><path d="M72 52 a30 30 0 0 1 60 0 l0 14 q-7 -14 -30 -14 q-23 0 -30 14 Z" fill="' + hair + '"/>';
+        return '' +
+        '<svg class="floaty" width="' + (adult ? 132 : 106) + '" viewBox="0 0 204 190" role="img" aria-label="' + (adult ? "Personagem adulta" : "Personagem criança") + '">' +
+          '<ellipse cx="102" cy="180" rx="42" ry="7" fill="rgba(44,33,69,.12)"/>' +
+          '<path d="M92 158 L92 176 M112 158 L112 176" stroke="#ffd9b8" stroke-width="9" stroke-linecap="round"/>' +
+          '<ellipse cx="90" cy="179" rx="9" ry="4.5" fill="' + dressDark + '"/><ellipse cx="114" cy="179" rx="9" ry="4.5" fill="' + dressDark + '"/>' +
+          hairExtra +
+          '<circle cx="102" cy="52" r="29" fill="#ffd9b8"/>' +
+          (adult ? '<path d="M73 50 a29 29 0 0 1 58 0 l0 8 q-4 -12 -29 -12 q-25 0 -29 12 Z" fill="' + hair + '"/>' : '<path d="M73 48 a29 29 0 0 1 58 0 q-29 -13 -58 0 Z" fill="' + hair + '"/>') +
+          eyes + mouth +
+          '<ellipse cx="82" cy="62" rx="6" ry="3.8" fill="#ef7d9b" opacity=".55"/><ellipse cx="122" cy="62" rx="6" ry="3.8" fill="#ef7d9b" opacity=".55"/>' +
+          '<path d="M85 84 L119 84 L' + (adult ? 130 : 126) + ' 160 L' + (adult ? 74 : 78) + ' 160 Z" fill="' + dress + '"/>' +
+          '<path d="M85 84 L119 84 L121 96 L83 96 Z" fill="' + dressDark + '" opacity=".55"/>' +
+          '<circle cx="102" cy="112" r="3" fill="#fff" opacity=".8"/><circle cx="102" cy="128" r="3" fill="#fff" opacity=".8"/>' +
+          '<path d="M85 92 q-16 16 -13 36 M119 92 q16 16 13 36" stroke="#ffd9b8" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+        '</svg>';
+      }
+
+
+      // ---------- boy / man artwork ----------
+      // mood: "sad", "ok", "happy", "worried"
+      function boySVG(adult, mood) {
+        var shirt = adult ? "#4a7fd4" : "#f2b13c";
+        var shirtDark = adult ? "#3563ad" : "#d9931d";
+        var pants = adult ? "#33406e" : "#1fae9c";
+        var hair = "#3c2b52";
+        var mouth, eyes;
+        if (mood === "sad") {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/><path d="M84 42 q6 -3 11 -1 M109 41 q6 -2 11 1" stroke="#2c2145" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+          mouth = '<path d="M96 68 q6 -5 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else if (mood === "happy") {
+          eyes = '<path d="M86 52 q6 -6 12 0 M106 52 q6 -6 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+          mouth = '<path d="M95 63 q7 7 14 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else if (mood === "worried") {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/>';
+          mouth = '<path d="M97 66 q5 3 10 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/><circle cx="93.2" cy="50.8" r="1.1" fill="#fff"/><circle cx="113.2" cy="50.8" r="1.1" fill="#fff"/>';
+          mouth = '<path d="M96 63 q6 6 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        }
+        return '' +
+        '<svg class="floaty" width="' + (adult ? 132 : 106) + '" viewBox="0 0 204 190" role="img" aria-label="' + (adult ? "Personagem adulto" : "Personagem criança") + '">' +
+          '<ellipse cx="102" cy="180" rx="42" ry="7" fill="rgba(44,33,69,.12)"/>' +
+          '<path d="M92 156 L92 176 M112 156 L112 176" stroke="#ffd9b8" stroke-width="9" stroke-linecap="round"/>' +
+          '<ellipse cx="90" cy="179" rx="10" ry="4.5" fill="#2c2145"/><ellipse cx="114" cy="179" rx="10" ry="4.5" fill="#2c2145"/>' +
+          '<path d="M82 122 L122 122 L124 160 L80 160 Z" fill="' + pants + '"/>' +
+          '<path d="M100 122 L104 122 L104 160 L100 160 Z" fill="rgba(0,0,0,.18)"/>' +
+          '<circle cx="102" cy="52" r="29" fill="#ffd9b8"/>' +
+          '<path d="M73 50 a29 29 0 0 1 58 0 l0 7 q-6 -11 -29 -11 q-23 0 -29 11 Z" fill="' + hair + '"/>' +
+          '<path d="M73 48 a29 27 0 0 1 58 0 q-29 -10 -58 0 Z" fill="' + hair + '"/>' +
+          eyes + mouth +
+          '<ellipse cx="82" cy="62" rx="6" ry="3.8" fill="#ef7d9b" opacity=".55"/><ellipse cx="122" cy="62" rx="6" ry="3.8" fill="#ef7d9b" opacity=".55"/>' +
+          '<path d="M85 82 L119 82 L123 124 L81 124 Z" fill="' + shirt + '"/>' +
+          '<path d="M85 82 L119 82 L120 94 L84 94 Z" fill="' + shirtDark + '" opacity=".6"/>' +
+          '<circle cx="102" cy="106" r="3" fill="#fff" opacity=".85"/>' +
+          '<path d="M85 90 q-15 14 -13 34 M119 90 q15 14 13 34" stroke="#ffd9b8" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+        '</svg>';
+      }
+
+      // ---------- neutral character (para quem escolhe "outro") ----------
+      function neutralSVG(adult, mood) {
+        var shirt = adult ? "#f2b13c" : "#1fae9c";
+        var shirtDark = adult ? "#d9931d" : "#128577";
+        var pants = "#5b4a8a";
+        var hair = "#7a4fb0";
+        var mouth, eyes;
+        if (mood === "sad") {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/><path d="M84 42 q6 -3 11 -1 M109 41 q6 -2 11 1" stroke="#2c2145" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+          mouth = '<path d="M96 68 q6 -5 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else if (mood === "happy") {
+          eyes = '<path d="M86 52 q6 -6 12 0 M106 52 q6 -6 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+          mouth = '<path d="M95 63 q7 7 14 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else if (mood === "worried") {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/>';
+          mouth = '<path d="M97 66 q5 3 10 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else {
+          eyes = '<circle cx="92" cy="52" r="3.4" fill="#2c2145"/><circle cx="112" cy="52" r="3.4" fill="#2c2145"/><circle cx="93.2" cy="50.8" r="1.1" fill="#fff"/><circle cx="113.2" cy="50.8" r="1.1" fill="#fff"/>';
+          mouth = '<path d="M96 63 q6 6 12 0" stroke="#2c2145" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        }
+        return '' +
+        '<svg class="floaty" width="' + (adult ? 132 : 106) + '" viewBox="0 0 204 190" role="img" aria-label="' + (adult ? "Personagem" : "Personagem criança") + '">' +
+          '<ellipse cx="102" cy="180" rx="42" ry="7" fill="rgba(44,33,69,.12)"/>' +
+          '<path d="M92 156 L92 176 M112 156 L112 176" stroke="#ffd9b8" stroke-width="9" stroke-linecap="round"/>' +
+          '<ellipse cx="90" cy="179" rx="10" ry="4.5" fill="#2c2145"/><ellipse cx="114" cy="179" rx="10" ry="4.5" fill="#2c2145"/>' +
+          '<path d="M82 122 L122 122 L124 160 L80 160 Z" fill="' + pants + '"/>' +
+          '<path d="M100 122 L104 122 L104 160 L100 160 Z" fill="rgba(0,0,0,.18)"/>' +
+          '<path d="M72 50 a30 30 0 0 1 60 0 l3 30 q-7 3 -10 -2 l-2 -20 q-21 -10 -42 0 l-2 20 q-3 5 -10 2 Z" fill="' + hair + '"/>' +
+          '<circle cx="102" cy="52" r="29" fill="#ffd9b8"/>' +
+          '<path d="M73 50 a29 29 0 0 1 58 0 l0 8 q-4 -12 -29 -12 q-25 0 -29 12 Z" fill="' + hair + '"/>' +
+          eyes + mouth +
+          '<ellipse cx="82" cy="62" rx="6" ry="3.8" fill="#ef7d9b" opacity=".55"/><ellipse cx="122" cy="62" rx="6" ry="3.8" fill="#ef7d9b" opacity=".55"/>' +
+          '<path d="M85 82 L119 82 L123 124 L81 124 Z" fill="' + shirt + '"/>' +
+          '<path d="M85 82 L119 82 L120 94 L84 94 Z" fill="' + shirtDark + '" opacity=".6"/>' +
+          '<circle cx="102" cy="106" r="3" fill="#fff" opacity=".85"/>' +
+          '<path d="M85 90 q-15 14 -13 34 M119 90 q15 14 13 34" stroke="#ffd9b8" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+        '</svg>';
+      }
+
+      // ---------- character dispatcher (gender-aware) ----------
+      function personSVG(adult, mood, gender) {
+        var g = gender || state.gender;
+        if (g === "f") return girlSVG(adult, mood);
+        if (g === "x") return neutralSVG(adult, mood);
+        return boySVG(adult, mood);
+      }
+
+      // ---------- scene backdrops ----------
+      function backdropSVG(kind) {
+        var inner = "";
+        if (kind === "noite") {
+          inner =
+            '<rect width="400" height="200" fill="#463a7d" opacity=".16"/>' +
+            '<rect x="26" y="26" width="86" height="96" rx="10" fill="#2c2145" opacity=".8"/>' +
+            '<circle cx="56" cy="52" r="11" fill="#fdeecb"/><circle cx="61" cy="49" r="9" fill="#2c2145"/>' +
+            '<circle cx="88" cy="42" r="2.4" fill="#fff"/><circle cx="40" cy="86" r="2" fill="#fff"/><circle cx="94" cy="98" r="2.2" fill="#fff"/>' +
+            '<rect x="292" y="18" width="66" height="122" rx="8" fill="#8a6d4f" opacity=".55"/>' +
+            '<circle cx="302" cy="82" r="4" fill="#f2b13c"/>' +
+            '<ellipse cx="200" cy="188" rx="180" ry="16" fill="#ef7d9b" opacity=".18"/>';
+        } else if (kind === "dia") {
+          inner =
+            '<rect width="400" height="200" fill="#7cc7e8" opacity=".14"/>' +
+            '<circle cx="338" cy="38" r="20" fill="#f2b13c" opacity=".8"/>' +
+            '<g fill="#6c4bd8" opacity=".18"><rect x="18" y="58" width="42" height="112" rx="5"/><rect x="68" y="84" width="34" height="86" rx="5"/><rect x="312" y="70" width="38" height="100" rx="5"/></g>' +
+            '<g fill="#fff" opacity=".55"><rect x="27" y="70" width="9" height="11"/><rect x="42" y="70" width="9" height="11"/><rect x="27" y="92" width="9" height="11"/><rect x="321" y="84" width="9" height="11"/><rect x="321" y="106" width="9" height="11"/></g>' +
+            '<rect x="120" y="158" width="160" height="12" rx="6" fill="#8a6d4f" opacity=".4"/>' +
+            '<path d="M330 158 q4 -18 16 -20 q-2 14 -10 18 q10 -2 14 -12 q4 16 -8 24 Z" fill="#1fae9c" opacity=".55"/>';
+        } else if (kind === "festa") {
+          inner =
+            '<rect width="400" height="200" fill="#f2b13c" opacity=".08"/>' +
+            '<g fill="#f2b13c"><path class="sparkle-spin" d="M40 30 l2.6 6.6 6.6 2.6 -6.6 2.6 -2.6 6.6 -2.6 -6.6 -6.6 -2.6 6.6 -2.6 Z"/><path class="sparkle-spin" style="animation-delay:.8s" d="M356 22 l2.2 5.6 5.6 2.2 -5.6 2.2 -2.2 5.6 -2.2 -5.6 -5.6 -2.2 5.6 -2.2 Z"/><path class="sparkle-spin" style="animation-delay:1.6s" d="M330 120 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z"/></g>' +
+            '<g fill="#ef7d9b" opacity=".5"><path d="M52 118 c-8 -10 -22 0 0 14 c22 -14 8 -24 0 -14Z"/><path d="M352 66 c-6 -8 -18 0 0 11 c18 -11 6 -19 0 -11Z"/></g>' +
+            '<ellipse cx="200" cy="190" rx="185" ry="15" fill="#1fae9c" opacity=".15"/>';
+        } else { // calma
+          inner =
+            '<rect width="400" height="200" fill="#1fae9c" opacity=".08"/>' +
+            '<g fill="#ef7d9b" opacity=".28"><path d="M46 44 c-10 -13 -28 0 0 18 c28 -18 10 -31 0 -18Z"/><path d="M348 130 c-8 -10 -22 0 0 14 c22 -14 8 -24 0 -14Z"/></g>' +
+            '<g fill="#1fae9c" opacity=".3"><path d="M330 26 q14 4 16 18 q-14 -2 -16 -18Z"/><path d="M52 140 q12 3 14 15 q-12 -2 -14 -15Z"/></g>' +
+            '<ellipse cx="200" cy="190" rx="185" ry="15" fill="#6c4bd8" opacity=".1"/>';
+        }
+        return '<svg class="backdrop" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner + '</svg>';
+      }
+
+      function heartSVG(color, x, y, delay, loop) {
+        return '<g class="' + (loop ? "heart-rise" : "heart-float") + '" style="animation-delay:' + delay + 's" transform="translate(' + x + ',' + y + ')">' +
+          '<path d="M0 6 C -12 -6 -26 4 0 20 C 26 4 12 -6 0 6 Z" fill="' + (color || "#ef7d9b") + '"/></g>';
+      }
+
+      function icon(name) {
+        var paths = {
+          moon: '<path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5Z" fill="#6c4bd8"/>',
+          heart: '<path d="M12 20s-7.5-4.9-9.7-9.2C.7 7.6 2.6 4 6.1 4c2 0 3.4 1.1 4.2 2.4h3.4C14.5 5.1 15.9 4 17.9 4c3.5 0 5.4 3.6 3.8 6.8C19.5 15.1 12 20 12 20Z" fill="#ef7d9b" transform="scale(.92) translate(1,0)"/>',
+          sun: '<circle cx="12" cy="12" r="5" fill="#f2b13c"/><g stroke="#f2b13c" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/></g>',
+          hand: '<path d="M7 11.5V6a1.8 1.8 0 0 1 3.6 0V4.8a1.8 1.8 0 0 1 3.6 0V6a1.8 1.8 0 0 1 3.6 0v6.5c0 4.4-3 7.5-6.9 7.5S6 17.4 5 13.9L3.8 9.7c-.3-1.1 1.2-1.8 2-.9L7 10.2Z" fill="#1fae9c"/>',
+          chat: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H12l-4.6 4v-4H6.5A2.5 2.5 0 0 1 4 13.5Z" fill="#6c4bd8"/><circle cx="8.6" cy="9.5" r="1.4" fill="#fff"/><circle cx="12.4" cy="9.5" r="1.4" fill="#fff"/><circle cx="16.2" cy="9.5" r="1.4" fill="#fff"/>',
+          leaf: '<path d="M5 19C5 10 11 4.5 20 4c.5 9-5 15-14 15Zm0 0c2.5-5 6-8.5 10-10.5" fill="#1fae9c"/>',
+          star: '<path d="M12 3l2.5 5.6 6 .6-4.5 4.1 1.3 5.9L12 16.2l-5.3 3-1.3-5.9L1 9.2l6-.6Z" fill="#f2b13c"/>',
+          shield: '<path d="M12 3l7 2.6v5.6c0 4.6-3 8-7 9.8-4-1.8-7-5.2-7-9.8V5.6Z" fill="#6c4bd8"/><path d="M9 11.6l2.2 2.2L15.4 9.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+          home: '<path d="M4 11.5 12 4l8 7.5M6.5 10v9h11v-9" stroke="#6c4bd8" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+          spark: '<path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8Z" fill="#f2b13c"/><circle cx="19" cy="17" r="1.8" fill="#ef7d9b"/><circle cx="5" cy="18" r="1.4" fill="#1fae9c"/>',
+          coin: '<circle cx="12" cy="12" r="8.5" fill="#f2b13c"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#d9931d" stroke-width="1.8"/><path d="M12 8.6v6.8M9.8 10.2c.7-.8 3.7-.9 3.7.7 0 1.9-4.5.9-4.5 2.7 0 1.5 3.2 1.4 4 .6" stroke="#d9931d" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+          check: '<path d="M5 12.8l4.4 4.4L19 7.4" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+          wind: '<path d="M3 8h9a3 3 0 1 0-3-3M2 12h13a3 3 0 1 1-3 3M4 16h6" stroke="#1fae9c" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+          briefcase: '<rect x="3" y="8" width="18" height="12" rx="2.5" fill="#6c4bd8"/><path d="M9 8V6.5A2.5 2.5 0 0 1 11.5 4h1A2.5 2.5 0 0 1 15 6.5V8" stroke="#6c4bd8" stroke-width="2" fill="none"/><path d="M3 13h18" stroke="#fff" stroke-width="2"/><rect x="10.6" y="11.6" width="2.8" height="2.8" rx=".8" fill="#f2b13c"/>',
+          compass: '<circle cx="12" cy="12" r="8.6" fill="#1fae9c"/><path d="M15.5 8.5l-2 5-5 2 2-5Z" fill="#fff"/><circle cx="12" cy="12" r="1.3" fill="#f2b13c"/>',
+          lotus: '<path d="M12 19c-3.4 0-6-2.2-6.8-5.4 2-.3 3.9.3 5.2 1.6-.4-2.6.3-5.1 1.6-6.7 1.3 1.6 2 4.1 1.6 6.7 1.3-1.3 3.2-1.9 5.2-1.6C18 16.8 15.4 19 12 19Z" fill="#f2a0b5"/><path d="M5.2 13.6C3.9 12.4 3.2 10.7 3.3 9c1.9.4 3.4 1.6 4.2 3.3M18.8 13.6c1.3-1.2 2-2.9 1.9-4.6-1.9.4-3.4 1.6-4.2 3.3" stroke="#e05d84" stroke-width="1.7" fill="none" stroke-linecap="round"/>'
+        };
+        return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (paths[name] || paths.star) + '</svg>';
+      }
+
+
+      // ---------- profile text adapter ----------
+      // Story texts are written with a female protagonist, same-gender childhood
+      // friends and a male partner. T() adapts them to the player's profile:
+      // (a) childhood friends follow the protagonist (amiguinho/amiguinha,
+      // amigo/amiga, dormir na casa do amigo...) when the player is a man;
+      // (b) the protagonist's own adjectives (sozinha, cansada...) for man/other;
+      // (c) the partner in adult scenes follows the orientation picked
+      // (heterossexual / LGBTQIAPN+) — silently, no label ever appears in a story.
+      function T(s) {
+        if (!s || typeof s !== "string") return s;
+        var masc = state.gender === "m";
+        var neutral = state.gender === "x";
+        // O parceiro das cenas de amor começa masculino no texto-base.
+        // partnerSwap = o parceiro desta pessoa é uma mulher:
+        // mulher LGBTQIAPN+ -> namora mulher · homem heterossexual -> namora mulher ·
+        // outro LGBTQIAPN+ -> namora mulher. Sem troca: mulher hetero (homem),
+        // homem LGBTQIAPN+ (homem), outro hetero (homem).
+        var partnerSwap = (state.orient === "lgbt" && state.gender !== "m") || (state.orient !== "lgbt" && state.gender === "m");
+        if (!masc && !neutral && !partnerSwap) return s;
+        // Proteções: trechos em que a palavra feminina NÃO é a protagonista
+        // (é o amigo, um substantivo ou a parceira) e não pode ser trocada.
+        s = s.split("ela decidir tudo sozinha").join("\u0001");
+        s = s.split("correção pronta").join("correção \u0002");
+        s = s.split("desculpa pronta").join("desculpa \u0002");
+        s = s.split("resposta segura").join("resposta \u0003");
+        s = s.split("mais “segura”").join("mais “\u0003”");
+        s = s.split("amiga querida").join("\u0004");
+        if (state.gender === "m") {
+          var friendPairs = [
+            ["Sua melhor amiga", "Seu melhor amigo"],
+            ["Minha melhor amiga", "Meu melhor amigo"],
+            ["Sua amiga", "Seu amigo"],
+            ["Minha amiga", "Meu amigo"],
+            ["sua melhor amiga", "seu melhor amigo"],
+            ["minha melhor amiga", "meu melhor amigo"],
+            ["Cobrar a amiga", "Cobrar o amigo"],
+            ["Uma amiga te convida", "Um amigo te convida"],
+            ["Uma amiga quer", "Um amigo quer"],
+            ["se a amiga prometer", "se o amigo prometer"],
+            ["uma amiga nova", "um amigo novo"],
+            ["As amigas vão brincar", "Os amigos vão brincar"],
+            ["Um grupo de amigas", "Um grupo de amigos"],
+            ["grupo de amigas", "grupo de amigos"],
+            ["brincadeira de casinha", "brincadeira de forte"],
+            ["casa de uma delas", "casa de um deles"],
+            ["A mãe dela diz não", "A mãe dele diz não"],
+            ["sua amiguinha", "seu amiguinho"],
+            ["amiguinha", "amiguinho"],
+            ["sua amiga", "seu amigo"],
+            ["minha amiga", "meu amigo"],
+            ["da amiga", "do amigo"],
+            ["pra amiga", "pro amigo"],
+            ["as capitãs", "os capitães"],
+            ["Elas riem", "Eles riem"],
+            ["brincar com ela", "brincar com ele"],
+            ["procurar ela", "procurar ele"],
+            ["com as duas", "com os dois"],
+            ["Você a encontra", "Você o encontra"],
+            ["Ela vê", "Ele vê"],
+            ["Ela sorri", "Ele sorri"],
+            ["Ela te manda", "Ele te manda"],
+            ["Dias depois, ela responde", "Dias depois, ele responde"],
+            ["ela responde como se nada", "ele responde como se nada"],
+            ["Uma mensagem nova dela chega", "Uma mensagem nova dele chega"],
+            ["ela posta stories", "ele posta stories"],
+            ["Ela manda mensagem: “amiga,", "Ele manda mensagem: “amigo,"],
+            ["À noite, ela manda:", "À noite, ele manda:"],
+            ["ela pergunta de novo", "ele pergunta de novo"],
+            ["ela te procura primeiro", "ele te procura primeiro"],
+            ["Paro de procurar ela", "Paro de procurar ele"],
+            ["Deixo ela esperando", "Deixo ele esperando"],
+            ["Paro de responder até ela lembrar", "Paro de responder até ele lembrar"],
+            ["Ela paga — e, na semana seguinte, pede emprestado de novo", "Ele paga — e, na semana seguinte, pede emprestado de novo"],
+            ["Dou outro lanche pra ela, pra não ter que cobrar", "Dou outro lanche pra ele, pra não ter que cobrar"],
+            ["Evito sentar perto dela", "Evito sentar perto dele"],
+            ["Espero ela vir falar comigo", "Espero ele vir falar comigo"],
+            ["ela só brinca com outra turma", "ele só brinca com outra turma"],
+            ["se quisesse, ela vinha", "se quisesse, ele vinha"],
+            ["comprinhas pra ela ficar feliz", "comprinhas pra ele ficar feliz"],
+            ["não peço a parte dela", "não peço a parte dele"],
+            ["Uma delas pergunta", "Um deles pergunta"],
+            ["o pedido de uma amiga", "o pedido de um amigo"],
+            ["A amiga nova", "O amigo novo"]
+          ];
+          for (var fi = 0; fi < friendPairs.length; fi++) s = s.split(friendPairs[fi][0]).join(friendPairs[fi][1]);
+        }
+        if (partnerSwap) {
+          var partnerPairs = [
+            ["que ele propõe", "que ela propõe"],
+            ["Espero ele dar", "Espero ela dar"],
+            ["Ele sugere", "Ela sugere"],
+            ["Ele propõe", "Ela propõe"],
+            ["Ele marca", "Ela marca"],
+            ["Ele pergunta", "Ela pergunta"],
+            ["Ele te pega", "Ela te pega"],
+            ["ele puxa a conversa", "ela puxa a conversa"],
+            ["apresentar ele", "apresentar ela"],
+            ["traz ele no domingo", "traz ela no domingo"],
+            ["ele estará ao seu lado", "ela estará ao seu lado"],
+            ["ele propõe: “vamos conversar", "ela propõe: “vamos conversar"],
+            ["ele te pega", "ela te pega"],
+            ["ele pergunta, com calma", "ela pergunta, com calma"],
+            ["ele sugere", "ela sugere"],
+            ["ele marca", "ela marca"],
+            ["Traz ele no domingo", "Traz ela no domingo"],
+            ["sentado à mesa com todo mundo", "sentada à mesa com todo mundo"],
+            ["Ele segura a sua mão", "Ela segura a sua mão"],
+            ["segurar a mão dele", "segurar a mão dela"],
+            ["a mão dele na sua", "a mão dela na sua"],
+            ["Ele ri e diz", "Ela ri e diz"],
+            ["Ele te olha", "Ela te olha"],
+            ["ele te abraça", "ela te abraça"]
+          ];
+          for (var pi = 0; pi < partnerPairs.length; pi++) s = s.split(partnerPairs[pi][0]).join(partnerPairs[pi][1]);
+        }
+        if (neutral) {
+          // "Outro": nada de ele/ela pra protagonista — frases neutras, com "você".
+          var npairs = [
+            ["fica quietinha pra ser “a boazinha”", "fica em silêncio pra ser “a boa pessoa”"],
+            ["“a boazinha”", "“a boa pessoa”"],
+            ["ser boazinha", "ser boa pessoa"],
+            ["boazinha", "boa pessoa"],
+            ["uma casinha de boneca", "um cantinho só seu"],
+            ["com a minha casinha", "com o meu cantinho"],
+            ["fico chateada comigo", "fico mal comigo"],
+            ["passo o dia chateada por dentro", "passo o dia mal por dentro"],
+            ["estou atolada e saio da conversa", "estou com tarefas até o pescoço e saio da conversa"],
+            ["por dentro apertada", "com o coração apertado"],
+            ["Digo que estou ocupada", "Digo que estou sem tempo"],
+            ["quando eu estiver pronta", "quando estiver tudo pronto"],
+            ["estiver pronta", "estiver tudo pronto"],
+            ["estar pronta", "estar tudo pronto"],
+            ["sou adulta", "sou uma pessoa adulta"],
+            ["uma adulta no comando", "uma pessoa adulta no comando"],
+            ["é a adulta", "é a pessoa adulta"],
+            ["sozinha", "por conta própria"],
+            ["quietinha", "em silêncio"],
+            ["cansada", "sem energia"],
+            ["exausta", "sem energia"],
+            ["escondida", "às escondidas"],
+            ["exposta", "em exposição"],
+            ["culpada", "com culpa"],
+            ["estar segura", "estar em segurança"],
+            ["ficasse segura", "ficasse em segurança"],
+            ["sendo querida", "sendo uma pessoa querida"],
+            ["ser querida", "ser uma pessoa querida"],
+            ["escolhida", "a pessoa escolhida"],
+            ["Escolhida", "A pessoa escolhida"],
+            ["ser convidada", "ser a pessoa convidada"],
+            ["ser lembrada", "ser a pessoa lembrada"],
+            ["sumida", "sem aparecer"],
+            ["ocupada", "sem tempo"],
+            ["Obrigada", "Gratidão"],
+            ["obrigada", "gratidão"],
+            ["adulta", "pessoa adulta"],
+            ["vocês duas", "vocês"]
+          ];
+          for (var ni = 0; ni < npairs.length; ni++) s = s.split(npairs[ni][0]).join(npairs[ni][1]);
+          s = s.split("\u0001").join("ela decidir tudo por conta própria");
+          s = s.split("\u0002").join("pronta");
+          s = s.split("\u0003").join("segura");
+          s = s.split("\u0004").join("amiga querida");
+          return s;
+        }
+        if (!masc) {
+          s = s.split("\u0001").join("ela decidir tudo sozinha");
+          s = s.split("\u0002").join("pronta");
+          s = s.split("\u0003").join("segura");
+          s = s.split("\u0004").join("amiga querida");
+          return s;
+        }
+        var pairs = [
+          ["“a boazinha”", "“o bonzinho”"],
+          ["ser boazinha", "ser bonzinho"],
+          ["boazinha", "bonzinho"],
+          ["uma casinha de boneca", "um castelo de blocos"],
+          ["com a minha casinha", "com o meu cantinho"],
+          ["sozinha", "sozinho"],
+          ["quietinha", "quietinho"],
+          ["cansada", "cansado"],
+          ["exausta", "exausto"],
+          ["Obrigada", "Obrigado"],
+          ["obrigada", "obrigado"],
+          ["estar segura", "estar seguro"],
+          ["ficasse segura", "ficasse seguro"],
+          ["sendo querida", "sendo querido"],
+          ["ser querida", "ser querido"],
+          ["escolhida", "escolhido"],
+          ["Escolhida", "Escolhido"],
+          ["estiver pronta", "estiver pronto"],
+          ["estar pronta", "estar pronto"],
+          ["sou adulta", "sou adulto"],
+          ["Adulta?", "Adulto?"],
+          ["uma adulta no comando", "um adulto no comando"],
+          ["é a adulta", "é o adulto"],
+          ["sumida", "sumido"],
+          ["chateada", "chateado"],
+          ["atolada", "atolado"],
+          ["apertada", "apertado"],
+          ["escondida", "escondido"],
+          ["exposta", "exposto"],
+          ["culpada", "culpado"],
+          ["vocês duas", "vocês dois"],
+          ["de vocês duas", "de vocês dois"],
+          ["ser lembrada", "ser lembrado"],
+          ["ser convidada", "ser convidado"],
+          ["estou ocupada", "estou ocupado"],
+          ["Rezo escondida", "Rezo escondido"]
+        ];
+        for (var i = 0; i < pairs.length; i++) s = s.split(pairs[i][0]).join(pairs[i][1]);
+        s = s.split("\u0001").join("ele decidir tudo sozinho");
+        s = s.split("\u0002").join("pronta");
+        s = s.split("\u0003").join("segura");
+        s = s.split("\u0004").join("amigo querido");
+        return s;
+      }
+      function adultoLabel() { return state.gender === "f" ? "A adulta" : (state.gender === "m" ? "O adulto" : "Você, hoje"); }
+      function adultoQuem() { return state.gender === "f" ? "a adulta" : (state.gender === "m" ? "o adulto" : "você"); }
+      function umaAdulta() { return state.gender === "f" ? "uma adulta" : (state.gender === "m" ? "um adulto" : "uma pessoa adulta"); }
+      function profileLabel() {
+        var g = state.gender === "f" ? "mulher" : (state.gender === "m" ? "homem" : "outro");
+        var o = state.orient === "lgbt" ? "LGBTQIAPN+" : "heterossexual";
+        return g + " · " + o;
+      }
+
+      // ---------- game data ----------
+      var GUARDIANS = {
+        invisivel: {
+          name: "O Invisível",
+          short: "o que se esconde",
+          color: "#8f7fe8",
+          childChoice: "Fico bem quietinha e me escondo, pra ninguém brigar comigo",
+          childIcon: "moon",
+          adultScene: "Anos depois, numa terça-feira comum: na reunião do trabalho, pedem a sua opinião. Você sabe a resposta. Seu coração bate forte, igualzinho ao da criança.",
+          adultChoices: [
+            { t: "Baixo a cabeça e deixo outra pessoa falar", icon: "moon" },
+            { t: "Falo bem baixinho e rápido, torcendo pra acabar logo", icon: "chat" },
+            { t: "Finjo que não sei, mesmo sabendo", icon: "shield" }
+          ],
+          newChoices: [
+            { t: "Falo uma frase só, com a voz que eu tenho hoje", icon: "chat" },
+            { t: "Mando a minha ideia por escrito, do meu jeito", icon: "leaf" },
+            { t: "Respiro fundo e peço um minuto antes de falar", icon: "sun" }
+          ],
+          scene2: {
+            area: "No dinheiro",
+            backdrop: "dia",
+            text: "Dias depois, outra cena: uma cliente pergunta quanto custa o seu trabalho. Você sabe o seu valor. E lá está ele, sussurrando no seu ouvido, rapidinho como sempre…",
+            oldChoices: [
+              { t: "Falo um preço bem menor, quase pedindo desculpa", icon: "coin" },
+              { t: "Digo “depois a gente combina” e fujo do assunto", icon: "moon" }
+            ],
+            newChoices: [
+              { t: "Falo o meu preço com calma, sem me diminuir", icon: "coin" },
+              { t: "Mando a proposta por escrito, com o valor bem claro", icon: "chat" }
+            ]
+          },
+          essence: "Ele te faz sumir um pouquinho para ninguém brigar com você — e para você não se sentir exposta. Ele só queria paz.",
+          appears: "Quando você precisa aparecer, mostrar o seu trabalho, cobrar o seu valor ou dizer o que pensa.",
+          phrase: "“Eu posso aparecer um pouquinho. Não preciso sumir para estar segura.”"
+        },
+        agradador: {
+          name: "O Que Agrada",
+          short: "o que diz sim",
+          color: "#f2a0b5",
+          childChoice: "Digo sim pra tudo e tento deixar todo mundo feliz",
+          childIcon: "heart",
+          adultScene: "Anos depois, numa terça-feira comum: é o seu dia de descanso. Uma amiga pede um favor grande, de última hora. Você está cansada. Seu coração bate forte, igualzinho ao da criança.",
+          adultChoices: [
+            { t: "Digo sim na hora, mesmo cansada", icon: "heart" },
+            { t: "Digo sim e depois fico chateada comigo", icon: "moon" },
+            { t: "Digo sim torcendo para ela desistir sozinha", icon: "shield" }
+          ],
+          newChoices: [
+            { t: "Digo: hoje não consigo, mas amanhã eu te ajudo", icon: "chat" },
+            { t: "Peço um tempinho pra pensar antes de responder", icon: "sun" },
+            { t: "Escolho descansar, sem me sentir culpada", icon: "leaf" }
+          ],
+          scene2: {
+            area: "Na família",
+            backdrop: "noite",
+            text: "No domingo, sua mãe liga: precisa que você resolva tudo no almoço da família. É o seu único dia de descanso. E lá está ele, sussurrando no seu ouvido, rapidinho como sempre…",
+            oldChoices: [
+              { t: "Digo sim na hora e resolvo tudo, exausta", icon: "heart" },
+              { t: "Digo sim, mas passo o dia chateada por dentro", icon: "moon" }
+            ],
+            newChoices: [
+              { t: "Digo que hoje eu descanso — e ajudo durante a semana", icon: "sun" },
+              { t: "Divido as tarefas com todo mundo, sem carregar sozinha", icon: "hand" }
+            ]
+          },
+          essence: "Ele tenta deixar todo mundo feliz para você continuar sendo querida. Ele só queria que ninguém fosse embora.",
+          appears: "Quando dizer “não” parece perigoso — no trabalho, na família e nas relações.",
+          phrase: "“Eu posso ser querida e, ainda assim, dizer não.”"
+        },
+        forte: {
+          name: "O Que Carrega Tudo",
+          short: "o que não pede ajuda",
+          color: "#f2b13c",
+          childChoice: "Guardo o choro e resolvo tudo sozinha, sem pedir ajuda",
+          childIcon: "shield",
+          adultScene: "Anos depois, numa terça-feira comum: trabalho, casa e contas, tudo ao mesmo tempo. Você está exausta. Seu coração bate forte, igualzinho ao da criança.",
+          adultChoices: [
+            { t: "Não peço ajuda. Dou conta de tudo, como sempre", icon: "shield" },
+            { t: "Faço tudo reclamando por dentro, mas faço", icon: "moon" },
+            { t: "Só paro quando o corpo me obriga a parar", icon: "home" }
+          ],
+          newChoices: [
+            { t: "Peço ajuda com uma coisa só, bem pequena", icon: "hand" },
+            { t: "Descanso 15 minutos sem resolver nada", icon: "sun" },
+            { t: "Deixo uma tarefa para amanhã, sem culpa", icon: "leaf" }
+          ],
+          scene2: {
+            area: "Nas relações",
+            backdrop: "calma",
+            text: "Uma amiga querida te chama pra conversar, porque você sumiu faz tempo. Você está cansada — mas sente falta dela também. E lá está ele, sussurrando no seu ouvido, rapidinho como sempre…",
+            oldChoices: [
+              { t: "Digo que está tudo bem e mudo de assunto", icon: "shield" },
+              { t: "Prometo aparecer… e continuo sumida", icon: "moon" }
+            ],
+            newChoices: [
+              { t: "Conto que estou cansada e peço companhia, sem pauta", icon: "chat" },
+              { t: "Aceito o convite e vou do jeitinho que eu estiver", icon: "heart" }
+            ]
+          },
+          essence: "Ele aprendeu que pedir ajuda não era seguro — então ele carrega tudo nas costas. Ele só queria que nada desmoronasse.",
+          appears: "Quando você está cansada, mas continua. E continua. E continua.",
+          phrase: "“Eu não preciso carregar tudo para merecer descanso.”"
+        },
+        distancia: {
+          name: "O Que Mantém Distância",
+          short: "o que se afasta",
+          color: "#5cc4b5",
+          childChoice: "Me afasto e finjo que não ligo, pra não doer",
+          childIcon: "leaf",
+          adultScene: "Anos depois, numa terça-feira comum: alguém que você gosta se aproxima e quer conversar de verdade, olhando nos seus olhos. Seu coração bate forte, igualzinho ao da criança.",
+          adultChoices: [
+            { t: "Mudo de assunto e me afasto, como sempre", icon: "leaf" },
+            { t: "Respondo a mensagem dias depois, bem fria", icon: "chat" },
+            { t: "Finjo que está tudo bem e vou embora cedo", icon: "moon" }
+          ],
+          newChoices: [
+            { t: "Fico na conversa por mais um minuto", icon: "chat" },
+            { t: "Digo: isso é importante pra mim", icon: "heart" },
+            { t: "Respondo a mensagem hoje, com carinho", icon: "sun" }
+          ],
+          scene2: {
+            area: "No trabalho",
+            backdrop: "dia",
+            text: "Uma colega te convida pra almoçar junto, querendo se aproximar de você. Uma parte sua quer ir. E lá está ele, sussurrando no seu ouvido, rapidinho como sempre…",
+            oldChoices: [
+              { t: "Invento uma desculpa e almoço sozinha", icon: "leaf" },
+              { t: "Vou, mas fico no celular o tempo todo", icon: "chat" }
+            ],
+            newChoices: [
+              { t: "Aceito e fico um pouquinho, sem pressa de ir embora", icon: "sun" },
+              { t: "Conto uma coisinha minha, bem pequena", icon: "heart" }
+            ]
+          },
+          essence: "Ele te afasta antes que alguém possa te deixar. Ele só queria que a despedida nunca doesse de novo.",
+          appears: "Quando alguém chega perto demais do seu coração — e a vontade é sumir um pouquinho.",
+          phrase: "“Eu posso ficar um pouquinho. Perto também pode ser seguro.”"
+        }
+      };
+
+      // ---------- faces & stories ----------
+      var GK = ["invisivel", "agradador", "forte", "distancia"];
+      var FACES = {
+        trabalho: { label: "Trabalho", icon: "briefcase", tone: "", backdrop: "dia", sub: "Reuniões, chefes, prazos — e mostrar o que você faz" },
+        dinheiro: { label: "Dinheiro", icon: "coin", tone: "gold", backdrop: "dia", sub: "Cobrar, gastar, guardar, receber sem culpa" },
+        relacionamentos: { label: "Relacionamentos", icon: "heart", tone: "rose", backdrop: "calma", sub: "Amor, amizades, família e conversas difíceis" },
+        proposito: { label: "Propósito", icon: "compass", tone: "teal", backdrop: "festa", sub: "Coragem de começar, se mostrar e sonhar grande" },
+        espiritualidade: { label: "Espiritualidade", icon: "lotus", tone: "gold", backdrop: "noite", sub: "Fé, silêncio, intuição e recomeços da alma" }
+      };
+      var PATTERNS = {
+        invisivel: "quando a situação aperta, você some um pouquinho antes de responder: fica quietinha, espera, torce pra passar.",
+        agradador: "quando a situação aperta, você diz sim rapidinho e tenta deixar todo mundo bem — mesmo custando o seu descanso.",
+        forte: "quando a situação aperta, você resolve tudo sozinha, sem pedir ajuda — e só para quando o corpo obriga.",
+        distancia: "quando a situação aperta, você se afasta antes que possa doer: responde depois, muda de assunto, vai embora cedo."
+      };
+      // opções: [texto, guardião] — 0 O Invisível · 1 O Que Agrada · 2 O Que Carrega Tudo · 3 O Que Mantém Distância
+      var STORIES = {
+      trabalho: [
+        { t: "A apresentação na reunião",
+          c: "Na escola, a professora pede pra você mostrar o seu desenho na frente da turma. Todo mundo olhando pra você.",
+          co: [["Escondo o desenho e digo que esqueci",0],["Mostro rapidinho, só pra professora ficar feliz",1],["Digo que fiz tudo sozinha, sem ajuda de ninguém",2],["Peço pra ir ao banheiro e não volto",3]],
+          a: "Anos depois, na reunião de trabalho, a chefe pede a sua opinião. Você sabe a resposta — estudou tudo.",
+          ao: [["Baixo a cabeça e deixo outra pessoa falar",0],["Concordo com a chefe pra não estragar o clima",1],["Anoto tudo e resolvo sozinha depois",2],["Respondo só por mensagem, dias depois",3]],
+          b: "Na semana seguinte, abre uma vaga melhor na sua equipe. Quem se indica, entra na disputa.",
+          bo: [["Espero alguém lembrar do meu nome",0],["Indico uma colega, pra não parecer ambiciosa",1],["Preparo um plano inteiro, sozinha e em segredo",2],["Finjo que a vaga nem me interessa",3]],
+          n: "Na reunião seguinte, a chefe pergunta de novo — e olha direto pra você." },
+        { t: "O cliente que reclamou",
+          c: "Você ajuda seu pai na lojinha. Um cliente reclama, em voz alta, que a conta veio errada — e foi você quem somou.",
+          co: [["Me escondo atrás do balcão",0],["Peço desculpa mil vezes, quase chorando",1],["Refaço a conta sozinha, sem falar nada",2],["Saio de fininho pra rua",3]],
+          a: "Hoje, um cliente reclama do seu trabalho numa mensagem bem atravessada.",
+          ao: [["Não respondo — vai que ele esquece",0],["Aceito tudo e ofereço refazer de graça",1],["Refaço tudo sozinha, virando a noite",2],["Respondo curto e frio, só pra encerrar",3]],
+          b: "Dias depois, a chefe te elogia na frente da equipe e pede pra você contar como fez.",
+          bo: [["Digo “não foi nada” e mudo de assunto",0],["Agradeço e reparto o mérito com todo mundo",1],["Explico rapidinho, olhando pro chão",2],["Invento um compromisso e saio da sala",3]],
+          n: "Um cliente novo chega, indicado pelo antigo, pedindo justamente o seu trabalho." },
+        { t: "A entrevista",
+          c: "Na feirinha da escola, sua barraca de limonada está pronta — mas chamar os clientes dá um frio na barriga.",
+          co: [["Fico atrás da barraca, bem quietinha",0],["Ofereço limonada grátis pra todo mundo gostar de mim",1],["Carrego os copos todos sozinha, sem chamar ajuda",2],["Vou brincar longe e deixo a barraca",3]],
+          a: "Hoje é dia de entrevista — ou de apresentar o seu serviço pra alguém importante.",
+          ao: [["Falo o mínimo e torço pra acabar logo",0],["Falo tudo o que a pessoa quer ouvir",1],["Mostro uma lista enorme do que já fiz sozinha",2],["Desmarco em cima da hora",3]],
+          b: "A conversa vai bem — e perguntam o seu preço, ou o salário que você espera.",
+          bo: [["Falo um valor bem menor, quase pedindo desculpa",0],["Pergunto: “quanto você acha justo?”",1],["Falo o valor e já ofereço fazer o dobro",2],["Digo que depois a gente combina",3]],
+          n: "A mesma pessoa te chama pra uma segunda conversa — agora, valendo." },
+        { t: "O trabalho em grupo",
+          c: "Trabalho em grupo na escola: ninguém quer apresentar, e sobrou justo a parte mais difícil.",
+          co: [["Fico quietinha pra não sobrar pra mim",0],["Aceito a parte difícil pra ninguém brigar",1],["Faço o trabalho inteiro sozinha em casa",2],["Falto no dia da apresentação",3]],
+          a: "No trabalho, o projeto emperra e todo mundo olha em volta, esperando alguém assumir.",
+          ao: [["Olho pro meu computador e não me ofereço",0],["Assumo pra equipe não ficar mal com a chefe",1],["Assumo tudo e nem divido as tarefas",2],["Digo que estou atolada e saio da conversa",3]],
+          b: "O projeto dá certo — e chega a hora do crédito, na frente de todos.",
+          bo: [["Desapareço na hora dos parabéns",0],["Falo que foi sorte, e mérito de todos",1],["Já emendo o próximo projeto, sem comemorar",2],["Vou embora mais cedo naquele dia",3]],
+          n: "Um projeto novo, menorzinho, aparece. A chefe pergunta quem quer tentar." },
+        { t: "A ideia na gaveta",
+          c: "Você inventa um jogo novo no recreio. Antes de mostrar, bate o medo: e se rirem de você?",
+          co: [["Guardo a ideia só pra mim",0],["Mostro só se a amiga prometer gostar",1],["Monto o jogo inteiro sozinha antes de contar",2],["Desisto e brinco do jogo dos outros",3]],
+          a: "Você tem uma ideia boa pro trabalho — daquelas que mudam o jogo. Ela está na gaveta há meses.",
+          ao: [["Continuo guardando: “ainda não é a hora”",0],["Conto só pra quem sei que vai aprovar",1],["Desenvolvo tudo sozinha, em segredo",2],["Finjo que a ideia nem era minha",3]],
+          b: "Numa conversa de corredor, alguém apresenta uma ideia parecida com a sua — e todo mundo adora.",
+          bo: [["Fico quietinha, com um nó na garganta",0],["Elogio a pessoa e engulo a minha vez",1],["Penso: da próxima, faço tudo sozinha de novo",2],["Mudo de assunto e me afasto",3]],
+          n: "Abre um espaço na reunião só pra ideias novas. Cinco minutinhos, pra quem quiser." },
+        { t: "O primeiro dia",
+          c: "Primeiro dia numa escola nova: recreio, e um monte de criança que você não conhece.",
+          co: [["Fico no meu cantinho, só observando",0],["Ofereço meu lanche pra fazer amizade",1],["Brinco sozinha, como se não ligasse",2],["Peço pra professora me deixar dentro da sala",3]],
+          a: "Primeiro dia num trabalho novo. Equipe nova, códigos novos — ninguém te conhece ainda.",
+          ao: [["Falo pouco e só observo, por semanas",0],["Me ofereço pra tudo, pra ser aceita logo",1],["Resolvo minhas dúvidas sozinha, sem perguntar nada",2],["Almoço sozinha, longe do grupo",3]],
+          b: "Uma colega te convida pra almoçar junto com a turma.",
+          bo: [["Invento uma tarefa e não vou",0],["Vou e fico tentando agradar a mesa inteira",1],["Vou, mas levo trabalho pra mesa",2],["Vou um dia — e depois sumo de novo",3]],
+          n: "A colega convida de novo, com um sorriso: “hoje você vem, né?”" },
+        { t: "A promoção que não veio",
+          c: "Na corrida da escola, você treina escondida no quintal, cronometrando sozinha — pra ninguém ver se você perder no dia.",
+          co: [["Nem me inscrevo na corrida",0],["Corro torcendo pra minha amiga ganhar",1],["Treino sozinha, sem contar pra ninguém",2],["No dia, digo que estou com dor de barriga",3]],
+          a: "O e-mail da diretoria chega numa segunda de manhã: a promoção que você esperava há um ano foi pra outra pessoa — que você ajudou a treinar. Você lê o e-mail três vezes, com o café esfriando do lado.",
+          ao: [["Engulo e finjo que nem queria",0],["Parabenizo todo mundo e escondo a frustração",1],["Trabalho o dobro, pra provar meu valor",2],["Me afasto da equipe aos poucos",3]],
+          b: "No fim do expediente, sua chefe te chama pra uma conversa franca, só vocês duas, e pergunta onde você quer chegar de verdade.",
+          bo: [["Digo “tanto faz” e olho pro lado",0],["Respondo o que acho que ela quer ouvir",1],["Falo que dou conta de qualquer coisa, sozinha",2],["Desvio a conversa pra outro tema",3]],
+          n: "A chefe abre uma conversa sobre o seu próximo passo. Só vocês duas, com calma — e, dessa vez, sem pressa de acabar." },
+        { t: "O erro no relatório",
+          c: "Você quebra um copo em casa e o barulho assusta todo mundo. Ninguém viu quem foi.",
+          co: [["Me escondo e torço pra esquecerem",0],["Confesso chorando e peço desculpa sem parar",1],["Limpo tudo sozinha, em silêncio",2],["Vou pro quarto e não falo com ninguém",3]],
+          a: "Você percebe um erro seu num relatório já enviado. Ainda dá tempo de corrigir.",
+          ao: [["Não conto — talvez ninguém perceba",0],["Conto pedindo desculpa dez vezes",1],["Corrijo tudo sozinha, sem avisar ninguém",2],["Mando um e-mail frio e curto, sem explicar",3]],
+          b: "Na reunião, o erro aparece na tela, pra todo mundo ver.",
+          bo: [["Baixo a cabeça e espero passar",0],["Assumo e peço desculpas pra cada pessoa",1],["Assumo e já mostro a correção pronta, feita sozinha",2],["Digo que preciso sair e deixo a sala",3]],
+          n: "Um relatório novo, parecido, chega na sua mesa na semana seguinte." },
+        { t: "Falar em público",
+          c: "A turma vai cantar na festa da escola. Você sabe a música inteira — de cor.",
+          co: [["Canto bem baixinho, no fundo do palco",0],["Canto sorrindo, olhando só pra professora",1],["Decoro a parte de todos, caso alguém falhe",2],["Peço pra ficar na plateia",3]],
+          a: "Você é chamada pra apresentar o projeto pra diretoria. E você domina o assunto.",
+          ao: [["Peço pra outra pessoa apresentar no meu lugar",0],["Apresento do jeito que a diretoria gosta, sem o meu toque",1],["Preparo tudo sozinha e não ensaio com ninguém",2],["Desmarco por “conflito de agenda”",3]],
+          b: "A apresentação vai bem. No fim, abrem espaço pra perguntas.",
+          bo: [["Respondo olhando pra tela, rapidinho",0],["Respondo tentando agradar cada pergunta",1],["Respondo tudo, mesmo o que era de outra área",2],["Encerro a reunião antes da hora",3]],
+          n: "Convidam você pra apresentar de novo — agora pra uma plateia maior." },
+        { t: "Seu próprio negócio",
+          c: "Você faz pulseirinhas e as amigas adoram. Uma delas pergunta: quanto custa?",
+          co: [["Dou de presente, com vergonha de cobrar",0],["Cobro baratinho, “só pra você”",1],["Faço pulseira pra todo mundo, sem parar",2],["Paro de fazer, pra não ter que vender",3]],
+          a: "Seu trabalho por fora começa a dar certo. Uma cliente nova pergunta o preço.",
+          ao: [["Passo um valor menor do que vale",0],["Dou desconto antes mesmo de ela pedir",1],["Aceito encomenda além do que dou conta",2],["Demoro dias pra responder o orçamento",3]],
+          b: "A cliente amou — e quer te indicar pras amigas dela.",
+          bo: [["Peço pra ela não espalhar muito",0],["Agradeço e já ofereço um mimo enorme",1],["Aceito todas as indicações, sem respirar",2],["Digo que estou “sem agenda” por um tempo",3]],
+          n: "Uma amiga quer te apresentar pra uma cliente grande. É amanhã." }
+      ],
+      dinheiro: [
+        { t: "A primeira mesada",
+          c: "Você ganhou sua primeira mesada. Na lojinha, tudo brilha — e sua amiga pede um trocado emprestado.",
+          co: [["Escondo o dinheiro pra ninguém pedir",0],["Empresto tudo e fico sem nada",1],["Guardo cada moeda e não gasto com nada",2],["Finjo que nem recebi mesada",3]],
+          a: "Caiu o salário. No mesmo dia chegam o boleto, o convite — e o pedido de uma amiga.",
+          ao: [["Não olho o extrato, pra não sofrer",0],["Empresto o que era da minha reserva",1],["Pago tudo sozinha e não peço a parte de ninguém",2],["Sumo do grupo até o assunto morrer",3]],
+          b: "Sobrou um dinheirinho no fim do mês — coisa rara.",
+          bo: [["Escondo de mim mesma, com medo de gastar",0],["Gasto tudo presenteando os outros",1],["Guardo tudo e não me permito nenhum gosto",2],["Finjo que nem sobrou",3]],
+          n: "No mês seguinte, o salário cai de novo — e você se lembra desta cena." },
+        { t: "Cobrar a amiga",
+          c: "Sua amiga te deve o dinheiro do lanche há uma semana — você emprestou suas últimas moedas na cantina, na frente da fila inteira. Vocês se veem todo dia, e todo dia você ensaia a cobrança… e engole.",
+          co: [["Não falo nada — e fico sem lanche",0],["Dou outro lanche pra ela, pra não ter que cobrar",1],["Junto moeda por moeda e resolvo sozinha",2],["Evito sentar perto dela",3]],
+          a: "Você cobriu o ingresso e o lanche do show da sua amiga, no Pix, “depois ela te pagava”. Já faz um mês: o valor faz falta no seu orçamento, e toda vez que o nome dela aparece no celular, o assunto vem junto.",
+          ao: [["Deixo pra lá: “não vale o estresse”",0],["Mando mensagem cheia de rodeios e desculpas",1],["Aperto meu orçamento inteiro pra não cobrar",2],["Paro de responder até ela lembrar",3]],
+          b: "Ela paga — com um “desculpa a demora!” e um coraçãozinho. E, na semana seguinte, pede emprestado de novo, pro mesmo tipo de passeio.",
+          bo: [["Empresto sem falar do aperto da última vez",0],["Empresto sorrindo, morrendo de medo de dizer não",1],["Empresto e corto de outro lugar meu",2],["Invento que estou sem — e me afasto",3]],
+          n: "Ela manda mensagem: “amiga, preciso de você…” — e você respira fundo antes de abrir." },
+        { t: "O preço do seu trabalho",
+          c: "Na feirinha, você vende desenhos. Um menino pergunta o preço do maior.",
+          co: [["Digo que não está à venda",0],["Vendo por uma moedinha, “só hoje”",1],["Fico desenhando mais, sem responder",2],["Recolho os desenhos da banca",3]],
+          a: "Uma cliente pede o seu orçamento. Você sabe quanto vale — e de quanto precisa.",
+          ao: [["Mando o valor bem abaixo, com medo",0],["Mando o valor já com desconto — e um “desculpa”",1],["Mando o valor e ofereço o triplo de entrega",2],["Demoro tanto que ela desiste",3]],
+          b: "Ela achou justo — e quer fechar mais um pacote.",
+          bo: [["Digo que minha agenda está “meio cheia”",0],["Fecho com um brinde enorme incluso",1],["Aceito, já sabendo que vou virar noites",2],["Peço um tempo enorme pra pensar",3]],
+          n: "Outra cliente, maior, pede o mesmo orçamento." },
+        { t: "A conta do restaurante",
+          c: "Aniversário na pizzaria: a conta chega, e ninguém sabe quem pediu o quê.",
+          co: [["Fico quietinha, torcendo pra dividirem certo",0],["Pago a minha parte — e a de mais dois",1],["Confiro tudo sozinha e organizo a divisão",2],["Vou ao banheiro bem na hora da conta",3]],
+          a: "Jantar com amigos: a conta vem bem maior que o combinado.",
+          ao: [["Pago minha parte sem conferir nada",0],["Cubra a diferença pra não ter climão",1],["Reviso item por item, sozinha, ali na mesa",2],["Vou embora um pouquinho antes da conta",3]],
+          b: "Um amigo sugere: “da próxima, cada um paga o seu, combinado?”",
+          bo: [["Concordo baixinho, sem opinar no combinado",0],["Digo que por mim continuo pagando pra todos",1],["Monto uma planilha pra turma inteira",2],["Paro de aceitar convite pra jantar",3]],
+          n: "Um novo convite de jantar chega no grupo — com a conta combinada antes." },
+        { t: "Guardar pra você",
+          c: "Você quer uma bicicleta. Cada moeda guardada é um pedacinho dela.",
+          co: [["Escondo o cofrinho pra ninguém mexer",0],["Quebro o cofrinho pra comprar presente pros outros",1],["Junto tudo sozinha e não peço ajuda a ninguém",2],["Desisto da bicicleta: “nem queria mesmo”",3]],
+          a: "Você tem um sonho com preço: um curso, uma viagem, um recomeço. Dá pra guardar um pouco por mês.",
+          ao: [["Nem começo: “nunca sobra mesmo”",0],["Começo, mas uso a reserva pra socorrer todo mundo",1],["Corto tudo da minha vida pra guardar mais rápido",2],["Paro de falar do sonho, pra não doer",3]],
+          b: "Três meses depois, a reserva cresceu. E aparece uma “emergência” de outra pessoa.",
+          bo: [["Empresto sem contar que era do meu sonho",0],["Empresto e fico sem graça de cobrar de volta",1],["Não empresto, mas compenso fazendo mil favores",2],["Sumo até a emergência passar",3]],
+          n: "A data do seu sonho se aproxima. A reserva está ali, te olhando." },
+        { t: "O aumento",
+          c: "Na lojinha da família, você atende melhor que todo mundo — os clientes te procuram pelo nome.",
+          co: [["Trabalho quietinha, sem falar do que faço",0],["Atendo todo mundo sorrindo, até cansar",1],["Faço o trabalho de dois, sem reclamar",2],["Peço pra ficar no estoque, longe dos clientes",3]],
+          a: "Faz um ano que você entrega mais do que o combinado. A conversa de aumento é amanhã.",
+          ao: [["Desmarco: “ainda não é a hora”",0],["Peço me desculpando pelo “incômodo”",1],["Levo uma lista gigante de tudo que fiz sozinha",2],["Finjo que o salário está ótimo",3]],
+          b: "A chefe diz: “me convence. Por que você merece?”",
+          bo: [["Minha voz some e falo bem menos do que valho",0],["Falo do que fiz pela equipe, não por mim",1],["Prometo entregar ainda mais no próximo ano",2],["Rio sem graça e mudo de assunto",3]],
+          n: "Uma proposta de outra empresa chega — com o valor que você merece." },
+        { t: "Comprar pra você",
+          c: "Com o dinheiro do seu aniversário, você pode escolher UM presente. Só seu.",
+          co: [["Não escolho nada e guardo tudo",0],["Escolho pensando em quem vai usar comigo",1],["Pesquiso tudo sozinha por semanas",2],["Digo que não quero nada",3]],
+          a: "Você trabalhou o ano inteiro. Tem uma coisa que você quer muito — só pra você.",
+          ao: [["Deixo na vitrine: “um dia eu compro”",0],["Compro, mas já pensando em compensar os outros",1],["Compro depois de pesquisar até a exaustão",2],["Desisto: “não preciso disso”",3]],
+          b: "Você comprou. E alguém comenta: “nossa, gastou tudo isso?”",
+          bo: [["Escondo a compra e não uso na frente de ninguém",0],["Me justifico por dez minutos",1],["Conto tudo o que cortei pra poder comprar",2],["Guardo a compra e quase não uso",3]],
+          n: "A próxima vontade aparece — menorzinha, só sua." },
+        { t: "A dívida antiga",
+          c: "Você quebra o vaso da vizinha brincando. Ela diz, séria: “um dia você me paga”.",
+          co: [["Passo longe da casa dela",0],["Levo flores e doces toda semana, de culpa",1],["Junto moedas sozinha pra pagar, em segredo",2],["Finjo que esqueci do vaso",3]],
+          a: "Existe uma dívida antiga te pesando — no banco, ou com alguém. Ela volta à cabeça toda noite.",
+          ao: [["Não abro as cartas nem o aplicativo",0],["Pago os outros primeiro, e a minha fica por último",1],["Monto um plano sozinha e não conto pra ninguém",2],["Evito pensar — e evito a pessoa também",3]],
+          b: "Chega uma proposta de renegociação, com desconto pra pagar à vista.",
+          bo: [["Deixo a proposta vencer, com medo de errar",0],["Aceito a primeira condição, pra me livrar da culpa",1],["Estudo tudo sozinha, por noites, antes de decidir",2],["Não respondo e bloqueio as ligações",3]],
+          n: "O telefone toca de novo, com uma condição melhor. Você respira antes de atender." },
+        { t: "Dinheiro a dois",
+          c: "Na brincadeira de casinha, você e sua amiguinha dividem as “comprinhas” de mentirinha: ela escolhe o que vai no carrinho, você paga com as moedinhas de plástico — e ainda organiza a “casa” inteira depois.",
+          co: [["Deixo ela decidir tudo sozinha",0],["Pago todas as comprinhas pra ela ficar feliz",1],["Organizo tudo e não peço a parte dela",2],["Brinco sozinha, com a minha casinha",3]],
+          a: "Na vida a dois, o aluguel aumentou, a feira do mês passou do orçamento e a conversa sobre dinheiro não dá mais pra adiar: contas, sonhos, divisão — tudo em cima da mesa da cozinha, com os boletos do lado.",
+          ao: [["Evito essa conversa há meses",0],["Aceito tudo que ele propõe, pra não brigar",1],["Assumo mais contas do que consigo",2],["Mudo de assunto quando o tema aparece",3]],
+          b: "Ele sugere dividir diferente — proporcional ao que cada um ganha — e quer ouvir a sua opinião de verdade, olhando pra você por cima dos boletos.",
+          bo: [["Digo: “o que você achar melhor”",0],["Concordo rápido e ajusto tudo do meu lado",1],["Apresento as contas todas organizadas por mim, sozinha",2],["Fico em silêncio e vou dormir",3]],
+          n: "No domingo, depois do almoço, ele puxa a conversa de novo, com calma: “me conta o que você pensa. De verdade, dessa vez.”" },
+        { t: "Receber sem culpa",
+          c: "No seu aniversário, sua avó te entrega um envelopinho com um dinheirinho dentro, sussurrando: “é pra você gastar com o que quiser, viu? Só você.”",
+          co: [["Escondo na gaveta e não gasto nunca",0],["Gasto tudo comprando coisas pros outros",1],["Guardo pra uma emergência que nunca chega",2],["Digo pra avó que não precisava",3]],
+          a: "Uma cliente antiga te indica e ainda paga um bônus “pelo capricho”. O Pix cai numa sexta à tarde: dinheiro bom, merecido, chegando sem você ter pedido.",
+          ao: [["Procuro o erro: “deve ter sido engano”",0],["Já penso em quem vou ajudar com ele",1],["Guardo tudo e sigo trabalhando igual",2],["Recuso, ou devolvo, sem graça",3]],
+          b: "O dinheiro está na conta, com o seu nome em cima. Ele é seu. A pergunta é: o que ele pode fazer por você — não pelos outros, por você?",
+          bo: [["Deixo parado, com medo de usar errado",0],["Uso com todo mundo — menos comigo",1],["Invisto tudo no trabalho, sem nenhum gosto pra mim",2],["Finjo que ele nem existe",3]],
+          n: "Uma oportunidade pequena e boa aparece na sua frente — do tamanho exato desse dinheiro." }
+      ],
+      relacionamentos: [
+        { t: "A mensagem sem resposta",
+          c: "Você passa a tarde desenhando um cartão pra sua melhor amiga — com glitter, letra caprichada e o nome dela bem grande. Entrega na saída da escola, com o coração batendo. Ela vê… sorri de longe… e não fala nada. Nem no dia seguinte.",
+          co: [["Não mando mais nada, nunca",0],["Faço outro cartão, mais bonito ainda",1],["Finjo que nem liguei e brinco sozinha",2],["Paro de procurar ela",3]],
+          a: "Aniversário da sua melhor amiga: você grava um áudio de dois minutos, apaga, grava de novo, manda com um textão carinhoso. Os dois tiquinhos ficam azuis em cinco minutos. E o silêncio fica por dois dias — enquanto ela posta stories rindo em outro lugar.",
+          ao: [["Apago a conversa, pra não ficar olhando",0],["Mando outra mensagem, pedindo desculpa por incomodar",1],["Ocupo a cabeça com trabalho até esquecer",2],["Demoro o triplo pra responder da próxima vez",3]],
+          b: "Na quarta-feira, ela responde como se nada tivesse acontecido: “amigaaa, minha semana foi uma loucura 😅” — sem uma palavra sobre o seu áudio.",
+          bo: [["Respondo frio, pra “dar o troco”",0],["Respondo feliz demais, como se não tivesse doído",1],["Respondo normal, mas guardo a mágoa sozinha",2],["Deixo ela esperando por uns dias",3]],
+          n: "Uma mensagem nova dela chega: “oi, sumida 💛” — e o seu coração aperta antes mesmo de abrir." },
+        { t: "Dizer o que sente",
+          c: "Sua amiga pegou seu brinquedo favorito sem pedir. Ele voltou quebrado.",
+          co: [["Não falo nada e escondo o brinquedo",0],["Digo que está tudo bem, sorrindo",1],["Conserto sozinha e não conto pra ninguém",2],["Paro de brincar com ela",3]],
+          a: "Alguém que você ama fez algo que te magoou. A conversa está por acontecer.",
+          ao: [["Engulo: “não vale a pena falar”",0],["Falo rindo, pra não parecer que doeu",1],["Resolvo por dentro, sozinha, sem envolver a pessoa",2],["Me afasto até a mágoa “passar”",3]],
+          b: "A pessoa percebe algo estranho e pergunta: “tá tudo bem?”",
+          bo: [["Digo “tudo bem” e mudo de assunto",0],["Digo que sim — e depois choro sozinha",1],["Digo que já resolvi, sem dizer o quê",2],["Respondo “nada” e vou embora",3]],
+          n: "Numa noite calma, ela pergunta de novo — olhando nos seus olhos." },
+        { t: "O convite",
+          c: "As amigas vão brincar na casa de uma delas. Você quer muito ir.",
+          co: [["Espero ser convidada, sem pedir",0],["Levo doces pra todo mundo, pra garantir meu lugar",1],["Digo que tenho dever pra fazer sozinha",2],["Finjo que nem queria ir",3]],
+          a: "Um grupo de amigas marca um encontro. Você quer ir — e quer ser lembrada.",
+          ao: [["Espero o convite cair do céu",0],["Me ofereço pra organizar tudo, pra ser incluída",1],["Organizo meu fim de semana sozinha: “melhor assim”",2],["Vejo as fotos depois, em silêncio",3]],
+          b: "Uma amiga te convida diretamente: “vem, a gente quer você!”",
+          bo: [["Invento uma desculpa, por via das dúvidas",0],["Vou e passo o encontro cuidando de todo mundo",1],["Vou, mas fico com um pé na porta",2],["Vou uma vez — e depois sumo do grupo",3]],
+          n: "O próximo encontro já tem data — e o seu nome está na lista desde o começo." },
+        { t: "A amiga nova",
+          c: "Sua melhor amiga fez uma amiga nova. Elas riem de coisas que você não sabe.",
+          co: [["Fico no meu canto, olhando de longe",0],["Faço de tudo pra ser a preferida de novo",1],["Finjo que não ligo e brinco sozinha",2],["Paro de falar com as duas",3]],
+          a: "Alguém que você ama está se aproximando de outras pessoas. O seu coração aperta.",
+          ao: [["Me recolho e espero ser procurada",0],["Redobro o carinho, com medo de perder meu lugar",1],["Encho a agenda pra não pensar nisso",2],["Me afasto antes de ser afastada",3]],
+          b: "A pessoa te chama pra perto: “vem cá, quero você aqui.”",
+          bo: [["Vou, mas fico testando se é verdade",0],["Vou e faço tudo pra agradar",1],["Vou, mas não relaxo um minuto",2],["Digo que estou ocupada",3]],
+          n: "Num dia comum, ela te procura primeiro — sem motivo nenhum." },
+        { t: "Pedir colo",
+          c: "Você cai no parquinho e rala o joelho. Dói — e tem gente olhando.",
+          co: [["Me escondo até a dor passar",0],["Levanto sorrindo: “não foi nada!”",1],["Levanto sozinha e vou limpar o joelho",2],["Vou embora sem falar com ninguém",3]],
+          a: "Você está num dia péssimo. E alguém que te ama está bem ali, do seu lado.",
+          ao: [["Não conto: “não quero preocupar”",0],["Conto rindo, diminuindo tudo",1],["Resolvo meu dia sozinha, como sempre",2],["Sumo até ficar “bem” de novo",3]],
+          b: "A pessoa insiste: “você não parece bem. Me conta?”",
+          bo: [["Digo que é só cansaço, e encerro",0],["Conto um pouquinho e já peço desculpa pelo “peso”",1],["Conto a parte prática, sem mostrar o sentimento",2],["Vou embora mais cedo",3]],
+          n: "À noite, ela manda: “tô aqui, viu?” — e fica online, esperando." },
+        { t: "O limite com a família",
+          c: "No almoço de família, todo mundo opina sobre você: seu cabelo, seu jeito, seu futuro.",
+          co: [["Fico quietinha na ponta da mesa",0],["Rio de tudo, pra ninguém ficar bravo",1],["Ajudo na cozinha pra fugir da conversa",2],["Peço pra ir embora mais cedo",3]],
+          a: "Almoço de família: os comentários de sempre — sobre a sua vida, as suas escolhas, o seu tempo.",
+          ao: [["Engulo tudo e conto os minutos",0],["Sorrio e concordo, pra manter a paz",1],["Assumo a cozinha e a louça, sozinha",2],["Começo a faltar nos almoços",3]],
+          b: "Sua mãe liga no dia seguinte: “domingo que vem, todo mundo aqui, hein?”",
+          bo: [["Digo “vou ver” e não respondo mais",0],["Confirmo na hora, mesmo sem vontade",1],["Confirmo e já me ofereço pra fazer tudo",2],["Invento um compromisso fixo aos domingos",3]],
+          n: "Chega o convite do próximo almoço — e você tem um tempo pra pensar antes de responder." },
+        { t: "Recomeçar a dois",
+          c: "Depois de uma briga boba por causa de um brinquedo emprestado, você e sua amiga passam três recreios sem se falar. Você sente falta até do jeito que ela ria das suas piadas sem graça.",
+          co: [["Espero ela vir falar comigo",0],["Mando um presentinho pra fazer as pazes",1],["Finjo que esqueci e brinco com outras crianças",2],["Decido que a amizade acabou",3]],
+          a: "Foram semanas de conversa curta e costas viradas na cama: uma discussão sobre dinheiro virou silêncio, e o silêncio virou rotina. Hoje, arrumando a cozinha lado a lado, você sente que o relacionamento pede uma conversa de recomeço — daquelas com o coração na mesa.",
+          ao: [["Espero ele dar o primeiro passo",0],["Faço tudo pra agradar, pra “voltar ao normal”",1],["Resolvo as minhas coisas sozinha e não divido nada",2],["Me fecho e deixo o tempo “resolver”",3]],
+          b: "No domingo de manhã, ele propõe: “vamos conversar sobre a gente, sem brigar? Eu faço o café.”",
+          bo: [["Adio a conversa, semana após semana",0],["Topo — e já cedo em tudo, de antemão",1],["Topo, mas levo tudo resolvido na minha cabeça",2],["Topo — e, na hora, fico em silêncio",3]],
+          n: "Ele marca o dia e prepara o café, com a sua caneca favorita já na mesa. A conversa vai acontecer." },
+        { t: "A amizade que esfriou",
+          c: "Você e sua amiga eram inseparáveis. De repente, ela só brinca com outra turma.",
+          co: [["Observo de longe, sem chamar",0],["Levo lanche pra turma toda, pra voltar a ser chamada",1],["Brinco sozinha: “não preciso de ninguém”",2],["Troco de turma e não olho pra trás",3]],
+          a: "Uma amizade antiga esfriou. Você sente falta — e não sabe se ainda há espaço.",
+          ao: [["Não procuro: “se quisesse, ela vinha”",0],["Mando mensagens carinhosas toda semana",1],["Encho a vida de compromissos pra não sentir",2],["Apago o contato, pra encerrar o assunto",3]],
+          b: "Você a encontra por acaso. Ela sorri: “quanto tempo! Saudades.”",
+          bo: [["Sorrio e vou embora rapidinho",0],["Já marco três encontros de uma vez",1],["Digo que está tudo ótimo comigo, sempre",2],["Finjo que estou com pressa",3]],
+          n: "Ela te manda uma foto antiga de vocês duas, sem legenda." },
+        { t: "Ouvir um não",
+          c: "Você pede pra dormir na casa da amiga. A mãe dela diz não, dessa vez.",
+          co: [["Não peço nunca mais",0],["Peço de novo, com a carinha mais fofa do mundo",1],["Monto minha própria festa, sozinha no quarto",2],["Fico brava e paro de ir lá",3]],
+          a: "Você pede algo importante pra alguém — e a resposta é “não, agora não”.",
+          ao: [["Nunca mais peço nada parecido",0],["Peço de novo, de outros jeitos, até cansar",1],["Resolvo sozinha, do meu jeito, sem ajuda",2],["Me afasto da pessoa por um tempo",3]],
+          b: "A mesma pessoa te oferece uma alternativa: “e se fosse assim?”",
+          bo: [["Recuso: “ou é do meu jeito, ou nada”",0],["Aceito na hora, mesmo não querendo",1],["Aceito e ajusto tudo sozinha depois",2],["Digo que vou pensar — e sumo",3]],
+          n: "Uma nova chance de pedir aparece — com outra pessoa, em outro dia." },
+        { t: "Ser escolhida",
+          c: "Educação física, última aula do dia: as capitãs montam os times de queimada chamando um por um, na frente da turma inteira. Os nomes vão saindo — o seu, não. Suas mãos suam segurando a garrafinha.",
+          co: [["Olho pro chão, torcendo pra acabar logo",0],["Torço alto pros outros, pra gostarem de mim",1],["Digo que prefiro ficar de juíza, com a prancheta na mão",2],["Vou ao banheiro e só volto com o time pronto",3]],
+          a: "Você se candidatou à vaga que queria muito: montou o currículo num domingo à noite, releu o e-mail dez vezes antes de enviar. Agora são três dias abrindo a caixa de entrada a cada hora, com o coração na boca.",
+          ao: [["Não me mostro mais: “se for pra ser, será”",0],["Mando mensagens e faço de tudo pra merecer ser escolhida",1],["Enquanto espero, construo meu próprio caminho, sozinha",2],["Já decido que não deu — antes da resposta chegar",3]],
+          b: "Numa terça à noite, o e-mail chega: “Temos uma ótima notícia: você foi escolhida.” Você lê três vezes, sentada na beira da cama.",
+          bo: [["Não acredito, e espero o “mas…” na frase seguinte",0],["Já começo a retribuir o dobro, antes mesmo de começar",1],["Aceito e já assumo tudo sozinha, pra provar que mereci",2],["Fico feliz por dentro, sem demonstrar pra ninguém",3]],
+          n: "Semana que vem abre outra seleção, menorzinha. Dessa vez, você se lembra do e-mail da beira da cama — e do sim que já veio uma vez." },
+        { t: "Amar sem se esconder", lgbt: true,
+          c: "Na escola, no recreio, a rodinha só fala de um assunto: de quem cada um gosta. Quando chega a sua vez, o coração dispara — porque o nome que vem à sua cabeça é diferente do que a turma esperaria ouvir.",
+          co: [["Mudo de assunto e não conto pra ninguém",0],["Invento um nome qualquer, pra encerrar o assunto",1],["Guardo o sentimento só pra mim, por anos",2],["Me afasto da turma quando o assunto aparece",3]],
+          a: "Hoje você tem alguém — e é sério. No almoço de domingo na casa da sua mãe, com a mesa cheia, sua tia pergunta na frente de todo mundo: “e o namoro, quando apresenta pra gente?” Seu garfo para no ar.",
+          ao: [["Mudo de assunto rapidinho",0],["Rio e digo que “ainda está cedo pra isso”",1],["Resolvo tudo sozinha e não apresento ninguém",2],["Levanto e vou pra cozinha, pra conversa acabar",3]],
+          b: "Na volta pra casa, andando pela rua do bairro, ele te pega pela mão, com carinho — do jeito mais natural do mundo. Algumas pessoas em volta olham.",
+          bo: [["Solto a mão, com um frio na barriga",0],["Seguro — mas fico olhando pros lados, sem graça",1],["Seguro firme e finjo que não ligo pra nada",2],["Atravesso a rua pra evitar os olhares",3]],
+          n: "No próximo encontro de família, ele estará ao seu lado, sentado à mesa com todo mundo — se você deixar." },
+        { t: "Apresentar quem você ama", lgbt: true,
+          c: "No caderno de desenho, você desenha a família que imagina ter um dia: a casa, o cachorro, duas pessoas de mãos dadas. Quando alguém chega perto, você fecha o caderno rapidinho, com o coração na boca.",
+          co: [["Escondo o desenho no fundo da mochila",0],["Desenho a família “que esperam” de mim",1],["Desenho sozinha, em segredo, por anos",2],["Paro de desenhar sobre isso",3]],
+          a: "O relacionamento ficou sério: já são meses, planos pro fim do ano, chave de casa trocada. Falta um passo só — apresentar ele pra sua família, de verdade, com nome e sobrenome pro amor.",
+          ao: [["Adio a apresentação, mês após mês",0],["Apresento como “uma amizade”, sem nome pro amor",1],["Organizo tudo sozinha, sem dividir o medo",2],["Evito os encontros de família",3]],
+          b: "Numa noite quieta, no sofá, ele pergunta, com calma: “quando eu deixo de ser um segredo?”",
+          bo: [["Peço mais tempo, sem olhar nos olhos",0],["Prometo que “logo, logo” — e não marco nada",1],["Digo que resolvo isso sozinha",2],["Mudo de assunto e me afasto",3]],
+          n: "Sua mãe liga no dia seguinte, sem saber de nada: “domingo tem almoço aqui. Traz ele no domingo, pra gente conhecer.”" }
+      ],
+      proposito: [
+        { t: "O que você vai ser?",
+          c: "Dia das profissões na escola: cada criança desenha o que vai ser quando crescer, e a professora pergunta um por um, com a turma inteira ouvindo. Chega a sua vez — e o desenho na sua mão é bem diferente do que a sua família imagina.",
+          co: [["Falo baixinho, a profissão mais “segura”",0],["Falo o que minha mãe acha bonito",1],["Falo uma coisa enorme — e que vou conseguir sozinha",2],["Digo “não sei” e passo a vez",3]],
+          a: "Num jantar de família, entre a sobremesa e o café, alguém pergunta o que você quer fazer da vida agora. Por dentro, você sabe — sente até o frio na barriga. Por fora…",
+          ao: [["Dou a resposta segura, a de sempre",0],["Dou a resposta que agrada quem pergunta",1],["Digo que estou “dando conta” e mudo de assunto",2],["Rio e digo que “já passou da idade”",3]],
+          b: "Na semana seguinte, aparece um curso com inscrições abertas — bem na direção do que você quer, no seu bairro, num horário que cabe na sua vida.",
+          bo: [["Deixo pra depois: “quando eu estiver pronta”",0],["Pergunto a opinião de todo mundo antes",1],["Me matriculo e nem conto pra ninguém",2],["Finjo que não é pra mim",3]],
+          n: "A inscrição fecha em uma semana. O formulário está aberto na sua tela, com o cursor piscando no seu nome." },
+        { t: "O desenho na parede",
+          c: "Você desenha algo de que se orgulha muito. A vontade é pendurar na parede da sala.",
+          co: [["Guardo na gaveta, só pra mim",0],["Penduro só se elogiarem antes",1],["Faço uma exposição inteira sozinha, no meu quarto",2],["Rasgo antes que alguém critique",3]],
+          a: "Você criou algo — um texto, um projeto, um trabalho. Mostrar, ou não mostrar?",
+          ao: [["Guardo: “ainda não está bom o bastante”",0],["Mostro só pra quem sei que vai elogiar",1],["Preparo tudo sozinha por meses antes de mostrar",2],["Desisto de mostrar de vez",3]],
+          b: "Uma pessoa vê por acaso — e os olhos dela brilham.",
+          bo: [["Digo que “não é nada demais”",0],["Pergunto dez vezes se ela gostou mesmo",1],["Já prometo fazer dez vezes mais",2],["Mudo de assunto, sem graça",3]],
+          n: "Ela pede: “me mostra mais do que você faz?” — e espera, interessada." },
+        { t: "Começar pequeno",
+          c: "Você quer montar uma casinha de boneca enorme, igual à da vitrine: com telhado, escadinha e luzinha dentro. As peças vivem caindo, a cola gruda nos dedos — e a hora do jantar chega com a casa pela metade.",
+          co: [["Escondo as peças e desisto quietinha",0],["Peço ajuda prometendo ser “boazinha” depois",1],["Monto sozinha, peça por peça, até de noite",2],["Largo tudo e vou ver TV",3]],
+          a: "Seu projeto novo tem três semanas: uma página com poucos seguidores, uma mesa improvisada no canto do quarto, encomendas que ainda cabem numa caixa de sapato. Está no comecinho — e tropeçando, como todo começo de verdade.",
+          ao: [["Não conto pra ninguém que comecei",0],["Conto buscando aprovação a cada passo",1],["Carrego o projeto inteiro nas costas",2],["Pauso “por um tempo” — que nunca acaba",3]],
+          b: "Uma pessoa que entende do assunto vê seu trabalho e oferece ajuda de verdade: tempo, contatos, experiência — sem cobrar nada.",
+          bo: [["Recuso: “não quero incomodar”",0],["Aceito e já quero retribuir o triplo",1],["Aceito só a parte em que “não preciso” de ninguém",2],["Demoro tanto pra responder que a oferta esfria",3]],
+          n: "A ajuda continua de pé. A pessoa manda: “é só falar, viu? Sem pressa.”" },
+        { t: "A comparação",
+          c: "Sua colega ganha estrelinha dourada pelo desenho. O seu ficou… diferente.",
+          co: [["Escondo meu desenho debaixo do dela",0],["Elogio o dela sem parar, por dentro apertada",1],["Treino desenho sozinha, todos os dias",2],["Paro de desenhar por um tempo",3]],
+          a: "Nas redes, todo mundo do seu ramo parece estar voando. Você, nem tanto.",
+          ao: [["Paro de postar o meu trabalho",0],["Imito o que está dando certo pros outros",1],["Trabalho o dobro, sozinha, pra alcançar",2],["Saio das redes por semanas",3]],
+          b: "Uma seguidora escreve: “seu jeito me ajudou de verdade.”",
+          bo: [["Respondo “imagina” e diminuo o que fiz",0],["Agradeço e já ofereço ajuda em tudo",1],["Anoto e volto a trabalhar, sem pausa",2],["Demoro dias pra responder",3]],
+          n: "Chega a hora de postar de novo — do seu jeito, no seu tempo." },
+        { t: "O medo de errar",
+          c: "Prova de matemática: a última questão, você não sabe. O coração dispara.",
+          co: [["Deixo em branco, bem discreto",0],["Chuto a resposta que “parece” a certa",1],["Refaço a prova inteira sozinha, sem respirar",2],["Entrego logo e saio da sala",3]],
+          a: "Uma decisão importante está na sua mesa. Errar custa caro — não decidir, também.",
+          ao: [["Adio a decisão até ela se resolver sozinha",0],["Pergunto pra todo mundo e sigo a maioria",1],["Estudo tudo sozinha, por noites seguidas",2],["Escolho qualquer coisa, só pra acabar logo",3]],
+          b: "Você decidiu. E o resultado não foi o esperado.",
+          bo: [["Não conto pra ninguém que errei",0],["Peço desculpa pra todo mundo envolvido",1],["Corrijo tudo sozinha, sem pedir apoio",2],["Abandono o projeto de vez",3]],
+          n: "Uma decisão nova, parecida, chega — e você já conhece esse frio na barriga." },
+        { t: "A sua voz",
+          c: "Na roda de histórias, cada um inventa um pedaço. O seu pedaço é o mais maluco de todos.",
+          co: [["Invento um pedaço bem “normal”, sem graça",0],["Invento o que as outras crianças querem ouvir",1],["Invento — e já defendo minha ideia sozinha",2],["Passo a minha vez",3]],
+          a: "Você tem algo a dizer — no seu trabalho, na sua rede, na sua família. Algo só seu.",
+          ao: [["Guardo pra mim: “não é o momento”",0],["Falo a versão que todo mundo aprova",1],["Preparo tudo sozinha antes de abrir a boca",2],["Desisto de falar sobre isso",3]],
+          b: "Você fala. E uma pessoa diz: “era exatamente isso que eu precisava ouvir.”",
+          bo: [["Digo que foi sorte, sem me apropriar",0],["Já me ofereço pra ajudar em tudo mais",1],["Anoto mil ideias novas e não descanso",2],["Fico sem graça e sumo por uns dias",3]],
+          n: "Convidam você pra falar de novo — pra mais gente." },
+        { t: "O talento escondido",
+          c: "Você canta no banho como ninguém. Na festa da família, pedem pra você cantar.",
+          co: [["Canto só se apagarem a luz",0],["Canto a música que a vovó mais gosta",1],["Ensaio sozinha por dias antes de aceitar",2],["Digo que estou rouca",3]],
+          a: "Existe um talento seu que quase ninguém conhece. Ele pede palco há anos.",
+          ao: [["Mantenho ele só meu, em segredo",0],["Mostro só em doses pequenas, pra testar",1],["Treino sozinha, esperando “estar pronta”",2],["Finjo que esse talento nem existe mais",3]],
+          b: "Surge um convite pequeno e seguro pra mostrar esse talento.",
+          bo: [["Deixo o convite vencer, sem resposta",0],["Aceito, se for pra agradar quem convidou",1],["Aceito e preparo tudo sozinha, sem ajuda",2],["Recuso com uma desculpa pronta",3]],
+          n: "O convite se repete — a mesma pessoa, com o mesmo carinho." },
+        { t: "Recomeçar do zero",
+          c: "Sua torre de blocos cai inteira, bem na hora de mostrar. Todo mundo vê.",
+          co: [["Escondo os blocos e não monto mais",0],["Monto a torre que a professora mais gosta",1],["Monto outra sozinha, longe de todo mundo",2],["Vou brincar de outra coisa",3]],
+          a: "Um ciclo seu terminou — trabalho, cidade, fase. O zero está na sua frente.",
+          ao: [["Espero uma certeza que nunca vem",0],["Escolho o caminho que todos aprovam",1],["Recomeço carregando tudo nas costas",2],["Finjo que o fim nem me abalou",3]],
+          b: "Os primeiros passos do recomeço são menores do que você imaginava.",
+          bo: [["Escondo o tamanho dos meus passos",0],["Comparo meu começo com a chegada dos outros",1],["Acelero sozinha, sem respeitar meu ritmo",2],["Penso em desistir toda semana",3]],
+          n: "Um passo pequeno de hoje te espera — do tamanho de um bloco só." },
+        { t: "O caminho pronto",
+          c: "“Todo mundo nesta família é médico”, diz seu pai, mostrando o jaleco de brinquedo.",
+          co: [["Visto o jaleco, quietinha",0],["Visto o jaleco pra ver meu pai sorrir",1],["Guardo meu sonho em segredo e estudo sozinha",2],["Não falo de futuro com ninguém",3]],
+          a: "Existe um caminho “certo” que esperam de você. E existe o que o seu coração aponta.",
+          ao: [["Sigo o caminho pronto, sem me mostrar",0],["Sigo o caminho pronto, pra não decepcionar",1],["Tento os dois, carregando tudo sozinha",2],["Adio a escolha por anos",3]],
+          b: "Alguém que trilhou o caminho dos seus sonhos te chama pra conversar.",
+          bo: [["Ouço tudo e não conto o meu sonho",0],["Peço a bênção dela pra cada passinho",1],["Anoto tudo e volto a carregar sozinha",2],["Agradeço — e nunca mais procuro",3]],
+          n: "A conversa termina com um convite: “vem conhecer meu trabalho de perto.”" },
+        { t: "O tamanho do sonho",
+          c: "Você desenha a casa dos seus sonhos: com piscina, jardim e um quarto só de brinquedos.",
+          co: [["Desenho uma casa menor, “mais realista”",0],["Desenho a casa que a minha mãe sonha",1],["Desenho tudo sozinha e não mostro pra ninguém",2],["Amasso o desenho: “isso não é pra mim”",3]],
+          a: "O seu sonho atual é grande. Falar dele em voz alta ainda dá vergonha.",
+          ao: [["Diminuo o sonho quando conto",0],["Troco o sonho pelo que esperam de mim",1],["Trabalho pelo sonho em silêncio total",2],["Finjo que já desisti dele",3]],
+          b: "Uma oportunidade aparece — pequena, mas na direção exata do sonho.",
+          bo: [["Deixo passar: “ainda não mereço”",0],["Aceito buscando a aprovação de todos",1],["Aceito e carrego tudo sozinha, de novo",2],["Digo que não é bem o que eu queria",3]],
+          n: "A oportunidade manda um lembrete gentil: “ainda está de pé.”" }
+      ],
+      espiritualidade: [
+        { t: "Rezar do seu jeito",
+          c: "Sua avó reza toda noite, baixinho. Você escuta da porta, com o coração quieto.",
+          co: [["Rezo escondida, do meu jeitinho",0],["Rezo igualzinho à vovó, pra ela ficar feliz",1],["Rezo sozinha e não conto pra ninguém",2],["Finjo que não ligo pra essas coisas",3]],
+          a: "Você sente vontade de retomar a sua fé — do seu jeito, no seu tempo.",
+          ao: [["Adio: “segunda eu começo”",0],["Sigo o ritual de outra pessoa, sem o meu toque",1],["Monto minha prática sozinha, em segredo",2],["Finjo que essa vontade nem existe",3]],
+          b: "Num dia difícil, a vontade de rezar volta — forte.",
+          bo: [["Rezo rapidinho, torcendo pra ninguém ver",0],["Rezo pedindo desculpa por ter me afastado",1],["Rezo — e já prometo nunca mais falhar",2],["Engulo a vontade e ligo a TV",3]],
+          n: "A noite chega, quieta. Cinco minutinhos são seus, se você quiser." },
+        { t: "A intuição",
+          c: "Antes de sair, um friozinho na barriga diz: “leva o guarda-chuva”. Você não leva — e chove.",
+          co: [["Nunca mais conto esses pressentimentos",0],["Só acredito quando alguém confirma",1],["Anoto tudo sozinha, sem dividir com ninguém",2],["Finjo que foi coincidência",3]],
+          a: "Sua intuição anda falando — sobre uma pessoa, um caminho, um cuidado.",
+          ao: [["Ignoro: “deve ser coisa da minha cabeça”",0],["Pergunto pra todo mundo o que eles acham",1],["Pesquiso e analiso tudo sozinha antes de ouvir",2],["Me afasto do assunto até esquecer",3]],
+          b: "O sinal se repete: um sonho, uma frase, um encontro “por acaso”.",
+          bo: [["Finjo que não percebi",0],["Conto só pra quem sei que vai acreditar",1],["Guardo e processo tudo sozinha",2],["Dou risada e mudo de assunto",3]],
+          n: "Hoje, o sinal aparece de novo — pequeno, mas claro." },
+        { t: "O silêncio",
+          c: "Na casa da vovó, depois do almoço, todo mundo cochila. O silêncio tem cheiro de bolo.",
+          co: [["Fico quietinha, com medo de acordar alguém",0],["Fico quietinha pra ser “a boazinha”",1],["Aproveito pra organizar minhas coisinhas sozinha",2],["Não suporto o silêncio e ligo a TV",3]],
+          a: "Sua alma pede silêncio: um dia sem tela, sem pressa, sem barulho.",
+          ao: [["Encho o dia de tarefas pra não parar",0],["Paro só quando todo mundo da casa para junto",1],["Paro, mas fico resolvendo coisas na cabeça",2],["Adio o descanso “pra quando eu merecer”",3]],
+          b: "Você consegue dez minutos de silêncio. E eles parecem uma eternidade boa.",
+          bo: [["Levanto rapidinho: “já deu”",0],["Fico, mas me cobrando por estar parada",1],["Uso o silêncio pra planejar tudo sozinha",2],["Pego o celular, sem nem perceber",3]],
+          n: "Amanhã, os mesmos dez minutos estarão te esperando." },
+        { t: "Perdoar por dentro",
+          c: "Um amigo quebra a promessa e conta o seu segredo. A turma inteira fica sabendo.",
+          co: [["Não falo mais do segredo com ninguém",0],["Perdoo na hora, sorrindo, pra não brigar",1],["Guardo a mágoa e resolvo por dentro, sozinha",2],["Corto a amizade sem explicar nada",3]],
+          a: "Existe alguém que você precisa perdoar — talvez, até você mesma.",
+          ao: [["Não toco no assunto, nem comigo",0],["Digo que perdoei, mas por dentro não passou",1],["Carrego a mágoa trabalhando sem parar",2],["Me afasto de tudo que lembra a pessoa",3]],
+          b: "Uma lembrança boa dessa pessoa aparece, sem avisar.",
+          bo: [["Empurro a lembrança pra longe",0],["Mando uma mensagem como se nada tivesse acontecido",1],["Choro sozinha e não conto pra ninguém",2],["Bloqueio a lembrança e sigo o dia",3]],
+          n: "Numa noite calma, o nome da pessoa volta — com menos peso que antes." },
+        { t: "O ritual da manhã",
+          c: "Você acorda antes de todo mundo. A casa está azulzinha, e o dia ainda não pediu nada.",
+          co: [["Volto a dormir, com medo de “estragar” o dia",0],["Acordo e já vou cuidar de todo mundo",1],["Levanto e organizo tudo sozinha, em silêncio",2],["Quebro o clima com o brinquedo mais barulhento",3]],
+          a: "Você quer uma manhã sua: luz, respiro, intenção — antes de o mundo acordar.",
+          ao: [["Deixo pra “quando a vida acalmar”",0],["Começo, mas abandono quando a casa precisa de mim",1],["Acordo mais cedo e carrego o dia inteiro sozinha",2],["Desisto: “isso não é pra mim”",3]],
+          b: "Três dias seguidos, você consegue. No quarto dia, a casa acorda antes.",
+          bo: [["Abandono o ritual sem nem perceber",0],["Levanto e cuido de todos: “amanhã eu tento”",1],["Faço o ritual correndo, e sigo exausta",2],["Finjo que o ritual nem fazia diferença",3]],
+          n: "O despertador de amanhã está na sua mão, agora." },
+        { t: "Pedir um sinal",
+          c: "Você perde seu brinquedo favorito — o que dormia com você toda noite. À noite, debaixo do cobertor, pede baixinho: “me ajuda a achar, por favor?”",
+          co: [["Peço escondida, com vergonha",0],["Peço prometendo ser boazinha pra sempre",1],["Procuro sozinha por dias, sem pedir de novo",2],["Desisto de pedir: “ninguém escuta”",3]],
+          a: "Você anda pedindo um sinal sobre uma decisão que não sai da cabeça: aceitar o emprego novo, mudar de cidade, encerrar um ciclo. Toda noite, o mesmo pedido. E o céu parece em silêncio há semanas.",
+          ao: [["Paro de pedir: “não quero incomodar”",0],["Peço — e já tento merecer a resposta",1],["Busco a resposta sozinha, em mil fontes",2],["Finjo que nem preciso mais saber",3]],
+          b: "O sinal vem — disfarçado de conversa comum, na fila da padaria, numa terça-feira comum: uma frase de uma desconhecida que responde, palavra por palavra, ao que você pediu.",
+          bo: [["Duvido: “deve ser impressão minha”",0],["Agradeço — e já peço outro sinal, pra confirmar",1],["Guardo o sinal só pra mim, sem agir",2],["Passo batido e sigo o dia",3]],
+          n: "Hoje, uma conversa comum pode ser a resposta. Ouvidos abertos — e coração também." },
+        { t: "A fase difícil",
+          c: "Muda a estação — e a sua planta, cuidada com tanto carinho, perde todas as folhas.",
+          co: [["Escondo a planta pra ninguém ver",0],["Cuido dela dobrado, pra “consertar” logo",1],["Cuido sozinha, sem contar que estou triste",2],["Jogo a planta fora",3]],
+          a: "Você está numa estação difícil da alma: pouca luz, pouca força, tudo lento.",
+          ao: [["Escondo de todo mundo que não estou bem",0],["Sorrio e sigo servindo todo mundo",1],["Carrego a fase sozinha, sem pedir colo",2],["Me afasto de tudo e de todos",3]],
+          b: "Um dia, um brotinho verde aparece — pequeno, mas vivo.",
+          bo: [["Não conto pra ninguém: “vai que morre”",0],["Mostro pra todos, buscando certeza",1],["Redobro o trabalho sozinha, pra “garantir”",2],["Finjo que nem vi o broto",3]],
+          n: "A estação está virando, devagar. O broto de hoje te espera." },
+        { t: "Agradecer",
+          c: "O seu pedido se realiza: o brinquedo aparece, a festa acontece, o dia bom chega.",
+          co: [["Agradeço baixinho, só no coração",0],["Agradeço prometendo nunca mais pedir nada",1],["Agradeço — e já começo a próxima tarefa",2],["Nem comemoro: “vai que acaba”",3]],
+          a: "Algo que você pediu muito, enfim, chegou. Respira: chegou.",
+          ao: [["Recebo sem contar pra ninguém",0],["Recebo já pensando em como retribuir tudo",1],["Recebo e já emendo o próximo objetivo",2],["Recebo esperando a “pegadinha”",3]],
+          b: "Alguém pergunta: “e aí, conseguiu?” — com um sorriso.",
+          bo: [["Digo “mais ou menos” e diminuo a conquista",0],["Agradeço à pessoa como se fosse tudo mérito dela",1],["Conto a parte do esforço, sem a da alegria",2],["Mudo de assunto rapidinho",3]],
+          n: "Hoje à noite, um agradecimento simples pode fechar o dia." },
+        { t: "A carta pra você",
+          c: "A professora pede uma carta pra você mesma, pra guardar na caixa da turma e ler só quando crescer. Você escreve com capricho, dobra em três partes — e hesita na hora de escrever o seu maior sonho.",
+          co: [["Escrevo pouco, com vergonha de sonhar",0],["Escrevo o que a professora vai achar bonito",1],["Escrevo tudo sozinha e escondo a carta",2],["Entrego qualquer coisa, sem me envolver",3]],
+          a: "Arrumando uma gaveta, você encontra um caderno antigo seu: listas, intenções, uma versão sua que acreditava em coisas que você quase esqueceu. A sua versão de hoje tem algo a dizer pra ela — e a ouvir dela.",
+          ao: [["Adio essa conversa comigo mesma",0],["Escrevo o que “deveria” sentir, não o que sinto",1],["Resolvo tudo na cabeça, sem registrar nada",2],["Evito me ouvir — dói um pouco",3]],
+          b: "Você relê uma página inteira, devagar. Uma frase sua, de anos atrás, parece escrita pra exatamente o dia de hoje.",
+          bo: [["Fecho rápido, sem graça de mim",0],["Rio e conto pra todo mundo, pra disfarçar",1],["Guardo de novo, prometendo “um dia” resolver",2],["Apago, ou jogo fora",3]],
+          n: "Uma folha em branco e cinco minutos te esperam, hoje — e a caneta já está na gaveta certa." },
+        { t: "Confiar no caminho",
+          c: "No passeio, a trilha some por um trecho. O guia diz: “confia, é por aqui”.",
+          co: [["Fico pra trás, com medo de seguir",0],["Sigo segurando a mão de todo mundo",1],["Vou na frente, sozinha, pra “garantir”",2],["Peço pra voltar pro começo",3]],
+          a: "O seu caminho está num trecho sem placa: você não vê o próximo passo inteiro.",
+          ao: [["Paro tudo, até ter certeza absoluta",0],["Sigo o caminho que os outros indicam",1],["Carrego o plano inteiro sozinha, sem dividir o medo",2],["Desisto da trilha e volto pro conhecido",3]],
+          b: "Um passo só aparece — pequeno, iluminado, possível.",
+          bo: [["Espero aparecerem dez passos de uma vez",0],["Dou o passo olhando pra trás, buscando aprovação",1],["Dou o passo e já quero correr a trilha inteira",2],["Finjo que não vi o passo",3]],
+          n: "O passo de hoje continua ali, iluminado, esperando o seu pé." }
+      ]
+      };
+      function orderOpts(opts, seed) {
+        var arr = opts.slice();
+        var r = ((seed % arr.length) + arr.length) % arr.length;
+        var out = arr.slice(r).concat(arr.slice(0, r));
+        if (out.length > 2 && seed % 2 === 1) { var tmp = out[1]; out[1] = out[out.length - 1]; out[out.length - 1] = tmp; }
+        return out;
+      }
+      function optIcon(gk) { return { invisivel: "moon", agradador: "heart", forte: "shield", distancia: "leaf" }[gk]; }
+      function pickGuardian() {
+        var best = -1, winners = [];
+        GK.forEach(function (k) { if (state.scores[k] > best) { best = state.scores[k]; winners = [k]; } else if (state.scores[k] === best) winners.push(k); });
+        if (winners.length === 1) return winners[0];
+        for (var i = state.picks.length - 1; i >= 0; i--) { if (winners.indexOf(state.picks[i].gk) >= 0) return state.picks[i].gk; }
+        return winners[0];
+      }
+      function resetRun() {
+        stopBreath();
+        state.key = null; state.talkStep = 0; state.newChoice = null; state.collected = [];
+        state.scores = null; state.picks = []; state.breathDone = false;
+        COLLECT.forEach(function (c) { var s = document.getElementById("slot-" + c.id); if (s) s.classList.remove("got"); });
+      }
+
+      // ---------- journey map & collection ----------
+      var JOURNEY = ["Personagem", "A face", "Infância", "Vida adulta", "O Guardião", "Respira", "Conversa", "Escolha", "Cartinha"];
+      var COLLECT = [
+        { id: "comeco", label: "O começo", icon: "moon" },
+        { id: "percebi", label: "Eu percebi", icon: "spark" },
+        { id: "conversei", label: "Eu conversei", icon: "chat" },
+        { id: "escolha", label: "Escolha nova", icon: "leaf" },
+        { id: "outra", label: "Outra cena", icon: "star" }
+      ];
+
+      var state = { screen: "intro", gender: null, orient: null, face: null, story: null, storyIdx: -1, key: null, talkStep: 0, newChoice: null, collected: [], scores: null, picks: [], played: {}, totalPlayed: 0, breathDone: false };
+      var app = document.getElementById("app");
+
+      function buildJourney() {
+        var track = document.getElementById("journeyTrack");
+        JOURNEY.forEach(function (label, i) {
+          var d = document.createElement("div");
+          d.className = "jnode"; d.setAttribute("data-step", i + 1);
+          d.innerHTML = '<div class="ball">' + (i + 1) + '</div><div class="lbl">' + label + '</div>';
+          track.appendChild(d);
+        });
+        var slots = document.getElementById("slots");
+        COLLECT.forEach(function (c) {
+          var s = document.createElement("div");
+          s.className = "slot"; s.id = "slot-" + c.id;
+          s.innerHTML = '<div class="sic">' + icon(c.icon) + '</div>' + c.label;
+          slots.appendChild(s);
+        });
+      }
+
+      function setProgress(step) {
+        var journey = document.getElementById("journey");
+        var coll = document.getElementById("collection");
+        var hide = state.screen === "intro";
+        journey.classList.toggle("hidden", hide);
+        coll.classList.toggle("hidden", hide);
+        if (hide) return;
+        document.querySelectorAll(".jnode").forEach(function (el) {
+          var n = parseInt(el.getAttribute("data-step"), 10);
+          el.classList.toggle("done", n < step);
+          el.classList.toggle("now", n === step);
+          el.querySelector(".ball").innerHTML = n < step ? icon("check") : String(n);
+        });
+        var pct = step <= 1 ? 0 : ((step - 1) / (JOURNEY.length - 1)) * 88;
+        document.getElementById("journeyFill").style.width = pct + "%";
+      }
+
+      function collect(id) {
+        if (state.collected.indexOf(id) >= 0) return;
+        state.collected.push(id);
+        var slot = document.getElementById("slot-" + id);
+        if (slot) { slot.classList.remove("got"); void slot.offsetWidth; slot.classList.add("got"); burstOn(slot, 8); }
+        chime();
+      }
+
+      function scrollTop() { window.scrollTo({ top: 0, behavior: "smooth" }); }
+
+      // ---------- screens ----------
+      function bustSVG() {
+        var hair = state.gender !== "f"
+          ? '<path d="M7.7 8.2a4.3 4.3 0 0 1 8.6 0l.2 -1.6a4.5 4.5 0 0 0 -9 0Z" fill="#2c2145" opacity=".45"/>'
+          : '<path d="M7.4 5.2a4.6 4.6 0 0 1 9.2 0l.9 6.1h-3.1a4.1 4.1 0 0 0 -.5 -1.6 4.4 4.4 0 0 0 -3.8 -2 4.4 4.4 0 0 0 -3.8 2 4.1 4.1 0 0 0 -.5 1.6H6.5Z" fill="#2c2145" opacity=".45"/>';
+        return '<svg viewBox="0 0 24 24" aria-hidden="true">' + hair + '<circle cx="12" cy="8" r="4.1" fill="currentColor"/><path d="M3.5 21.5c.8-4.3 4.2-6.6 8.5-6.6s7.7 2.3 8.5 6.6Z" fill="currentColor"/></svg>';
+      }
+      function guardFaceSVG() {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="1.7" fill="#2c2145"/><circle cx="15" cy="10" r="1.7" fill="#2c2145"/><path d="M8.3 14.6q3.7 2.7 7.4 0" stroke="#2c2145" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>';
+      }
+      function youAvatar() { return '<span class="avatar you-av">' + bustSVG() + '</span>'; }
+      function guardAvatar(color) { return '<span class="avatar guard-av" style="background:' + color + '">' + guardFaceSVG() + '</span>'; }
+
+      function renderIntro() {
+        stopBreath();
+        state.screen = "intro"; setProgress(0);
+        app.innerHTML =
+        '<section class="screen"><div class="card intro-hero">' +
+          '<div class="stage" style="margin-top:2px">' + backdropSVG("calma") +
+            '<div class="chars">' + personSVG(false, "sad", "f") + personSVG(false, "sad", "m") + guardianSVG("#8f7fe8", "small", 132) + '</div>' +
+            '<div class="caption">Toda criança aprende um jeito de se proteger. Esse jeito cresce junto com a criança — e aparece em cada área da vida.</div>' +
+          '</div>' +
+          '<h1>O Jogo do Guardião</h1>' +
+          '<p class="lead">Uma historinha de escolhas, bem curtinha. Você não precisa saber nada antes de jogar — o jogo te mostra tudo, um passo de cada vez.</p>' +
+          '<div class="how">' +
+            '<div class="row"><span class="num">1</span> Primeiro você monta seu personagem em dois toques: mulher, homem ou outro — e heterossexual ou LGBTQIAPN+. As falas e as cenas viram as suas</div>' +
+            '<div class="row"><span class="num">2</span> Você escolhe uma face da vida: trabalho, dinheiro, relacionamentos, propósito ou espiritualidade</div>' +
+            '<div class="row"><span class="num">3</span> O jogo sorteia uma historinha dessa face — são 10 ou mais de cada uma</div>' +
+            '<div class="row"><span class="num">4</span> Suas escolhas na infância e na vida adulta se ligam — e revelam o Guardião daquela área</div>' +
+            '<div class="row"><span class="num">5</span> Você respira no quadrado, conversa com ele e faz uma escolha nova</div>' +
+            '<div class="row"><span class="num">6</span> No fim, ganha a cartinha do Guardião daquela face</div>' +
+          '</div>' +
+          '<div class="btn-row"><button class="btn" id="startBtn">Começar · montar meu personagem</button></div>' +
+          '<p class="small" style="margin-top:12px">Leva uns 4 minutinhos. Dá pra jogar de novo quantas vezes quiser — cada vez, uma historinha diferente.</p>' +
+        '</div></section>';
+        var sb = document.getElementById("startBtn");
+        sb.addEventListener("click", function () { pop(560); burstOn(sb, 10); renderProfile(); });
+      }
+
+
+      function renderProfile() {
+        stopBreath();
+        state.screen = "gender"; setProgress(1);
+        if (!state.gender) {
+          var cards = [
+            { g: "f", label: "Mulher", sub: "A personagem das cenas é ela" },
+            { g: "m", label: "Homem", sub: "O personagem das cenas é ele" },
+            { g: "x", label: "Outro", sub: "O personagem do seu jeito" }
+          ].map(function (o) {
+            return '<button class="choice" data-gender="' + o.g + '">' +
+              '<span class="gprev">' + personSVG(false, "ok", o.g) + personSVG(true, "ok", o.g) + '</span>' +
+              '<span class="face-txt"><span class="face-name">' + o.label + '</span><span class="face-sub">' + o.sub + '</span></span>' +
+              '<span class="arr">›</span></button>';
+          }).join("");
+          app.innerHTML =
+          '<section class="screen"><div class="card">' +
+            '<span class="phase-tag"><span class="dot"></span> Começo · Seu personagem · 1 de 2</span>' +
+            '<h2>Antes da historinha: você é…</h2>' +
+            '<p class="scene-text">Um toque só — sem detalhes. É assim que a personagem, os amigos da infância e as falas das cenas viram os seus.</p>' +
+            '<div class="choices">' + cards + '</div>' +
+            '<p class="small gender-note">Dá pra trocar depois, quando quiser — é só voltar aqui antes de jogar outra historinha.</p>' +
+          '</div></section>';
+          app.querySelectorAll(".choice").forEach(function (b) {
+            b.addEventListener("click", function () {
+              pop(560); burstOn(b, 12);
+              state.gender = b.getAttribute("data-gender");
+              renderProfile();
+            });
+          });
+        } else {
+          var ocards = [
+            { o: "hetero", label: "Heterossexual", sub: "Nas cenas de amor da vida adulta: mulher e homem" },
+            { o: "lgbt", label: "LGBTQIAPN+", sub: "Nas cenas de amor da vida adulta: amores diversos, com o mesmo carinho" }
+          ].map(function (o) {
+            return '<button class="choice" data-orient="' + o.o + '">' +
+              '<span class="ic">' + icon("heart") + '</span>' +
+              '<span class="face-txt"><span class="face-name">' + o.label + '</span><span class="face-sub">' + o.sub + '</span></span>' +
+              '<span class="arr">›</span></button>';
+          }).join("");
+          app.innerHTML =
+          '<section class="screen"><div class="card">' +
+            '<span class="phase-tag"><span class="dot"></span> Começo · Seu personagem · 2 de 2</span>' +
+            '<h2>E a sua orientação é…</h2>' +
+            '<p class="scene-text">Um toque só, sem detalhes e sem explicação. É só pra as cenas de amor da vida adulta combinarem com a sua vida — inclusive os Guardiões que aparecem nelas.</p>' +
+            '<div class="choices">' + ocards + '</div>' +
+            '<div class="btn-row"><button class="btn ghost" id="backGenderBtn">Voltar e trocar a primeira resposta</button></div>' +
+          '</div></section>';
+          var bk = document.getElementById("backGenderBtn");
+          if (bk) bk.addEventListener("click", function () { pop(520); state.gender = null; renderProfile(); });
+          app.querySelectorAll(".choice").forEach(function (b) {
+            b.addEventListener("click", function () {
+              pop(560); burstOn(b, 12);
+              state.orient = b.getAttribute("data-orient");
+              renderFaces();
+            });
+          });
+        }
+        scrollTop();
+      }
+
+      function renderFaces() {
+        stopBreath();
+        state.screen = "faces"; setProgress(2);
+        var cards = Object.keys(FACES).map(function (fk) {
+          var f = FACES[fk];
+          var pool = STORIES[fk].filter(function (s) { return !s.lgbt || state.orient === "lgbt"; }).length;
+          var played = (state.played[fk] || []).length;
+          var meta = pool + " historinhas" + (played > 0 ? (played >= pool ? " · você já jogou todas — recomeçando a rodada" : " · você já jogou " + played + " nesta sessão") : " · sorteada na hora");
+          return '<button class="choice ' + f.tone + '" data-face="' + fk + '"><span class="ic">' + icon(f.icon) + '</span>' +
+            '<span class="face-txt"><span class="face-name">' + f.label + '</span><span class="face-sub">' + f.sub + '</span><span class="face-meta">' + meta + '</span></span>' +
+            '<span class="arr">›</span></button>';
+        }).join("");
+        app.innerHTML =
+        '<section class="screen"><div class="card">' +
+          '<span class="phase-tag"><span class="dot"></span> Começo · Escolha a face</span>' +
+          '<h2>Em qual área da vida você quer jogar?</h2>' +
+          '<p class="scene-text">Cada face tem um Guardião que pode estar escolhendo por você. Escolha uma área — o jogo sorteia uma historinha dela, e as suas respostas vão revelar quem é ele.</p>' +
+          '<div class="choices">' + cards + '</div>' +
+          (state.totalPlayed > 0 ? '<p class="small" style="margin-top:14px;text-align:center">Você já jogou ' + state.totalPlayed + (state.totalPlayed === 1 ? ' historinha' : ' historinhas') + ' nesta sessão. As próximas não repetem as que você já viu.</p>' : '') +
+          '<div class="btn-row"><button class="btn ghost" id="changeGenderBtn">Trocar personagem (' + profileLabel() + ')</button></div>' +
+        '</div></section>';
+        var cg = document.getElementById("changeGenderBtn");
+        if (cg) cg.addEventListener("click", function () { pop(520); state.gender = null; state.orient = null; renderProfile(); });
+        app.querySelectorAll(".choice").forEach(function (b) {
+          b.addEventListener("click", function () {
+            pop(540); burstOn(b, 10);
+            var fk = b.getAttribute("data-face");
+            state.face = fk;
+            var poolIdx = [];
+            STORIES[fk].forEach(function (s, i) { if (!s.lgbt || state.orient === "lgbt") poolIdx.push(i); });
+            var playedArr = (state.played[fk] || []).slice();
+            if (playedArr.length >= poolIdx.length) playedArr = [];
+            var candidates = [];
+            poolIdx.forEach(function (i) { if (playedArr.indexOf(i) < 0) candidates.push(i); });
+            var idx = candidates[Math.floor(Math.random() * candidates.length)];
+            playedArr.push(idx);
+            state.played[fk] = playedArr;
+            state.storyIdx = idx;
+            state.story = STORIES[fk][idx];
+            state.totalPlayed++;
+            state.scores = { invisivel: 0, agradador: 0, forte: 0, distancia: 0 };
+            state.picks = []; state.key = null; state.newChoice = null; state.talkStep = 0; state.breathDone = false;
+            renderChild();
+          });
+        });
+        scrollTop();
+      }
+
+      function renderChild() {
+        var f = FACES[state.face], st = state.story;
+        state.screen = "child"; setProgress(3);
+        var opts = orderOpts(st.co, state.storyIdx + 1).map(function (o) {
+          var gk = GK[o[1]];
+          return '<button class="choice" data-gk="' + gk + '" data-t="' + T(o[0]).replace(/"/g, "&quot;") + '"><span class="ic">' + icon(optIcon(gk)) + '</span><span>' + T(o[0]) + '</span><span class="arr">›</span></button>';
+        }).join("");
+        app.innerHTML =
+        '<section class="screen"><div class="card">' +
+          '<span class="phase-tag"><span class="dot"></span> ' + f.label + ' · Historinha: ' + T(st.t) + '</span>' +
+          '<h2>Você tem 7 anos</h2>' +
+          '<div class="stage">' + backdropSVG(f.backdrop) +
+            '<div class="chars">' + personSVG(false, "sad") + '</div>' +
+            '<div class="caption">Toda historinha começa na infância — é lá que um jeitinho de se proteger nasce.</div>' +
+          '</div>' +
+          '<p class="scene-text">' + T(st.c) + '</p>' +
+          '<p><strong>O que você faz?</strong> Responda como a criança responderia — é dessa escolha que tudo começa.</p>' +
+          '<div class="choices">' + opts + '</div>' +
+        '</div></section>';
+        app.querySelectorAll(".choice").forEach(function (b) {
+          b.addEventListener("click", function () {
+            pop(500); burstOn(b, 8);
+            var gk = b.getAttribute("data-gk");
+            state.scores[gk] += 2;
+            state.picks.push({ gk: gk, t: b.getAttribute("data-t"), when: "Na infância" });
+            renderAdultScene(0);
+          });
+        });
+        scrollTop();
+      }
+
+      function renderAdultScene(n) {
+        var f = FACES[state.face], st = state.story;
+        state.screen = "adult"; setProgress(4);
+        if (n === 0) collect("comeco");
+        var sceneText = n === 0 ? st.a : st.b;
+        var rawOpts = n === 0 ? st.ao : st.bo;
+        var opts = orderOpts(rawOpts, state.storyIdx + n + 3).map(function (o) {
+          var gk = GK[o[1]];
+          return '<button class="choice" data-gk="' + gk + '" data-t="' + T(o[0]).replace(/"/g, "&quot;") + '"><span class="ic">' + icon(optIcon(gk)) + '</span><span>' + T(o[0]) + '</span><span class="arr">›</span></button>';
+        }).join("");
+        app.innerHTML =
+        '<section class="screen"><div class="card">' +
+          '<span class="phase-tag"><span class="dot"></span> ' + f.label + ' · ' + adultoLabel() + ' · cena ' + (n + 1) + ' de 2</span>' +
+          '<h2>' + (n === 0 ? "A mesma cena, outra roupa" : "E a cena se repete…") + '</h2>' +
+          '<div class="stage">' + backdropSVG(f.backdrop) +
+            '<div class="chars">' + personSVG(true, "worried") + guardianSVG("#a79bc9", "tense", 128) + '</div>' +
+            '<div class="caption">' + (n === 0
+              ? "Você cresceu. Ao seu lado, cinzentinha, está uma parte sua — ela reage rapidinho, igualzinho à criança."
+              : "De novo ela: a mesma parte, o mesmo jeitinho. Repare como suas respostas começam a desenhar um padrão.") + '</div>' +
+          '</div>' +
+          '<p class="scene-text">' + T(sceneText) + '</p>' +
+          '<p><strong>Sem pensar, o que você faz?</strong> Toque na resposta que parece a sua.</p>' +
+          '<div class="choices">' + opts + '</div>' +
+        '</div></section>';
+        app.querySelectorAll(".choice").forEach(function (b) {
+          b.addEventListener("click", function () {
+            pop(440); burstOn(b, 7);
+            var gk = b.getAttribute("data-gk");
+            state.scores[gk] += 2;
+            state.picks.push({ gk: gk, t: b.getAttribute("data-t"), when: n === 0 ? "Na vida adulta" : (state.gender === "f" ? "De novo, adulta" : (state.gender === "m" ? "De novo, adulto" : "De novo, na vida adulta")) });
+            if (n === 0) renderAdultScene(1);
+            else { state.key = pickGuardian(); renderReveal(); }
+          });
+        });
+        scrollTop();
+      }
+
+      function renderReveal() {
+        var f = FACES[state.face], g = GUARDIANS[state.key];
+        state.screen = "reveal"; setProgress(5);
+        collect("outra"); collect("percebi");
+        var picksHtml = state.picks.map(function (p, i) {
+          return '<div class="pick-item"><span class="pn">' + (i + 1) + '</span><span><span class="pk">' + p.when + '</span>“' + p.t + '”</span></div>';
+        }).join("");
+        app.innerHTML =
+        '<section class="screen"><div class="card" style="text-align:center">' +
+          '<span class="phase-tag"><span class="dot"></span> ' + f.label + ' · Suas escolhas se ligaram</span>' +
+          '<div class="stage">' + backdropSVG("calma") +
+            '<div class="chars">' +
+              '<svg width="230" viewBox="0 0 204 190" style="position:absolute;pointer-events:none">' + heartSVG("#ef7d9b", 30, 26, 0) + heartSVG("#f2b13c", 176, 18, .5) + heartSVG("#1fae9c", 168, 60, 1) + '</svg>' +
+              guardianSVG(g.color, "soft", 175, true) +
+            '</div>' +
+            '<div class="caption">A parte cinzentinha ganhou cor. Era ele, o tempo todo — te protegendo do jeitinho que aprendeu.</div>' +
+          '</div>' +
+          '<h2>O Guardião de ' + f.label.toLowerCase() + ' é:<br>' + g.name + '</h2>' +
+          '<p class="scene-text">Olha o fio das suas escolhas nesta historinha:</p>' +
+          '<div class="pick-list">' + picksHtml + '</div>' +
+          '<div class="notice"><p>Nas três cenas, o mesmo jeitinho apareceu: <strong>' + T(PATTERNS[state.key]) + '</strong></p></div>' +
+          '<p style="margin-top:14px">' + T(g.essence) + ' Ele não é um vilão: é uma parte sua que aprendeu a te proteger — e continua usando a receita da infância.</p>' +
+          '<p class="small">Você ganhou as cartinhas <strong>“O começo”</strong>, <strong>“Outra cena”</strong> e <strong>“Eu percebi”</strong>. Agora, antes de conversar com ele, um respiro.</p>' +
+          '<div class="btn-row"><button class="btn" id="toBreath">Respirar e conversar com ele</button></div>' +
+        '</div></section>';
+        document.getElementById("toBreath").addEventListener("click", function () { pop(560); state.breathDone = false; renderBreath(); });
+        scrollTop();
+      }
+
+      var breathTimer = null;
+      function stopBreath() { if (breathTimer) { clearInterval(breathTimer); breathTimer = null; } }
+
+      function renderBreath() {
+        stopBreath();
+        var g = GUARDIANS[state.key];
+        state.screen = "breath"; setProgress(6);
+        var done = !!state.breathDone;
+        app.innerHTML =
+        '<section class="screen"><div class="card">' +
+          '<span class="phase-tag"><span class="dot"></span> Respiração quadrada</span>' +
+          '<h2>Antes de conversar, respira no quadrado</h2>' +
+          '<p>Conversar com o Guardião não é brigar com ele. É chegar pertinho, com calma. Siga a bolinha: ela <strong>infla, para, esvazia e para de novo</strong> — inspire, segure, solte, segure. O número dentro dela conta o tempo de cada parte.</p>' +
+          '<div class="bchips" aria-hidden="true">' +
+            '<span class="bchip" id="bchip0">Inspire</span>' +
+            '<span class="bchip" id="bchip1">Segure</span>' +
+            '<span class="bchip" id="bchip2">Solte</span>' +
+            '<span class="bchip" id="bchip3">Segure</span>' +
+          '</div>' +
+          '<div class="bball-wrap"><div class="bball" id="bball">' +
+            '<span class="bl" id="bballLabel">' + (done ? "Pronto ♥" : "Respire comigo") + '</span>' +
+            '<span class="bc" id="bballCount">' + (done ? "" : "") + '</span>' +
+          '</div></div>' +
+          '<div class="stage">' + backdropSVG("calma") +
+            '<div class="chars">' + personSVG(true, done ? "ok" : "worried") + guardianSVG(g.color, done ? "soft" : "tense", 128) + '</div>' +
+            '<div class="caption">' + (done ? "Pronto. O coração desacelerou — o seu e o dele." : "Ele está ali, esperando. Sem pressa: um quadrado inteiro, juntinhos.") + '</div>' +
+          '</div>' +
+          (done
+            ? '<div class="btn-row"><button class="btn" id="toTalk">Conversar com o meu Guardião</button></div>'
+            : '<div class="btn-row"><button class="btn" id="breathStart">Começar a respiração quadrada</button></div>') +
+        '</div></section>';
+        var bs = document.getElementById("breathStart");
+        if (bs) bs.addEventListener("click", function () { pop(500); runBoxBreath(bs); });
+        var tt = document.getElementById("toTalk");
+        if (tt) tt.addEventListener("click", function () { pop(560); state.talkStep = 0; renderTalk(); });
+        scrollTop();
+      }
+
+      function runBoxBreath(btn) {
+        var ball = document.getElementById("bball");
+        var label = document.getElementById("bballLabel");
+        var count = document.getElementById("bballCount");
+        if (!ball || !label || !count) return;
+        btn.disabled = true; btn.style.opacity = ".55"; btn.textContent = "Respirando… siga a bolinha";
+        var RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var phases = [
+          { label: "Inspire", to: 1.3 },
+          { label: "Segure", to: 1.3 },
+          { label: "Solte", to: 1.0 },
+          { label: "Segure", to: 1.0 }
+        ];
+        var phase = 0, tickInPhase = 0;
+        function applyPhase() {
+          var p = phases[phase];
+          label.textContent = p.label;
+          ball.style.transition = RM ? "none" : (phase === 0 || phase === 2 ? "transform 3.9s linear" : "transform .3s ease");
+          ball.style.transform = "scale(" + p.to + ")";
+          for (var i = 0; i < 4; i++) {
+            var chip = document.getElementById("bchip" + i);
+            if (chip) chip.classList.toggle("on", i === phase);
+          }
+        }
+        applyPhase();
+        count.textContent = "4";
+        pop(520);
+        breathTimer = setInterval(function () {
+          tickInPhase++;
+          if (tickInPhase >= 4) {
+            phase++; tickInPhase = 0;
+            if (phase >= 4) {
+              stopBreath();
+              state.breathDone = true;
+              chime();
+              renderBreath();
+              return;
+            }
+            applyPhase();
+            pop(520 + phase * 40);
+          }
+          count.textContent = String(4 - tickInPhase);
+        }, 1000);
+      }
+
+      // A conversa é única para cada combinação de Guardião + face + historinha:
+      // ela cita as escolhas reais da pessoa (infância e vida adulta), nomeia o
+      // medo específico daquele Guardião e fecha combinando a cena seguinte
+      // daquela historinha. Passo 1 reconhecer a proteção · 2 nomear o medo ·
+      // 3 atualizar a escolha.
+      var GUARDIAN_TALK = {
+        invisivel: {
+          protect: "Eu aprendi cedo: se ninguém te vê, ninguém briga com você, ninguém ri de você, ninguém te deixa falando sozinha. Sumir um pouquinho era o jeito mais rápido de te deixar em paz.",
+          fear: "que, se você aparecer de verdade, as pessoas vejam um erro seu — e você volte a se sentir exposta, sem ter pra onde correr",
+          fearReply: "É… quando você aparece, meu coração dispara igual ao da criança. Eu só não quero que doa de novo.",
+          close: "Aparecer um pouquinho… e eu do seu lado, sem te empurrar pra trás? Acho que eu aguento. Devagarinho."
+        },
+        agradador: {
+          protect: "Eu aprendi cedo: gente boazinha não é deixada de lado. Se todo mundo estiver feliz com você, ninguém vai embora. Dizer sim era o meu jeito de segurar quem você ama.",
+          fear: "que, se você disser “não”, a pessoa fique brava, se afaste — e você perca o carinho dela",
+          fearReply: "É… eu morro de medo de você ser querida só enquanto agrada. E se o “não” fizer todo mundo ir embora?",
+          close: "Um “não” pequenininho, com carinho… e eu junto, segurando a sua mão? Tá. Mas fica pertinho de mim."
+        },
+        forte: {
+          protect: "Eu aprendi cedo: pedir ajuda não adiantava — ou doía mais. Então eu resolvi carregar tudo nas costas, pra nada desmoronar em cima de você.",
+          fear: "que, se você parar ou pedir ajuda, tudo desabe — e a culpa seja sua por não ter dado conta",
+          fearReply: "É… eu não sei descansar sem sentir culpa. Se eu soltar, quem segura? Sempre fui eu…",
+          close: "Pedir ajuda com uma coisinha só… e eu sentado do seu lado, sem pegar tudo de volta? Tá bom. Uma coisinha só."
+        },
+        distancia: {
+          protect: "Eu aprendi cedo: quem fica longe não é deixado. Se eu te afastava antes, a despedida nunca chegava de surpresa — e doía bem menos.",
+          fear: "que, se você deixar alguém chegar perto de verdade, um dia essa pessoa vá embora — e a dor seja grande demais",
+          fearReply: "É… toda vez que alguém chega perto, eu já escuto a porta fechando. Eu só não quero que você passe por aquilo de novo.",
+          close: "Ficar um minutinho a mais, sem fugir… e eu aqui, sem te puxar pra longe? Tá. Um minutinho. Juntinhos."
+        }
+      };
+      function talkLines() {
+        var st = state.story, f = FACES[state.face], gt = GUARDIAN_TALK[state.key];
+        var pickC = state.picks.length ? state.picks[0].t : "";
+        var pickA = state.picks.length > 1 ? state.picks[state.picks.length - 1].t : "";
+        var thanks = state.gender === "f" ? "Obrigada" : (state.gender === "m" ? "Obrigado" : "Gratidão");
+        var grown = state.gender === "f" ? "Hoje eu sou adulta" : (state.gender === "m" ? "Hoje eu sou adulto" : "Hoje eu sou uma pessoa adulta");
+        return [
+          { say: thanks + " por me proteger todo esse tempo. Na infância, quando eu escolhi “" + pickC.charAt(0).toLowerCase() + pickC.slice(1) + "”, era você cuidando de mim do seu jeito.",
+            reply: "Na historinha “" + st.t + "”, foi exatamente assim que eu nasci. " + gt.protect },
+          { say: "Eu sei do que você tem medo: " + gt.fear + ". Mas hoje, na cena de " + f.label.toLowerCase() + ", quando eu escolhi “" + pickA.charAt(0).toLowerCase() + pickA.slice(1) + "”, foi você escolhendo por mim de novo.",
+            reply: gt.fearReply },
+          { say: grown + " — eu consigo cuidar da gente agora. Quando essa cena voltar, a gente tenta do meu jeito: você fica do meu lado, mas quem escolhe sou eu.",
+            reply: gt.close }
+        ];
+      }
+
+      var TALK_STATUS = [
+        { cls: "s0", text: "Preocupado · meio sem cor", caption: "Ele está pertinho, ouvindo — ainda preocupado, por isso a cor dele está apagadinha." },
+        { cls: "s1", text: "Ouvindo · a cor está voltando", caption: "Ele ouviu a primeira frase. Repare: a cor dele voltou um pouquinho." },
+        { cls: "s2", text: "Quase acreditando · mais leve", caption: "Ele está quase acreditando… o rostinho já relaxou." },
+        { cls: "s3", text: "Leve · sorrindo e acenando", caption: "Ele acreditou — e sorriu. Não precisou ir embora: só precisou de uma adulta no comando." }
+      ];
+
+      function renderTalk() {
+        stopBreath();
+        var g = GUARDIANS[state.key];
+        var lines = talkLines();
+        state.screen = "talk"; setProgress(7);
+        var mood = state.talkStep === 0 ? "tense" : (state.talkStep >= 3 ? "happy" : "soft");
+        var color = state.talkStep === 0 ? "#a79bc9" : g.color;
+        var status = TALK_STATUS[state.talkStep];
+        var saturate = [0.3, 0.65, 0.9, 1.15][state.talkStep];
+
+        var exchanges = "";
+        if (state.talkStep === 0) {
+          exchanges = '<div class="talk-empty">A conversa aparece aqui dentro, frase por frase.<br>As suas falas vêm com a <strong>sua carinha</strong> ao lado; as dele, com a <strong>carinha dele</strong>.</div>';
+        } else {
+          for (var i = 0; i < state.talkStep; i++) {
+            exchanges +=
+              '<div class="talk-exchange">' +
+                '<span class="step-num">' + (i + 1) + '</span>' +
+                '<div class="msg-row you"><div class="bubble you"><span class="who">Você diz</span><span>' + T(lines[i].say) + '</span></div>' + youAvatar() + '</div>' +
+                '<div class="msg-row guard">' + guardAvatar(g.color) + '<div class="bubble guardian-says"><span class="who">' + g.name + ' responde</span><span>' + T(lines[i].reply) + '</span></div></div>' +
+              '</div>';
+          }
+        }
+
+        var thread =
+          '<div class="talk-thread" id="bubbles">' +
+            '<div class="talk-legend">' +
+              '<span class="who-key you">' + youAvatar() + ' Você</span>' +
+              '<span class="who-key guard">' + guardAvatar(g.color) + ' ' + g.name + '</span>' +
+            '</div>' +
+            '<div class="talk-progress" aria-hidden="true">' + [0,1,2].map(function (n) { return '<i class="' + (n < state.talkStep ? "on" : "") + '"></i>'; }).join("") + '</div>' +
+            exchanges +
+          '</div>';
+
+        var nextBtn = "";
+        if (state.talkStep < 3) {
+          nextBtn =
+            '<div class="say-card">' +
+              '<div class="say-label">Sua vez · frase ' + (state.talkStep + 1) + ' de 3 — toque na frase para dizer a ele</div>' +
+              '<button class="choice teal" id="sayBtn"><span class="ic">' + icon("chat") + '</span><span>“' + T(lines[state.talkStep].say) + '”</span><span class="arr">›</span></button>' +
+            '</div>';
+        } else {
+          nextBtn =
+            '<div class="talk-done"><p>Conversa completa: <strong>3 frases, 3 respostas</strong> — e um Guardião bem mais leve. Ele não foi embora: ele só entendeu que agora tem ' + umaAdulta() + ' no comando.</p></div>' +
+            '<p class="small" style="margin-top:12px">Você ganhou a cartinha <strong>“Eu conversei”</strong>.</p>' +
+            '<div class="btn-row"><button class="btn gold" id="toNew">Fazer a escolha nova</button></div>';
+        }
+
+        app.innerHTML =
+        '<section class="screen"><div class="card">' +
+          '<span class="phase-tag"><span class="dot"></span> ' + FACES[state.face].label + ' · A conversa</span>' +
+          '<h2>Ele não precisa ir embora</h2>' +
+          '<p>Você não briga com o seu Guardião: você <strong>conversa</strong> com ele, na caixinha verde aqui embaixo. São só <strong>3 frases</strong>, uma de cada vez — e a cada frase, a cor dele volta um pouco mais.</p>' +
+          '<div class="talk-steps-hint" aria-hidden="true">' +
+            '<span><b>1</b> Toque na frase para falar</span>' +
+            '<span><b>2</b> Ele responde em seguida</span>' +
+            '<span><b>3</b> Repare na cor dele voltando</span>' +
+          '</div>' +
+          '<div class="stage">' + backdropSVG("calma") +
+            '<div style="text-align:center"><span class="guardian-status ' + status.cls + '"><span class="sdot"></span>' + status.text + '</span></div>' +
+            '<div class="chars">' +
+              (state.talkStep >= 2 ? '<svg width="230" viewBox="0 0 204 190" style="position:absolute;pointer-events:none">' + heartSVG("#ef7d9b", 42, 60, 0, true) + heartSVG("#f2b13c", 102, 44, 1.1, true) + heartSVG("#1fae9c", 162, 60, 2, true) + '</svg>' : '') +
+              '<span class="guardian-react" style="filter:saturate(' + saturate + ')">' + guardianSVG(color, mood, 165) + '</span>' +
+            '</div>' +
+            '<div class="caption">' + T(status.caption) + '</div>' +
+          '</div>' +
+          thread +
+          nextBtn +
+        '</div></section>';
+        if (state.talkStep >= 3) collect("conversei");
+        var sayBtn = document.getElementById("sayBtn");
+        if (sayBtn) sayBtn.addEventListener("click", function () { pop(520 + state.talkStep * 60); burstOn(sayBtn, 7); state.talkStep++; renderTalk(); });
+        var toNew = document.getElementById("toNew");
+        if (toNew) toNew.addEventListener("click", function () { pop(620); renderNewChoice(); });
+        if (state.talkStep > 0) {
+          var anchor = document.querySelector(".say-card") || document.querySelector(".talk-done");
+          if (anchor) setTimeout(function () { anchor.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 650);
+        }
+      }
+
+      function renderNewChoice() {
+        var f = FACES[state.face], g = GUARDIANS[state.key], st = state.story;
+        state.screen = "new"; setProgress(8);
+        var opts = orderOpts(g.newChoices.map(function (c) { return [c.t, c.icon]; }), state.storyIdx + 5).map(function (o) {
+          return '<button class="choice teal" data-t="' + T(o[0]).replace(/"/g, "&quot;") + '"><span class="ic">' + icon(o[1]) + '</span><span>' + T(o[0]) + '</span><span class="arr">›</span></button>';
+        }).join("");
+        app.innerHTML =
+        '<section class="screen"><div class="card">' +
+          '<span class="phase-tag"><span class="dot"></span> ' + f.label + ' · A escolha nova</span>' +
+          '<h2>A cena volta — quem escolhe é ' + adultoQuem() + '</h2>' +
+          '<div class="stage">' + backdropSVG(f.backdrop) +
+            '<div class="chars">' + personSVG(true, "ok") + guardianSVG(g.color, "soft", 138) + '</div>' +
+            '<div class="caption">O Guardião continua ao seu lado — mas agora ele só acompanha. Quem escolhe é você.</div>' +
+          '</div>' +
+          '<p class="scene-text">' + T(st.n) + '</p>' +
+          '<p>Não precisa ser nada grandioso. Uma escolha <strong>pequena e diferente</strong> já muda a história. Qual você faz?</p>' +
+          '<div class="choices">' + opts + '</div>' +
+        '</div></section>';
+        app.querySelectorAll(".choice").forEach(function (b) {
+          b.addEventListener("click", function () { pop(660); burstOn(b, 12); state.newChoice = b.getAttribute("data-t"); renderFinal(); });
+        });
+        scrollTop();
+      }
+
+      function renderFinal() {
+        stopBreath();
+        var f = FACES[state.face], g = GUARDIANS[state.key], st = state.story;
+        state.screen = "final"; setProgress(9);
+        document.querySelectorAll(".jnode").forEach(function (el) { el.classList.add("done"); el.classList.remove("now"); el.querySelector(".ball").innerHTML = icon("check"); });
+        document.getElementById("journeyFill").style.width = "88%";
+        collect("escolha");
+        var totalHist = 0;
+        Object.keys(STORIES).forEach(function (fk) { STORIES[fk].forEach(function (s) { if (!s.lgbt || state.orient === "lgbt") totalHist++; }); });
+        var pattern = PATTERNS[state.key];
+        var patternCap = T(pattern).charAt(0).toUpperCase() + T(pattern).slice(1);
+        var collFinal = COLLECT.map(function (c) {
+          return '<div class="slot got" style="animation:none"><div class="sic">' + icon(c.icon) + '</div>' + c.label + '</div>';
+        }).join("");
+        app.innerHTML =
+        '<section class="screen"><div class="card" style="text-align:center">' +
+          '<span class="phase-tag"><span class="dot"></span> Fim da historinha · Sua cartinha</span>' +
+          '<div class="stage">' + backdropSVG("festa") +
+            '<div class="chars">' +
+              '<svg width="240" viewBox="0 0 204 190" style="position:absolute;pointer-events:none">' + heartSVG("#ef7d9b", 36, 52, 0) + heartSVG("#f2b13c", 84, 36, .3) + heartSVG("#1fae9c", 130, 44, .6) + heartSVG("#ef7d9b", 172, 58, .9) + '</svg>' +
+              personSVG(true, "happy") + guardianSVG(g.color, "happy", 140) +
+            '</div>' +
+            '<div class="caption">A realidade mudou um pouquinho — porque você escolheu um pouquinho diferente.</div>' +
+          '</div>' +
+          '<h2>Você completou a historinha</h2>' +
+          '<p class="scene-text">Em <strong>' + f.label.toLowerCase() + '</strong>, na historinha <strong>“' + T(st.t) + '”</strong>, suas escolhas se ligaram e mostraram quem estava escolhendo por você. Sua escolha nova de hoje: <strong>“' + state.newChoice + '”</strong>.</p>' +
+          '<p style="margin-bottom:2px"><strong>Sua coleção de cartinhas:</strong></p>' +
+          '<div class="collection-final">' + collFinal + '</div>' +
+
+          '<div class="final-card" style="text-align:left">' +
+            '<div class="final-head"><div class="k">Sua carta do Guardião · ' + f.label + '</div><h3>' + g.name + '</h3><div>' + g.short + '</div></div>' +
+            '<div class="final-body">' +
+              '<h4>A área que você jogou</h4><p>' + f.label + ' — historinha “' + T(st.t) + '”. Pode existir um Guardião para cada face da vida: este é o que apareceu nesta área.</p>' +
+              '<h4>O padrão que suas escolhas mostraram</h4><p>' + patternCap + '</p>' +
+              '<h4>Onde ele aparece na sua vida</h4><p>' + T(g.appears) + '</p>' +
+              '<h4>Sua escolha nova de hoje</h4><p>“' + state.newChoice + '”</p>' +
+              '<h4>Uma frase para levar com você</h4><div class="phrase-box">' + T(g.phrase) + '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<p style="margin-top:20px">Este joguinho mostrou <strong>um</strong> Guardião, numa historinha só. São <strong>' + totalHist + ' historinhas</strong> no seu caminho — 10 ou mais em cada face — e na sua vida real pode existir mais de um Guardião: um para o trabalho, outro para o dinheiro, outro para o amor…</p>' +
+          '<p><strong>Quer descobrir qual Guardião aparece na sua vida de verdade?</strong></p>' +
+          '<div class="btn-row">' +
+            '<a class="btn gold" href="https://mapado-guardiao.vercel.app/?teste=gratis" target="_blank" rel="noopener">Descobrir meu Guardião — teste grátis</a>' +
+            '<button class="btn" id="againBtn">Jogar com outra história</button>' +
+            '<button class="btn ghost" id="homeBtn">Voltar ao início</button>' +
+          '</div>' +
+          '<p class="small" style="margin-top:12px">Ao jogar de novo, você escolhe a face outra vez e o jogo sorteia uma historinha diferente — sem repetir as que você já jogou nesta sessão.</p>' +
+        '</div></section>';
+        confetti(); chime();
+        document.getElementById("againBtn").addEventListener("click", function () { pop(520); resetRun(); renderFaces(); });
+        document.getElementById("homeBtn").addEventListener("click", function () { pop(520); resetRun(); renderIntro(); });
+        scrollTop();
+      }
+
+      buildJourney();
+      renderIntro();
+    </script>
+  </body>
+</html>
