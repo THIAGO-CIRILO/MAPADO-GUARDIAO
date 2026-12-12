@@ -34,6 +34,7 @@ if not (out / "index.html").exists():
 
 
 def use_real_auth(html, filename):
+    html = html.replace('@supabase/supabase-js@2.45.4', '@supabase/supabase-js@2.120.0')
     marker = "<script>window.APP_CONFIG={SUPABASE_URL:'demo'"
     start = html.find(marker)
     if start < 0:
@@ -42,7 +43,7 @@ def use_real_auth(html, filename):
             return html
         # Older static archives may lack the new config script altogether.
         scripts = ('<script src="/config.js"></script>\\n'
-                   '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>\\n')
+                   '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>\\n')
         if '</head>' in html:
             return html.replace('</head>', scripts + '</head>', 1)
         raise SystemExit("Unable to add configuration to " + filename)
@@ -55,7 +56,7 @@ def use_real_auth(html, filename):
         raise SystemExit("Example script did not close in " + filename)
     end += len("</script>")
     scripts = ('<script src="/config.js"></script>\n'
-               '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>')
+               '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>')
     html = html[:start] + scripts + html[end:]
     # Remove obsolete demonstration banner, fake-account instructions and reset link.
     banner_start = html.find('<div id="demoBar">')
@@ -228,7 +229,7 @@ admin_code = admin_code.replace('<button class="ghost" id="csv"', '<label style=
 admin_code = admin_code.replace('<th>Objetivo</th><th></th>', '<th>Objetivo</th><th>Situação</th><th></th>', 1)
 admin_start = admin_code.index('<script>\nconst C = window.APP_CONFIG')
 admin_end = admin_code.index('</script>', admin_start)
-admin_code = admin_code[:admin_start] + '<script src="/admin-painel.js?v=20261212-portal1212"></script>' + admin_code[admin_end+len('</script>'):]
+admin_code = admin_code[:admin_start] + '<script src="/admin-painel.js?v=20261212-adminfix"></script>' + admin_code[admin_end+len('</script>'):]
 shutil.copyfile(root / 'admin-painel.js', out / 'admin-painel.js')
 library_link = '<a id="guardiaoLibraryLink" href="/biblioteca" style="position:fixed;bottom:18px;right:18px;z-index:9999;background:#F04A12;color:#fff;padding:11px 17px;border-radius:10px;text-decoration:none;font:700 13px system-ui,sans-serif;box-shadow:0 6px 22px #351A1444">Biblioteca de livros</a>'
 if admin_code.count("</body>") != 1:

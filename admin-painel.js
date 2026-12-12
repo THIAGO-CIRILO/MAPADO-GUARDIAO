@@ -1,6 +1,6 @@
 const C = window.APP_CONFIG || {}, ADMIN = (C.ADMIN_EMAIL || 'contato.energystudio@gmail.com').toLowerCase();
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const sb = (C.SUPABASE_URL && window.supabase) ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY) : null;
+let sb = null; try { if (C.SUPABASE_URL && C.SUPABASE_ANON_KEY && window.supabase) sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY); } catch (e) { sb = null; }
 const fd = i => { try { return i ? new Date(i + (String(i).length === 10 ? 'T12:00:00' : '')).toLocaleDateString('pt-BR') : ''; } catch (e) { return ''; } };
 let ROWS = [], PORTAL = [], loading = false;
 function show(w) { $('login').hidden = w !== 'login'; $('app').hidden = w !== 'app'; $('out').hidden = w !== 'app'; }
@@ -128,4 +128,4 @@ $('csv').addEventListener('click',()=>{
  const out=[cols.map(q).join(';')].concat(ROWS.map(({p,m,h})=>{const l=labels(m,h);return [fd(p.created_at),p.nome,p.email,p.whatsapp,fd(p.nascimento),p.hora,p.cidade,p.uf,p.objetivo,l.guardiao,l.ferida,l.potencial,m&&fd(m.created_at),state(p,m,h),h?.pagamento?'Aprovado':''].map(q).join(';');}));
  const url=URL.createObjectURL(new Blob(['\uFEFF'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='mapa-do-guardiao-cadastros.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
-(async()=>{if(!sb){$('msg').hidden=false;$('msg').textContent='Falta configurar o site.';return;}const {data}=await sb.auth.getSession();enter(data.session?data.session.user:null);})();
+(async()=>{if(!sb){$('msg').hidden=false;$('msg').textContent=(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY)?'Não foi possível carregar o acesso ao painel. Atualize a página.':'Falta configurar o site.';show('login');return;}const {data}=await sb.auth.getSession();enter(data.session?data.session.user:null);})();
