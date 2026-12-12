@@ -67,8 +67,11 @@ def use_real_auth(html, filename):
     return html
 
 # Shared intake, page model, and PDF layout for the personalized consultation.
-for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js','consulta.css','hero-composition.css','wizard.css','meditacao.html','jogoguardiao.html','teste-gratis.js','infograficos-atlas.js'):
+for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js','consulta.css','hero-composition.css','wizard.css','meditacao.html','jogoguardiao.html','portal1212.html','teste-gratis.js','infograficos-atlas.js'):
     shutil.copyfile(root / filename, out / filename)
+# Portal 12/12: Carta ao Universo PDF (stored base64 for text-only pushes).
+import base64 as _b64
+(out / 'carta-ao-universo.pdf').write_bytes(_b64.b64decode((root / 'carta-ao-universo.pdf.b64').read_text(encoding='utf-8')))
 shutil.copytree(root / 'assets/fonts', out / 'fonts', dirs_exist_ok=True)
 shutil.copytree(root / 'assets/audio', out / 'audio', dirs_exist_ok=True)
 shutil.copytree(root / 'assets/previas', out / 'previas', dirs_exist_ok=True)

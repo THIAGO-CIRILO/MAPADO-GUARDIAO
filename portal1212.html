@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal 12/12 — Áudio de Manifestação + Carta ao Universo</title>
+<meta name="description" content="Hoje, 12/12: ouça o áudio de manifestação de 25 minutos, feche o ciclo antigo e baixe a Carta ao Universo.">
+<meta name="theme-color" content="#C34D1B">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#F0E8DB;color:#2B2118;line-height:1.55}
+.wrap{max-width:680px;margin:0 auto;padding:28px 20px 56px}
+.badge{display:inline-block;background:#C34D1B;color:#fff;font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.12em;padding:7px 14px;border-radius:999px;text-transform:uppercase}
+h1{font-size:clamp(32px,8vw,48px);line-height:1.12;margin:18px 0 14px}
+h1 em{color:#C34D1B}
+.lead{font-size:19px;margin:0 0 22px}
+.card{background:#FFF9EF;border:1px solid #E3D3B8;border-radius:20px;padding:22px;margin:18px 0;box-shadow:0 10px 30px rgba(90,55,20,.08)}
+.card h2{margin:0 0 10px;font-size:24px}
+.card p{margin:0 0 10px}
+ul{margin:8px 0 0;padding-left:20px}li{margin:7px 0}
+label{display:block;font-family:Arial,sans-serif;font-weight:700;font-size:15px;margin:16px 0 6px}
+input{width:100%;font-size:18px;padding:15px 16px;border:2px solid #D8C4A3;border-radius:14px;background:#fff;color:#2B2118}
+input:focus{outline:3px solid rgba(195,77,27,.35);border-color:#C34D1B}
+button,.btn{display:block;width:100%;text-align:center;background:#C34D1B;color:#fff;border:0;border-radius:999px;padding:18px 20px;font-family:Arial,sans-serif;font-size:18px;font-weight:800;cursor:pointer;text-decoration:none;margin-top:20px}
+button:active,.btn:active{transform:scale(.99)}
+.btn.alt{background:#1D6B66}
+.erro{display:none;background:#FDECEA;border:1px solid #E8A49C;color:#7A1F14;border-radius:12px;padding:12px 14px;font-family:Arial,sans-serif;font-size:15px;margin-top:14px}
+.ok{display:none}
+.ok.show{display:block}
+.small{font-family:Arial,sans-serif;font-size:13px;color:#6B5B49;margin-top:12px}
+.frase{font-size:21px;font-style:italic;text-align:center;margin:26px 6px 0}
+.assinatura{text-align:center;font-family:Arial,sans-serif;font-size:14px;color:#6B5B49;margin-top:28px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<span class="badge">Hoje · Portal 12/12</span>
+<h1>Feche o ciclo antigo. <em>Entre na sua nova versão.</em></h1>
+<p class="lead">Um áudio de manifestação de <strong>25 minutos</strong> para você soltar o que já cumpriu seu papel, escutar o seu Eu Superior e sentir no corpo a realidade que você escolhe viver em 2027.</p>
+
+<section class="card">
+<h2>🎧 Áudio de Manifestação — 25:34</h2>
+<p>Meditação guiada inspirada nos princípios de Joe Dispenza: sair da personagem antiga, entrar em coerência e visualizar a nova realidade como quem já vive nela.</p>
+<ul>
+<li>Encerrar o ciclo antigo com consciência, sem drama</li>
+<li>Permissão para receber, sem precisar provar ou carregar</li>
+<li>Visualização com os cinco sentidos da sua nova realidade</li>
+<li>Gratidão antecipada: agradecer antes de ver</li>
+</ul>
+</section>
+
+<section class="card">
+<h2>✉️ Carta ao Universo</h2>
+<p>Depois do áudio, escreva a sua carta como quem já está vivendo: o que você vê, ouve, sente no corpo e agradece. É o pedido virando presença.</p>
+</section>
+
+<section class="card" id="liberar">
+<h2>Receba os dois agora</h2>
+<p>Preencha seu nome e WhatsApp para liberar o áudio e a Carta ao Universo.</p>
+<form id="form" novalidate>
+<label for="nome">Seu nome</label>
+<input id="nome" name="nome" autocomplete="name" placeholder="Como você se chama?" required>
+<label for="whats">Seu WhatsApp com DDD</label>
+<input id="whats" name="whats" autocomplete="tel" inputmode="tel" placeholder="(11) 99999-9999" required>
+<div class="erro" id="erro" role="alert"></div>
+<button type="submit">Quero receber o áudio + a Carta</button>
+<p class="small">Use um WhatsApp válido com DDD. É só isso: um passo e libera.</p>
+</form>
+<div class="ok" id="ok">
+<p><strong id="saudacao">Pronto!</strong> Seu acesso está liberado. Ouça em um lugar tranquilo, sem dirigir, e depois escreva a sua carta.</p>
+<a class="btn" href="https://drive.google.com/file/d/1yC6gQy632CaTKEBMfFn0v9VoFkVpqSZx/view?usp=drivesdk" target="_blank" rel="noopener">▶ Ouvir / baixar o áudio (25:34)</a>
+<a class="btn alt" href="/carta-ao-universo.pdf" download>⬇ Baixar a Carta ao Universo (PDF)</a>
+</div>
+</section>
+
+<p class="frase">“Eu sustento. Eu permito. Eu recebo. Eu confio.”</p>
+<p class="assinatura">Thiago Cervi · @thiago.cervi</p>
+</main>
+<script>
+(function(){
+var form=document.getElementById('form'),nome=document.getElementById('nome'),whats=document.getElementById('whats'),erro=document.getElementById('erro'),ok=document.getElementById('ok');
+whats.addEventListener('input',function(){
+ var d=whats.value.replace(/\D/g,'').slice(0,11);
+ if(d.length>6) whats.value='('+d.slice(0,2)+') '+d.slice(2,d.length>10?7:6)+'-'+d.slice(d.length>10?7:6);
+ else if(d.length>2) whats.value='('+d.slice(0,2)+') '+d.slice(2);
+ else if(d.length>0) whats.value='('+d;
+});
+function validoBR(d){
+ if(d.length===13&&d.slice(0,2)==='55') d=d.slice(2);
+ if(d.length!==10&&d.length!==11) return false;
+ var ddd=parseInt(d.slice(0,2),10);
+ if(ddd<11||ddd>99) return false;
+ if(d.length===11&&d[2]!=='9') return false;
+ if(/^(\d)\1+$/.test(d)) return false;
+ return true;
+}
+form.addEventListener('submit',function(e){
+ e.preventDefault();
+ var n=nome.value.trim(),d=whats.value.replace(/\D/g,'');
+ if(n.length<2){erro.textContent='Escreva seu nome para liberar.';erro.style.display='block';nome.focus();return;}
+ if(!validoBR(d)){erro.textContent='Confira seu WhatsApp: precisa ter DDD e número válido, ex.: (11) 99999-9999.';erro.style.display='block';whats.focus();return;}
+ erro.style.display='none';
+ document.getElementById('saudacao').textContent='Pronto, '+n.split(' ')[0]+'!';
+ form.style.display='none';ok.classList.add('show');
+ ok.scrollIntoView({behavior:'smooth',block:'center'});
+});
+})();
+</script>
+</body>
+</html>
