@@ -62,8 +62,8 @@ button:active,.btn:active{transform:scale(.99)}
 <label for="whats">Seu WhatsApp com DDD</label>
 <input id="whats" name="whats" autocomplete="tel" inputmode="tel" placeholder="(11) 99999-9999" required>
 <div class="erro" id="erro" role="alert"></div>
-<button type="submit">Quero receber o áudio + a Carta</button>
-<p class="small">Use um WhatsApp válido com DDD. É só isso: um passo e libera.</p>
+<button type="submit" id="enviar">Quero receber o áudio + a Carta</button>
+<p class="small">Use um WhatsApp válido com DDD. Seu nome e WhatsApp ficam guardados para o Thiago te enviar novidades e fazer o recall. É só isso: um passo e libera.</p>
 </form>
 <div class="ok" id="ok">
 <p><strong id="saudacao">Pronto!</strong> Seu acesso está liberado. Ouça em um lugar tranquilo, sem dirigir, e depois escreva a sua carta.</p>
@@ -75,6 +75,7 @@ button:active,.btn:active{transform:scale(.99)}
 <p class="frase">“Eu sustento. Eu permito. Eu recebo. Eu confio.”</p>
 <p class="assinatura">Thiago Cervi · @thiago.cervi</p>
 </main>
+<script src="/config.js"></script>
 <script>
 (function(){
 var form=document.getElementById('form'),nome=document.getElementById('nome'),whats=document.getElementById('whats'),erro=document.getElementById('erro'),ok=document.getElementById('ok');
@@ -93,15 +94,39 @@ function validoBR(d){
  if(/^(\d)\1+$/.test(d)) return false;
  return true;
 }
-form.addEventListener('submit',function(e){
- e.preventDefault();
- var n=nome.value.trim(),d=whats.value.replace(/\D/g,'');
- if(n.length<2){erro.textContent='Escreva seu nome para liberar.';erro.style.display='block';nome.focus();return;}
- if(!validoBR(d)){erro.textContent='Confira seu WhatsApp: precisa ter DDD e número válido, ex.: (11) 99999-9999.';erro.style.display='block';whats.focus();return;}
- erro.style.display='none';
+function liberar(n){
  document.getElementById('saudacao').textContent='Pronto, '+n.split(' ')[0]+'!';
  form.style.display='none';ok.classList.add('show');
  ok.scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function salvarLead(n,d){
+ var cfg=window.APP_CONFIG||{};
+ if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY)throw new Error('config');
+ var digits=d.length===13&&d.slice(0,2)==='55'?d:'55'+d;
+ var email='portal1212.'+digits+'@portal1212.mapado-guardiao.vercel.app';
+ var senha='P12-'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now());
+ var r=await fetch(cfg.SUPABASE_URL+'/functions/v1/cadastro-direto',{method:'POST',headers:{'content-type':'application/json',apikey:cfg.SUPABASE_ANON_KEY},body:JSON.stringify({email:email,password:senha,nome:n,origem:'teste_gratis'}),signal:AbortSignal.timeout(25000)});
+ var j=await r.json().catch(function(){return{};});
+ if(!r.ok||j.ok!==true)throw new Error(j.message||'cadastro');
+ r=await fetch(cfg.SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:cfg.SUPABASE_ANON_KEY,'content-type':'application/json'},body:JSON.stringify({email:email,password:senha}),signal:AbortSignal.timeout(25000)});
+ var auth=await r.json().catch(function(){return{};});
+ if(!r.ok||!auth.access_token||!auth.user){
+   // Same WhatsApp already registered: the lead is already saved for recall.
+   if(r.status===400)return 'ja-salvo';
+   throw new Error('login');
+ }
+ r=await fetch(cfg.SUPABASE_URL+'/rest/v1/perfis',{method:'POST',headers:{apikey:cfg.SUPABASE_ANON_KEY,authorization:'Bearer '+auth.access_token,'content-type':'application/json',prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:auth.user.id,email:email,nome:n.slice(0,120),whatsapp:'+'+digits,objetivo:'Portal 12/12 — áudio + Carta ao Universo',aceite_lgpd_em:new Date().toISOString()}),signal:AbortSignal.timeout(25000)});
+ if(!r.ok)throw new Error('perfil');
+ return 'salvo';
+}
+form.addEventListener('submit',async function(e){
+ e.preventDefault();
+ var n=nome.value.trim(),d=whats.value.replace(/\D/g,''),btn=document.getElementById('enviar');
+ if(n.length<2){erro.textContent='Escreva seu nome para liberar.';erro.style.display='block';nome.focus();return;}
+ if(!validoBR(d)){erro.textContent='Confira seu WhatsApp: precisa ter DDD e número válido, ex.: (11) 99999-9999.';erro.style.display='block';whats.focus();return;}
+ erro.style.display='none';btn.disabled=true;btn.textContent='Salvando e liberando…';
+ try{await salvarLead(n,d);liberar(n);}
+ catch(err){btn.disabled=false;btn.textContent='Quero receber o áudio + a Carta';erro.textContent='Não consegui salvar seu nome e WhatsApp agora. Confira a internet e toque de novo para liberar.';erro.style.display='block';}
 });
 })();
 </script>

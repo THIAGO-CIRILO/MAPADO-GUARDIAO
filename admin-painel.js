@@ -2,9 +2,11 @@ const C = window.APP_CONFIG || {}, ADMIN = (C.ADMIN_EMAIL || 'contato.energystud
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sb = (C.SUPABASE_URL && window.supabase) ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY) : null;
 const fd = i => { try { return i ? new Date(i + (String(i).length === 10 ? 'T12:00:00' : '')).toLocaleDateString('pt-BR') : ''; } catch (e) { return ''; } };
-let ROWS = [], loading = false;
+let ROWS = [], PORTAL = [], loading = false;
 function show(w) { $('login').hidden = w !== 'login'; $('app').hidden = w !== 'app'; $('out').hidden = w !== 'app'; }
+const isPortal = p => String(p.objetivo||'').startsWith('Portal 12/12') || String(p.email||'').endsWith('@portal1212.mapado-guardiao.vercel.app');
 function state(p,m,h) {
+  if(isPortal(p))return 'Portal 12/12 · lead para recall';
   if(m)return 'Mapa disponível';
   if(h?.questionario)return 'Questionário salvo · '+h.prontas+'/6 etapas'+(h.falhou?' · requer atenção':'');
   if(h?.pagamento)return 'Pago · aguardando respostas';
@@ -33,18 +35,49 @@ async function load() {
     $('sC').textContent=(pf.data||[]).length;$('sM').textContent=(mp.data||[]).length;
     $('sS').textContent=(pf.data||[]).filter(p=>!by.has(p.id)).length;
     $('sP').textContent=ROWS.filter(r=>!r.m&&r.h?.pagamento).length;
-    draw();
+    PORTAL=(pf.data||[]).filter(isPortal);
+    drawPortal();draw();
   }catch(e){$('msg').hidden=false;$('msg').textContent=e.message||'Não foi possível carregar os dados.';}
   finally{loading=false;$('refreshAdmin').disabled=false;}
 }
 function labels(m,h){return m||h?.perfil||{};}
+function portalSection(){
+  let sec=$('portal1212Admin');
+  if(sec)return sec;
+  sec=document.createElement('section');sec.id='portal1212Admin';
+  sec.style.cssText='margin:22px 0;padding:18px;border:2px solid #C34D1B;border-radius:16px;background:#FFF9EF';
+  sec.innerHTML='<h2 style="margin:0 0 6px">Portal 12/12 — nomes e WhatsApp para recall (<span id="portalCount">0</span>)</h2>'
+    +'<p style="margin:0 0 12px">Quem preencheu nome e WhatsApp na página do Portal 12/12 aparece aqui. Toque no WhatsApp para chamar a pessoa.</p>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><input id="portalQ" placeholder="Buscar nome ou WhatsApp" style="flex:1;min-width:220px"><button class="ghost" type="button" id="portalCsv">Exportar CSV do Portal</button></div>'
+    +'<div style="overflow:auto"><table><thead><tr><th>Data</th><th>Nome</th><th>WhatsApp</th><th>Origem</th></tr></thead><tbody id="portalRows"></tbody></table></div>';
+  const app=$('app');app.insertBefore(sec,app.children[1]||null);
+  $('portalQ').addEventListener('input',drawPortal);
+  $('portalCsv').addEventListener('click',()=>{
+    const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"';
+    const out=[['Data','Nome','WhatsApp','Origem'].map(q).join(';')].concat(PORTAL.map(p=>[fd(p.created_at),p.nome,p.whatsapp,'Portal 12/12'].map(q).join(';')));
+    const url=URL.createObjectURL(new Blob(['\uFEFF'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='portal-1212-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  return sec;
+}
+function drawPortal(){
+  portalSection();
+  const q=($('portalQ')?.value||'').trim().toLowerCase();
+  const list=PORTAL.filter(p=>!q||[p.nome,p.whatsapp].join(' ').toLowerCase().includes(q));
+  $('portalCount').textContent=PORTAL.length;
+  $('portalRows').innerHTML=list.map(p=>{
+    const digits=String(p.whatsapp||'').replace(/\D/g,'');
+    return '<tr><td>'+fd(p.created_at)+'</td><td><b>'+esc(p.nome||'—')+'</b></td><td>'+(digits?'<a href="https://wa.me/'+esc(digits)+'" target="_blank" rel="noopener">'+esc(p.whatsapp)+'</a>':'—')+'</td><td>Portal 12/12</td></tr>';
+  }).join('')||'<tr><td colspan="4" class="none">Nenhum lead do Portal 12/12 ainda.</td></tr>';
+}
+
 function draw(){
   const q=$('q').value.trim().toLowerCase(), pending=$('onlyPaidPending').checked;
   const list=ROWS.filter(({p,m,h})=>{const l=labels(m,h);return (!pending||(!m&&h?.pagamento))&&(!q||[p.nome,p.email,p.whatsapp,p.cidade,p.uf,l.guardiao,l.ferida,l.potencial].join(' ').toLowerCase().includes(q));});
   $('rows').innerHTML=list.map(({p,m,h})=>{
     const l=labels(m,h),g=l.guardiao||'', status=state(p,m,h);
     const action=m?'<a class="btn ghost" href="/?ver='+encodeURIComponent(m.id)+'">Abrir mapa</a>':h?.questionario?'<a class="btn ghost" href="/recuperacao#busca='+encodeURIComponent(p.email||'')+'">'+(h.pagamento?'Gerar PDF / Ver respostas':'Ver respostas')+'</a>':'';
-    return '<tr><td>'+fd(p.created_at)+(m?'<small>mapa em '+fd(m.created_at)+'</small>':'')+'</td><td><b>'+esc(p.nome||'—')+'</b><small>'+esc(p.email)+'</small>'+(p.whatsapp?'<small>WhatsApp: '+esc(p.whatsapp)+'</small>':'')+'</td><td>'+fd(p.nascimento)+(p.hora?'<small>'+esc(p.hora)+'</small>':'')+'</td><td>'+esc(p.cidade||'')+(p.uf?', '+esc(p.uf):'')+'</td><td>'+(g?'<span class="tag">'+esc(g.replace(/^Guardião d[aeo] /,''))+'</span>':'')+'</td><td>'+esc(l.ferida||'')+'</td><td>'+esc(l.potencial||'')+'</td><td>'+esc((p.objetivo||'').slice(0,90))+((p.objetivo||'').length>90?'…':'')+'</td><td><b>'+esc(status)+'</b>'+(h?.pagamento?'<small>Pagamento aprovado</small>':'')+'</td><td>'+action+(p.email&&p.email.toLowerCase()!==ADMIN?'<button class="ghost" type="button" data-password-user="'+esc(p.id)+'">Redefinir senha</button>':'')+'</td></tr>';
+    return '<tr><td>'+fd(p.created_at)+(m?'<small>mapa em '+fd(m.created_at)+'</small>':'')+'</td><td><b>'+esc(p.nome||'—')+'</b><small>'+esc(p.email)+'</small>'+(p.whatsapp?'<small>WhatsApp: <a href="https://wa.me/'+esc(String(p.whatsapp).replace(/\D/g,''))+'" target="_blank" rel="noopener">'+esc(p.whatsapp)+'</a></small>':'')+'</td><td>'+fd(p.nascimento)+(p.hora?'<small>'+esc(p.hora)+'</small>':'')+'</td><td>'+esc(p.cidade||'')+(p.uf?', '+esc(p.uf):'')+'</td><td>'+(g?'<span class="tag">'+esc(g.replace(/^Guardião d[aeo] /,''))+'</span>':'')+'</td><td>'+esc(l.ferida||'')+'</td><td>'+esc(l.potencial||'')+'</td><td>'+esc((p.objetivo||'').slice(0,90))+((p.objetivo||'').length>90?'…':'')+'</td><td><b>'+esc(status)+'</b>'+(h?.pagamento?'<small>Pagamento aprovado</small>':'')+'</td><td>'+action+(p.email&&p.email.toLowerCase()!==ADMIN?'<button class="ghost" type="button" data-password-user="'+esc(p.id)+'">Redefinir senha</button>':'')+'</td></tr>';
   }).join('')||'<tr><td colspan="10" class="none">Nenhum resultado.</td></tr>';
 }
 let passwordTarget=null, passwordBusy=false;
@@ -85,7 +118,7 @@ async function enter(user){
   show('app');await load();
 }
 $('go').addEventListener('click',async()=>{$('lerr').textContent='';const {data,error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(error){$('lerr').textContent='E-mail ou senha incorretos.';return;}enter(data.user);});
-$('out').addEventListener('click',async()=>{await sb.auth.signOut();ROWS=[];show('login');});
+$('out').addEventListener('click',async()=>{await sb.auth.signOut();ROWS=[];PORTAL=[];show('login');});
 $('q').addEventListener('input',draw);
 $('onlyPaidPending').addEventListener('change',draw);
 $('refreshAdmin').addEventListener('click',load);
