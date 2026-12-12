@@ -230,7 +230,7 @@ function mentalMovieUpsellHtml() {
     <h2 id="mentalMovieTitle">E se você pudesse assistir à sua vida nova antes de vivê-la?</h2>
     <p class="wz-upsell-lead"><strong>Isso é o Mental Movie:</strong> um filme da sua nova versão para você ver, sentir no corpo e repetir até essa cena deixar de parecer distante.</p>
     <div class="mm-preview mm-preview-real">
-      <video class="mm-preview-video" src="/mental-movie-amor-previa.mp4?v=20261212-montagem" poster="/mental-movie-amor-poster.jpg?v=20261212-montagem" autoplay muted loop playsinline controls preload="metadata" aria-label="Prévia real do Mental Movie: cortes de caleidoscópio e cenas de instrução"></video>
+      <video class="mm-preview-video" src="/mental-movie-amor-previa.mp4?v=20261212-caleidoscopio-cenas" poster="/mental-movie-amor-poster.jpg?v=20261212-caleidoscopio-cenas" autoplay muted loop playsinline controls preload="metadata" aria-label="Prévia real do Mental Movie: caleidoscópio e cenas seguintes do Mental Movie"></video>
       <div class="mm-preview-tag">PRÉVIA REAL · cortes do Mental Movie</div>
     </div>
     <p>Inspirado em princípios de manifestação popularizados por Joe Dispenza — intenção clara, emoção elevada e a sensação de já estar vivendo o futuro escolhido — cada vídeo conduz você por cenas da vida que quer sustentar.</p>
