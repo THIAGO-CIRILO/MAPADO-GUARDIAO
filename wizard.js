@@ -214,6 +214,29 @@ function drawBar() {
   bar.innerHTML = `<b>Mapa do Guardião</b><div class="btns">${isAdmin() ? '<a href="/admin"><button class="ghost" type="button">Painel admin</button></a>' : ''}${W.user && inApp ? '<button class="ghost" id="wzOut" type="button">Sair</button>' : ''}</div>`;
   bar.hidden = W.screen === 'boot';
 }
+
+const isCompraAprovada = () => new URLSearchParams(location.search).get('compra') === 'aprovada';
+function loadKiwifyUpsell() {
+  if (!isCompraAprovada() || document.querySelector('script[data-kiwify-upsell="mental-movie"]')) return;
+  const script = document.createElement('script');
+  script.src = 'https://kiwify-snippets.netlify.app/upsell/upsell.min.js';
+  script.dataset.kiwifyUpsell = 'mental-movie';
+  document.body.appendChild(script);
+}
+function mentalMovieUpsellHtml() {
+  if (!isCompraAprovada()) return '';
+  return `<section class="wz-card wz-upsell" aria-labelledby="mentalMovieTitle">
+    <span class="eyebrow">COMPRA APROVADA · OFERTA ESPECIAL</span>
+    <h2 id="mentalMovieTitle">E se você pudesse assistir à sua vida nova antes de vivê-la?</h2>
+    <p class="wz-upsell-lead"><strong>Isso é o Mental Movie:</strong> um filme da sua nova versão para você ver, sentir no corpo e repetir até essa cena deixar de parecer distante.</p>
+    <p>Inspirado em princípios de manifestação popularizados por Joe Dispenza — intenção clara, emoção elevada e a sensação de já estar vivendo o futuro escolhido — cada vídeo conduz você por cenas da vida que quer sustentar.</p>
+    <div class="wz-upsell-themes" aria-label="Temas incluídos"><span>Amor</span><span>Dinheiro</span><span>Trabalho</span><span>Saúde</span></div>
+    <p>Enquanto assiste, você bate levemente no <strong>ponto karatê</strong>, na lateral da mão, e repete as frases da prática. É simples: olhar a cena, sentir a emoção e deixar o corpo aprender o caminho da nova versão.</p>
+    <p class="wz-upsell-price">Adicione agora os 4 Mental Movies por <strong>R$ 47</strong>, em um clique, sem preencher seus dados de novo.</p>
+    <div style="text-align:center"><button id="kiwify-upsell-trigger-XExXuTA" style="background-color:#ff7f00;padding:12px 16px;cursor:pointer;color:#FFFFFF;font-weight:600;border-radius:4px;border:1px solid #ff7f00;font-size:20px;">Sim! Quero ver, sentir e manifestar minha vida nova</button><div id="kiwify-upsell-cancel-trigger" style="margin-top:1rem;cursor:pointer;font-size:16px;text-decoration:underline;font-family:sans-serif;">Não, obrigado(a). Quero continuar sem o Mental Movie</div></div>
+    <p class="gt-note">Oferta opcional. Seu Mapa do Guardião continua garantido: logo abaixo, crie sua conta com o mesmo e-mail da compra para acessar. Conteúdo inspirado em princípios de manifestação, sem vínculo ou endosso de Joe Dispenza e sem promessa de resultado.</p>
+  </section>`;
+}
 function wz() {
   document.body.classList.toggle('free-landing',W.screen==='freeWelcome');
   document.body.classList.toggle('free-flow',W.screen==='freeWelcome'||W.screen==='freeQuiz'||W.screen==='freeResult'||(W.screen==='auth'&&W.intent==='free'));
@@ -283,7 +306,7 @@ function wz() {
   if (s === 'auth') {
     const m = W.mode;
     const freeSignup=m==='signup'&&W.intent==='free';
-    R.innerHTML = `<div class="wz"><div class="wz-card"><h2>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Recuperar senha' : freeSignup ? 'Comece seu teste gratuito' : 'Criar a sua conta'}</h2><p class="lead">${m === 'forgot' ? 'Digite o seu e-mail e enviaremos um link para criar uma nova senha.' : freeSignup ? 'Cadastre seu nome e e-mail e crie uma senha para salvar seu resultado. Depois, responda às cinco perguntas. Sem pagamento.' : 'Use o mesmo e-mail da compra para consultar seu mapa pelo celular ou computador.'}</p>
+    R.innerHTML = `<div class="wz">${m === 'forgot' ? '' : mentalMovieUpsellHtml()}<div class="wz-card"><h2>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Recuperar senha' : freeSignup ? 'Comece seu teste gratuito' : 'Criar a sua conta'}</h2><p class="lead">${m === 'forgot' ? 'Digite o seu e-mail e enviaremos um link para criar uma nova senha.' : freeSignup ? 'Cadastre seu nome e e-mail e crie uma senha para salvar seu resultado. Depois, responda às cinco perguntas. Sem pagamento.' : 'Use o mesmo e-mail da compra para consultar seu mapa pelo celular ou computador.'}</p>
       ${m === 'forgot' ? '' : `<div class="wz-tabs" role="tablist"><button type="button" role="tab" id="wzTabS" aria-selected="${m === 'signup'}">Criar conta</button><button type="button" role="tab" id="wzTabL" aria-selected="${m === 'login'}">Já tenho conta</button></div>`}
       ${freeSignup ? '<label>Seu nome<input id="wzFreeName" autocomplete="name" maxlength="120" value="'+esc(W.freeName||'')+'"></label>' : ''}
       ${freeSignup ? '<label>WhatsApp (opcional)<input id="wzFreeWhatsapp" type="tel" autocomplete="tel" maxlength="24" placeholder="(11) 99999-9999" value="'+esc(W.freeWhatsapp||'')+'"><small>Se preencher, seu número será salvo como contato no seu cadastro.</small></label>' : ''}
@@ -292,7 +315,7 @@ function wz() {
       ${m === 'signup' ? '<label>Confirme a senha<input id="wzConfirmPass" type="password" autocomplete="new-password"></label>' : ''}
       <p class="wz-err" role="alert">${esc(W.err)}</p><p class="wz-msg">${esc(W.msg)}</p>
       <div class="wz-nav"><button class="ghost" id="wzBackW" type="button">Voltar</button><button id="wzAuth" type="button"${W.busy ? ' disabled' : ''}>${m === 'login' ? 'Entrar' : m === 'forgot' ? 'Enviar link' : freeSignup ? 'Começar meu teste grátis' : 'Criar conta'}</button></div>
-      ${m === 'login' ? '<button class="wz-link" id="wzForgot" type="button">Esqueci a minha senha</button>' : ''}</div></div>`; return;
+      ${m === 'login' ? '<button class="wz-link" id="wzForgot" type="button">Esqueci a minha senha</button>' : ''}</div></div>`; loadKiwifyUpsell(); return;
   }
   if (s === 'aguardando') {
     R.innerHTML = `<div class="wz wz-payment"><div class="wz-card"><span class="eyebrow">Campo Guardião · Mapa completo</span><h2>Estamos aguardando a confirmação do pagamento</h2><p class="lead">Sua conta está criada. Para liberar seu único Mapa do Guardião, o pagamento precisa estar aprovado na Kiwify usando o mesmo e-mail: <b>${esc(W.user?.email || '')}</b>.</p><p class="wz-msg">Após a confirmação, você poderá responder ao questionário uma vez e consultar seu mapa e PDF pelo painel.</p><a class="wz-free-cta" href="${Gratis.checkout}">Comprar meu mapa completo · R$ 37</a><div class="wz-nav"><button id="wzCheckPayment" type="button">Verificar meu acesso</button></div><a class="wz-link" href="/venda">Ver o que está incluído no PDF</a><p class="gt-note">Se comprou com outro e-mail, entre com a conta correspondente ou fale com o suporte.</p></div></div>`; return;

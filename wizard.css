@@ -93,3 +93,17 @@ body.free-landing{margin:0;padding:0 0 100px}body.free-landing #gt{max-width:non
 .free-atlas-infographics{display:grid;gap:12px;margin:8px 0 4px;padding:clamp(18px,4vw,28px);border:1px solid var(--line);border-radius:10px;background:#f7f1e7;text-align:left}.free-atlas-infographics h3{font:400 clamp(28px,5vw,40px)/1.08 var(--display);margin:0;color:var(--fg)}.free-atlas-infographics>p{margin:0;line-height:1.6}.free-atlas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.free-atlas-card{margin:0;overflow:hidden;border:1px solid #d9c8b6;border-radius:9px;background:#fffaf1}.free-atlas-card img{display:block;width:100%;height:auto}.free-atlas-card figcaption{display:grid;gap:4px;padding:11px 12px}.free-atlas-card strong{font:400 21px/1.1 var(--display);color:var(--fg)}.free-atlas-card span{font-size:12.5px;line-height:1.45;color:var(--muted)}.free-atlas-note{font-size:12.5px;color:var(--muted)}@media(max-width:650px){.free-atlas-grid{grid-template-columns:1fr}.free-atlas-card{max-width:380px;width:100%;margin:auto}}
 
 .free-result-offer .free-offer-steps{margin:4px 0 6px}@media(max-width:650px){.free-result-offer .free-offer-steps{grid-template-columns:1fr}}
+
+
+/* Upsell Mental Movie na compra aprovada. */
+.wz-upsell{border:2px solid #ff7f00;background:linear-gradient(180deg,#fffaf1,#f7ead8);box-shadow:0 14px 34px #351a1422;text-align:left}
+.wz-upsell .eyebrow{font:700 11px/1.5 var(--body);letter-spacing:.14em;color:#c34d1b}
+.wz-upsell h2{font:400 clamp(34px,7vw,48px)/1.05 var(--display);letter-spacing:-.025em;margin:0}
+.wz-upsell p{margin:0;line-height:1.6}
+.wz-upsell-lead{font-size:1.05rem}
+.wz-upsell-themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wz-upsell-themes span{border:1px solid #e2c9ae;background:#fffaf1;border-radius:999px;padding:8px 6px;text-align:center;font-weight:700;font-size:.9rem}
+.wz-upsell-price{font-size:1.05rem;text-align:center}
+.wz-upsell #kiwify-upsell-trigger-XExXuTA{max-width:100%;white-space:normal;line-height:1.25}
+.wz-upsell .gt-note{text-align:center}
+@media(max-width:480px){.wz-upsell-themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
