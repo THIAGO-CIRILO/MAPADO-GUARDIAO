@@ -229,13 +229,9 @@ function mentalMovieUpsellHtml() {
     <span class="eyebrow">COMPRA APROVADA · OFERTA ESPECIAL</span>
     <h2 id="mentalMovieTitle">E se você pudesse assistir à sua vida nova antes de vivê-la?</h2>
     <p class="wz-upsell-lead"><strong>Isso é o Mental Movie:</strong> um filme da sua nova versão para você ver, sentir no corpo e repetir até essa cena deixar de parecer distante.</p>
-    <div class="mm-preview" role="img" aria-label="Prévia animada do Mental Movie: caleidoscópio girando com cenas de Amor, Dinheiro, Trabalho e Saúde">
-      <div class="mm-kaleido"></div><div class="mm-kaleido mm-kaleido-b"></div>
-      <div class="mm-scene mm-scene-amor"><span>♥</span><strong>Amor</strong><small>sentir-se amada e escolhida</small></div>
-      <div class="mm-scene mm-scene-dinheiro"><span>✦</span><strong>Dinheiro</strong><small>receber com calma e gratidão</small></div>
-      <div class="mm-scene mm-scene-trabalho"><span>◆</span><strong>Trabalho</strong><small>ver seu valor reconhecido</small></div>
-      <div class="mm-scene mm-scene-saude"><span>●</span><strong>Saúde</strong><small>corpo leve, presente e vivo</small></div>
-      <div class="mm-preview-tag">PRÉVIA · respire e sinta a cena</div>
+    <div class="mm-preview mm-preview-real">
+      <video class="mm-preview-video" src="/mental-movie-amor-previa.mp4" poster="/mental-movie-amor-poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Prévia real do Mental Movie Amor: caleidoscópio com narração guiada"></video>
+      <div class="mm-preview-tag">PRÉVIA REAL · Mental Movie Amor</div>
     </div>
     <p>Inspirado em princípios de manifestação popularizados por Joe Dispenza — intenção clara, emoção elevada e a sensação de já estar vivendo o futuro escolhido — cada vídeo conduz você por cenas da vida que quer sustentar.</p>
     <div class="wz-upsell-themes" aria-label="Temas incluídos"><span>Amor</span><span>Dinheiro</span><span>Trabalho</span><span>Saúde</span></div>

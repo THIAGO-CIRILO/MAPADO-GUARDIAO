@@ -73,6 +73,9 @@ for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes
 # Portal 12/12: Carta ao Universo PDF (stored base64 for text-only pushes).
 import base64 as _b64
 (out / 'carta-ao-universo.pdf').write_bytes(_b64.b64decode((root / 'carta-ao-universo.pdf.b64').read_text(encoding='utf-8')))
+# Mental Movie Amor: real preview clip + poster (stored base64 for text-only pushes).
+(out / 'mental-movie-amor-previa.mp4').write_bytes(_b64.b64decode((root / 'mental-movie-amor-previa.mp4.b64').read_text(encoding='utf-8')))
+(out / 'mental-movie-amor-poster.jpg').write_bytes(_b64.b64decode((root / 'mental-movie-amor-poster.jpg.b64').read_text(encoding='utf-8')))
 shutil.copytree(root / 'assets/fonts', out / 'fonts', dirs_exist_ok=True)
 shutil.copytree(root / 'assets/audio', out / 'audio', dirs_exist_ok=True)
 shutil.copytree(root / 'assets/previas', out / 'previas', dirs_exist_ok=True)
@@ -123,7 +126,7 @@ consulta_scripts += '<script src="/infograficos-atlas.js?v=20261210-infograficos
 
 html = html.replace('O Escondido', 'O Invisível')
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
-html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-prints-reais"><link rel="stylesheet" href="/hero-composition.css?v=20261205"><link rel="stylesheet" href="/wizard.css?v=20261212-mental-movie"></head>', 1)
+html = html.replace('</head>', '<link rel="stylesheet" href="/consulta.css?v=20261203-prints-reais"><link rel="stylesheet" href="/hero-composition.css?v=20261205"><link rel="stylesheet" href="/wizard.css?v=20261212-mental-movie-real"></head>', 1)
 
 # Keep the detailed on-screen reading but remove the repetitive disclaimer embedded
 # in the old archive. Editorial responsibility is handled by the new server prompt.
