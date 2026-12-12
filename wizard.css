@@ -107,3 +107,18 @@ body.free-landing{margin:0;padding:0 0 100px}body.free-landing #gt{max-width:non
 .wz-upsell #kiwify-upsell-trigger-XExXuTA{max-width:100%;white-space:normal;line-height:1.25}
 .wz-upsell .gt-note{text-align:center}
 @media(max-width:480px){.wz-upsell-themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.mm-preview{position:relative;overflow:hidden;border-radius:22px;aspect-ratio:16/10;background:#1d1026;color:#fff;box-shadow:inset 0 0 0 1px #ffffff33,0 16px 34px #351a1433}
+.mm-kaleido{position:absolute;inset:-45%;background:repeating-conic-gradient(from 0deg,#ff7f00 0 12deg,#7b2ff7 12deg 24deg,#00c2a8 24deg 36deg,#ffd166 36deg 48deg,#ef476f 48deg 60deg);opacity:.55;animation:mm-spin 18s linear infinite;filter:saturate(1.2)}
+.mm-kaleido-b{inset:-30%;background:repeating-radial-gradient(circle,#ffffff55 0 2px,transparent 2px 26px);opacity:.5;animation:mm-spin-rev 24s linear infinite}
+.mm-preview:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,transparent 0 28%,#1d102699 78%)}
+.mm-scene{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:24px;opacity:0;animation:mm-scene 12s ease-in-out infinite}
+.mm-scene span{font-size:44px;line-height:1;text-shadow:0 4px 24px #0009}
+.mm-scene strong{font:400 clamp(34px,8vw,52px)/1 var(--display);text-shadow:0 3px 18px #000a}
+.mm-scene small{font-size:1rem;text-shadow:0 2px 12px #000c}
+.mm-scene-dinheiro{animation-delay:3s}.mm-scene-trabalho{animation-delay:6s}.mm-scene-saude{animation-delay:9s}
+.mm-preview-tag{position:absolute;z-index:3;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap;background:#0008;border:1px solid #fff5;border-radius:999px;padding:6px 12px;font:700 11px/1 var(--body);letter-spacing:.12em}
+@keyframes mm-spin{to{transform:rotate(360deg)}}
+@keyframes mm-spin-rev{to{transform:rotate(-360deg)}}
+@keyframes mm-scene{0%{opacity:0;transform:scale(.96)}6%,22%{opacity:1;transform:scale(1)}28%,100%{opacity:0;transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.mm-kaleido,.mm-kaleido-b,.mm-scene{animation:none}.mm-scene-amor{opacity:1}}
