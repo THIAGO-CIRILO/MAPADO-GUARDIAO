@@ -271,7 +271,7 @@ for required in ('https://pay.kiwify.com.br/vT6ZxZd','8x de R$ 5,38','R$ 37,00',
                  'dez perguntas fixas','três perguntas','15 páginas','Seu Guardião',
                  'mailto:contato.energystudio@gmail.com'):
     if required not in sales_html:raise SystemExit('Sales content missing: '+required)
-for required in ('Matriz do Guardião','Matriz do Guardião Completa','R$ 47','R$ 89','https://ig.me/m/thiago.cervi'):
+for required in ('Matriz do Guardião','Matriz do Guardião Completa','R$ 47','R$ 89','https://pay.kiwify.com.br/A1j4VR7','https://pay.kiwify.com.br/3haMo9z'):
     if required not in sales_html:raise SystemExit('Matriz content missing: '+required)
 if 'href="#"' in sales_html or '24 Guardiões' in sales_html:
     raise SystemExit('A placeholder or inaccurate claim remains in the sales page')
