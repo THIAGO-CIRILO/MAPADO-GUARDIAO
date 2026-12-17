@@ -68,7 +68,7 @@ def use_real_auth(html, filename):
     return html
 
 # Shared intake, page model, and PDF layout for the personalized consultation.
-for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js','consulta.css','hero-composition.css','wizard.css','meditacao.html','jogoguardiao.html','portal1212.html','teste-gratis.js','infograficos-atlas.js'):
+for filename in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js','consulta.css','hero-composition.css','wizard.css','meditacao.html','jogoguardiao.html','portal1212.html','teste-gratis.js','infograficos-atlas.js','matriz.html','matriz.js'):
     shutil.copyfile(root / filename, out / filename)
 # Portal 12/12: Carta ao Universo PDF (stored base64 for text-only pushes).
 import base64 as _b64
@@ -177,7 +177,7 @@ if "<script>" + chr(92) + "n" in html:
 if html.count("/* ===== MAPA DO GUARDIÃO · app em etapas, login (Supabase) e geração (servidor) ===== */") != 1:
     raise SystemExit("Wizard must be embedded exactly once")
 
-for filename in ("index.html", "admin.html"):
+for filename in ("index.html", "admin.html", "matriz.html"):
     file = out / filename
     if file.exists():
         file.write_text(use_real_auth(file.read_text(encoding="utf-8"), filename), encoding="utf-8")

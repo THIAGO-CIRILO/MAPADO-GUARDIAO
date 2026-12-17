@@ -1,4 +1,22 @@
-/** Kiwify sale notifications. Verify the per-webhook HMAC-SHA1 before any write. */
+/**
+ * Kiwify sale notifications. Verify the per-webhook HMAC-SHA1 before any write.
+ *
+ * Produtos aceitos (pelo código no fim do checkout_link):
+ *   vT6ZxZd = Mapa do Guardião R$ 37 (comportamento original, sem mudança)
+ *   A1j4VR7 = Matriz do Guardião R$ 47
+ *   3haMo9z = Matriz do Guardião Completa R$ 89
+ * A Completa também é order bump do Mapa: na Kiwify o order bump gera evento
+ * próprio, com o checkout_link do produto do bump, então cada compra (Mapa e
+ * Completa) chega num evento separado e é gravada separada pela mesma RPC
+ * processar_compra_kiwify em public.kiwify_compras, distinguida pelo
+ * checkout_code. É esse código que tem_acesso_matriz() (supabase/matriz.sql)
+ * usa para liberar cada versão.
+ *
+ * PASSO MANUAL DO THIAGO no painel da Kiwify: se o webhook estiver configurado
+ * para enviar só o produto Mapa, incluir também os produtos Matriz (R$ 47) e
+ * Matriz Completa (R$ 89) nesse webhook. Sem isso, a venda da Matriz não chega
+ * aqui e o acesso não libera, mesmo com este código publicado.
+ */
 const encoder = new TextEncoder();
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -44,7 +62,9 @@ Deno.serve(async req => {
       || ["refunded","chargedback","chargeback"].includes(status)) next="revoked";
   if(!next) return json({ok:true,result:"event_ignored"});
   const checkout = String(body.checkout_link||"").split("?")[0].split("/").pop();
-  if(checkout!=="vT6ZxZd") return json({ok:true,result:"different_checkout"});
+  // Mapa R$ 37, Matriz R$ 47 e Matriz Completa R$ 89 (ver cabeçalho).
+  if(!["vT6ZxZd","A1j4VR7","3haMo9z"].includes(checkout))
+    return json({ok:true,result:"different_checkout"});
   const orderId = String(body.order_id||"");
   const customer = body.Customer && typeof body.Customer==="object" ? body.Customer : {};
   const product = body.Product && typeof body.Product==="object" ? body.Product : {};

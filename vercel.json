@@ -30,7 +30,10 @@
     "api/relatorio.js": {
       "maxDuration": 60,
       "includeFiles": "assets/fonts/**"
+    },
+    "api/matriz.js": {
+      "maxDuration": 60,
+      "includeFiles": "assets/fonts/**"
     }
   }
 }
-

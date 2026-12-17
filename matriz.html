@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#C34D1B">
+<title>Matriz do Guardião · Suas perguntas</title>
+<meta name="description" content="Responda às perguntas da Matriz do Guardião e receba a sua leitura em PDF.">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Figtree;src:url('/fonts/Figtree-Regular.ttf') format('truetype');font-display:swap;font-weight:400}
+@font-face{font-family:Figtree;src:url('/fonts/Figtree-Bold.ttf') format('truetype');font-display:swap;font-weight:700}
+@font-face{font-family:'Instrument Serif';src:url('/fonts/InstrumentSerif-Regular.ttf') format('truetype');font-display:swap}
+:root{
+  --bg:#F0E8DB;--paper:#F7F1E9;--card:#FFFDF8;--ink:#351A14;--brown:#2C1A17;
+  --muted:#6B5A50;--line:#DACDBA;--accent:#C34D1B;--accent-dark:#A94324;
+  --soft:#F8E4D5;--err:#9C2B12;--ok:#3E6B34;
+  --serif:'Instrument Serif',Georgia,serif;--sans:Figtree,Arial,sans-serif;color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent-dark)}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2{font:400 clamp(34px,6vw,46px)/1.12 var(--serif);letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance}
+h1 em,h2 em{font-style:normal;color:var(--accent)}
+p{margin:0 0 16px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+
+.mz-top{border-bottom:1px solid var(--line);background:var(--paper)}
+.mz-top-in{max-width:760px;margin:auto;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.mz-brand{font:400 24px/1.1 var(--serif);color:var(--ink);text-decoration:none}
+.mz-brand small{display:block;font:700 9px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.mz-wrap{max-width:760px;margin:auto;padding:28px 20px 72px}
+.mz-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(24px,5vw,44px);box-shadow:0 18px 40px -28px rgba(53,26,20,.45)}
+.mz-eyebrow{display:block;font:700 12px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.mz-lead{font-size:20px}
+.mz-hint{color:var(--muted);font-size:17px}
+.mz-note{color:var(--muted);font-size:16px}
+
+/* etapas: conta → perguntas → leitura */
+.mz-steps{display:flex;gap:8px;margin:0 0 22px;padding:0;list-style:none}
+.mz-steps li{flex:1;text-align:center;font-size:14px;font-weight:700;color:var(--muted);padding-top:10px;border-top:5px solid var(--line);border-radius:3px}
+.mz-steps li.on{color:var(--accent-dark);border-top-color:var(--accent)}
+.mz-steps li.done{color:var(--ink);border-top-color:var(--brown)}
+.mz-progress{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin:0 0 10px}
+.mz-progress span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s ease}
+.mz-progress-label{font-size:15px;color:var(--muted);margin-bottom:18px}
+
+/* botões grandes */
+.mz-btn{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:64px;padding:16px 24px;border:2px solid var(--accent);border-radius:10px;background:var(--accent);color:#fff;font-size:20px;font-weight:700;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer}
+.mz-btn:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.mz-btn[disabled]{opacity:.55;cursor:wait}
+.mz-btn-ghost{background:transparent;color:var(--accent-dark)}
+.mz-btn-ghost:hover{background:var(--soft)}
+.mz-btn-soft{background:var(--soft);border-color:var(--soft);color:var(--brown)}
+.mz-btn-soft:hover{background:#F2D3BE;border-color:#F2D3BE}
+.mz-nav{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.mz-link{display:block;margin:18px auto 0;padding:10px;background:none;border:0;color:var(--accent-dark);font-size:17px;font-weight:700;text-decoration:underline;cursor:pointer}
+.mz-sair{padding:10px 18px;border:2px solid var(--line);border-radius:10px;background:transparent;font-weight:700;font-size:16px;cursor:pointer;color:var(--ink)}
+.mz-sair:hover{border-color:var(--accent)}
+
+/* opções clicáveis */
+.mz-opts{display:flex;flex-direction:column;gap:12px;margin:22px 0 6px}
+.mz-opt{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:16px 20px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:19px;text-align:left;cursor:pointer}
+.mz-opt:hover{border-color:var(--accent)}
+.mz-opt[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);font-weight:700}
+.mz-opt .mz-mark{flex:0 0 auto;width:26px;height:26px;border:2px solid var(--muted);border-radius:50%;display:grid;place-items:center;font-size:16px;color:#fff}
+.mz-opt.mz-multi .mz-mark{border-radius:7px}
+.mz-opt[aria-pressed="true"] .mz-mark{background:var(--accent);border-color:var(--accent)}
+.mz-opt small{display:block;font-size:16px;font-weight:400;color:var(--muted)}
+
+/* campos */
+.mz-field{margin:22px 0 6px}
+.mz-field label{display:block;font-weight:700;margin-bottom:8px}
+.mz-field input,.mz-field select,.mz-field textarea{width:100%;min-height:60px;padding:14px 16px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:20px}
+.mz-field textarea{min-height:110px;resize:vertical;line-height:1.5}
+.mz-field input:focus,.mz-field select:focus,.mz-field textarea:focus{border-color:var(--accent);outline:3px solid var(--soft)}
+.mz-count{font-size:15px;color:var(--muted);margin-top:6px}
+.mz-check{display:flex;gap:14px;align-items:flex-start;margin:22px 0 6px;padding:18px;border:2px solid var(--line);border-radius:12px;background:var(--paper);cursor:pointer;font-size:18px}
+.mz-check input{flex:0 0 auto;width:28px;height:28px;margin-top:2px;accent-color:var(--accent)}
+.mz-check:has(input:checked){border-color:var(--accent);background:var(--soft)}
+
+/* abas criar conta / entrar */
+.mz-tabs{display:flex;gap:0;margin:22px 0 6px;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.mz-tabs button{flex:1;min-height:58px;padding:12px;border:0;background:var(--paper);font-size:18px;font-weight:700;cursor:pointer;color:var(--muted)}
+.mz-tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+
+/* autocomplete de cidade */
+.mz-res{list-style:none;margin:8px 0 0;padding:6px;border:2px solid var(--line);border-radius:12px;background:#fff}
+.mz-res li{margin:0}
+.mz-res button{display:block;width:100%;min-height:54px;padding:12px 14px;border:0;border-radius:8px;background:none;font-size:19px;text-align:left;cursor:pointer}
+.mz-res button:hover,.mz-res button:focus-visible{background:var(--soft)}
+.mz-res .mz-res-empty{padding:12px 14px;color:var(--muted)}
+.mz-chosen{margin-top:14px;padding:14px 18px;border-radius:10px;background:var(--soft);font-weight:700}
+
+/* mensagens */
+.mz-err{color:var(--err);font-weight:700;margin:18px 0 0}
+.mz-err:empty{display:none}
+.mz-msg{color:var(--ok);font-weight:700;margin:18px 0 0}
+.mz-msg:empty{display:none}
+
+/* boas-vindas: dois passos */
+.mz-two{display:grid;gap:14px;margin:26px 0 6px}
+@media(min-width:600px){.mz-two{grid-template-columns:1fr 1fr}}
+.mz-two article{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:20px}
+.mz-two span{display:block;font:700 12px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.mz-two h3{font:400 24px/1.2 var(--serif);margin:0 0 8px}
+.mz-two p{margin:0;font-size:17px;color:var(--muted)}
+
+/* leituras prontas / revisão */
+.mz-list{display:flex;flex-direction:column;gap:14px;margin:22px 0 6px}
+.mz-list article{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:20px}
+.mz-list h3{font:400 24px/1.2 var(--serif);margin:0 0 6px}
+.mz-list p{color:var(--muted);font-size:16px}
+.mz-review{margin:22px 0 6px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mz-review div{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:16px 18px;background:var(--paper)}
+.mz-review div+div{border-top:1px solid var(--line)}
+.mz-review dt{font-size:15px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.mz-review dd{margin:2px 0 0;font-size:18px;overflow-wrap:anywhere}
+.mz-review button{flex:0 0 auto;padding:8px 14px;border:2px solid var(--line);border-radius:9px;background:#fff;font-weight:700;font-size:15px;cursor:pointer;color:var(--accent-dark)}
+.mz-review button:hover{border-color:var(--accent)}
+
+/* espera */
+.mz-load{text-align:center;padding:24px 0}
+.mz-dot{display:block;width:54px;height:54px;margin:0 auto 22px;border-radius:50%;border:5px solid var(--soft);border-top-color:var(--accent);animation:mz-spin 1s linear infinite}
+@keyframes mz-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mz-dot{animation:none}.mz-progress span{transition:none}}
+.mz-foot{max-width:760px;margin:auto;padding:0 20px 44px;color:var(--muted);font-size:15px;text-align:center}
+</style>
+</head>
+<body>
+<header class="mz-top">
+  <div class="mz-top-in">
+    <a class="mz-brand" href="/">Matriz do Guardião<small>Campo Guardião · Thiago Cervi</small></a>
+    <span id="mzTopAction"></span>
+  </div>
+</header>
+<main class="mz-wrap">
+  <div id="mzRoot" aria-live="off">
+    <div class="mz-card mz-load"><span class="mz-dot" aria-hidden="true"></span><p>Carregando…</p></div>
+  </div>
+  <noscript><div class="mz-card"><h1>Ative o JavaScript</h1><p>Para responder às perguntas da Matriz do Guardião, ative o JavaScript do seu navegador e recarregue esta página.</p></div></noscript>
+</main>
+<footer class="mz-foot">Matriz do Guardião · Thiago Cervi · Ferramenta de autoconhecimento. Não faz diagnóstico e não substitui acompanhamento de saúde.</footer>
+<script src="/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="matriz.js"></script>
+</body>
+</html>

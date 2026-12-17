@@ -1,3 +1,17 @@
+# Matriz do Guardião — sistema automático
+
+Implementado em 2026-12-17 seguindo o prompt corrigido v2 abaixo (estrutura do PDF igual à do Mapa: 15 páginas na R$ 47, 20 na Completa R$ 89).
+
+## Como funciona
+- Compra: Kiwify Matriz R$ 47 https://pay.kiwify.com.br/A1j4VR7 e Completa R$ 89 https://pay.kiwify.com.br/3haMo9z (Completa também é order bump do Mapa).
+- Webhook: `supabase/functions/kiwify-webhook` aceita os checkouts vT6ZxZd (Mapa), A1j4VR7 e 3haMo9z e grava em `kiwify_compras`. No painel da Kiwify, o webhook precisa estar marcado para os três produtos.
+- Banco: aplicar `supabase/matriz.sql` no SQL Editor do Supabase (tabela `matriz_leituras`, `tem_acesso_matriz`, `salvar_matriz`).
+- Cliente: página `/matriz` — conta com o e-mail da compra, perguntas uma por tela, geração automática e baixar PDF.
+- Servidor: `api/matriz.js` confere acesso, `api/_matriz.js` calcula (numerologia, matriz arcana, astrologia e trânsitos reaproveitando `_ciclos.js` e `_transitos.js`) e monta as páginas, `api/_matriz_pdf.js` gera o PDF no visual do Mapa.
+- Casas astrológicas: signos inteiros a partir do Ascendente (convenção atual do Mapa), sem hora não há Ascendente nem casas.
+
+---
+
 PROMPT COMPLETO — IMPLEMENTAR A MATRIZ DO GUARDIÃO NA PÁGINA EXISTENTE
 
 Você vai implementar, na página que já existe do Mapa do Guardião, um produto novo e separado chamado MATRIZ DO GUARDIÃO, com duas versões. Não altere o produto atual Mapa do Guardião (R$ 37), nem o teste grátis, nem o PDF atual dele. A Matriz é um produto além do Mapa, vendido na DM e como próximo passo depois do Mapa. Reaproveite o visual, as cores, o formulário, a área da cliente e o gerador de PDF que já existem.
@@ -21,7 +35,7 @@ Itens da entrega:
 - Potencial para atrair dinheiro e prosperidade
 - Padrões que se repetem na vida dela
 - Quem é o Guardião dela e como ele segura a vida antiga
-PDF de 10 a 12 páginas.
+PDF de 15 páginas, na MESMA estrutura, na MESMA ordem de páginas do PDF atual do Mapa (seção 5). Não criar outra estrutura.
 
 C) MATRIZ DO GUARDIÃO COMPLETA — R$ 89 (novo)
 Análise profunda cruzando nome, data de nascimento, numerologia, astrologia e trânsitos.
@@ -37,7 +51,7 @@ Itens da entrega:
 - Trânsitos atuais e dos próximos 12 meses: momento de agir e momento de esperar
 - Qual Guardião atua no dinheiro, no amor e no trabalho
 - Como atualizar o Guardião para viver a nova realidade
-PDF de 20 a 24 páginas.
+PDF de 20 páginas: o MESMO esqueleto de 15 páginas do PDF atual, na mesma ordem, com 5 páginas acrescentadas depois da página 3 (seção 5). Não criar outra estrutura.
 
 ==================================================
 2. CAMINHO COMPLETO DA CLIENTE
@@ -135,43 +149,46 @@ Correlações obrigatórias entre os sistemas (é isso que faz a leitura ser uma
 
 Mesmo padrão do PDF atual: capa com nome dela, "SUA LEITURA", a pergunta dela, a resposta direta em um parágrafo, "POR ONDE COMEÇAR" com uma ação para hoje, índice "VÁ DIRETO AO PONTO", botão de ouvir a meditação de preparação de 5 minutos, rodapé "MATRIZ DO GUARDIÃO · THIAGO CERVI" com número da página, cores bege, laranja queimado e marrom, letra grande, páginas cheias sem espaços em branco grandes, imagens grandes no estilo do Mapa.
 
-OPÇÃO 1 — MATRIZ DO GUARDIÃO (10 a 12 páginas):
-1. Capa: pergunta dela, resposta direta, por onde começar hoje, índice
-2. Como ler a sua Matriz (o que foi calculado do nome e da data; vários Guardiões podem aparecer)
-3. Seus talentos naturais e dons ocultos (talento do dia + posição Talento + Sol)
-4. Sua missão e propósito de vida (Caminho de Vida + Missão da matriz + Sol)
-5. Seus principais bloqueios e desafios (desafio que se repete + Saturno natal + cena dela)
-6. Como você se comporta no amor (Vênus + Lua + posição Amor)
-7. Seu potencial para dinheiro e prosperidade (canal de dinheiro + Vênus/Júpiter + número prático)
-8. Os padrões que se repetem (tabela Situação / Reconhecer / Honrar / Atualizar, 3 situações da vida dela)
-9. Quem é o seu Guardião (frase dele, o que protege, custo hoje, lugar de potência)
-10. Plano de 72 horas e sete dias para experimentar
-11. Convite: completar para a Matriz Completa e sessão ao vivo de R$ 495
+OPÇÃO 1 — MATRIZ DO GUARDIÃO (15 páginas, página por página igual ao PDF atual):
+1. SUA PERGUNTA DE AGORA: capa com a pergunta dela, A RESPOSTA PARA SUA QUESTÃO, POR ONDE COMEÇAR com ação para hoje, SEU GUARDIÃO e SEU LUGAR DE POTÊNCIA lado a lado, VÁ DIRETO AO PONTO e ouvir a meditação de preparação de 5 min
+2. COMO LER A SUA MATRIZ: você pode ter vários Guardiões; o que o Guardião pode proteger; outro Guardião pode aparecer; dois Guardiões na mesma decisão; como honrar e seguir em frente (Reconhecer / Honrar / Atualizar)
+3. DOIS EXERCÍCIOS PARA UMA SITUAÇÃO: Balança da Culpa e termômetro dos quatro elementos, com exemplo da cena dela
+4. RECONHECER · HONRAR · ATUALIZAR: tabela Na hora em que acontecer, com as situações dela
+5. SEU MOMENTO DE VIDA: Sua Estação da Alma, setênio, ciclo pessoal, arcano pessoal e elementos
+6. MESES 1 A 6: seus próximos meses, cada um com foco, o que fazer e um cuidado
+7. MESES 7 A 12: seus próximos meses, no mesmo formato
+8. AS SUAS PALAVRAS E A LEITURA: pergunta, cena, reação, receio e o que ela quer, lidos um a um
+9. O QUE A SUA MATRIZ ACRESCENTA: talentos naturais e dons ocultos, missão e propósito, bloqueios e desafios, como se comporta no amor, potencial para dinheiro e prosperidade, padrões que se repetem e quem é o Guardião dela — tudo dentro desta página, cruzando nome, data, numerologia, astrologia e trânsitos
+10. AS 12 ÁREAS DO SEU MAPA: sua rotina e seus recursos (casas 1 a 6, cada uma com EXPERIMENTE; sem hora, planetas por área, sem casas)
+11. AS 12 ÁREAS DO SEU MAPA: seus acordos e suas escolhas (casas 7 a 12, no mesmo formato)
+12. RECONHECER · HONRAR · ATUALIZAR: se a situação mudar de rumo, com SEU PLANO PARA AS PRÓXIMAS 72 HORAS
+13. UMA PRÁTICA DEPOIS DA LEITURA: cinco minutos para preparar sua resposta, minuto a minuto
+14. PARA LEVAR A LEITURA À PRÁTICA: sete dias para experimentar
+15. MAPA DO GUARDIÃO DA ALMA: um convite, não uma oferta — convite para completar para a Matriz Completa e para a sessão ao vivo de R$ 495
 
-OPÇÃO 2 — MATRIZ DO GUARDIÃO COMPLETA (20 a 24 páginas):
-1. Capa: pergunta dela, resposta direta, por onde começar hoje, índice
-2. Como ler a sua Matriz Completa (nome, data, hora, cidade; o que cada sistema mostra)
-3. A sua matriz de nascimento (desenho da matriz com as posições e os arcanos, explicado em linguagem simples)
-4. Numerologia do seu nome (Alma, Personalidade, Destino; nome de uso x nome de nascimento)
-5. Numerologia da sua data (Caminho de Vida, talento do dia, maturidade, arcano pessoal)
-6. Missão espiritual e propósito (correlação completa da seção 4)
-7. Talentos, dons e potenciais adormecidos
-8. Canal de dinheiro e prosperidade (com número prático e Guardião do dinheiro)
-9. Destino amoroso e padrões nos relacionamentos (com Guardião do amor)
-10. Trabalho e reconhecimento (com Guardião do trabalho)
-11. Dívidas e lições kármicas (leitura simbólica, sem culpa)
-12. Bloqueios energéticos e padrões familiares
-13. Desafios que podem estar impedindo a sua evolução
-14. Seu mapa natal em linguagem simples (Sol, Lua, Ascendente se houver hora, elementos, o que falta)
-15. As 12 áreas da sua vida (casas, uma caixa por casa com EXPERIMENTE; sem hora, esta página vira "seus planetas por área da vida", sem casas)
-16. Ciclos de vida e períodos de transformação (setênio, pináculos, ano pessoal)
-17. Sua Estação da Alma e o seu momento agora (trânsito mais forte + ano pessoal + estação)
-18. Seus próximos 12 meses, parte 1 (meses 1 a 6: foco, o que fazer, um cuidado)
-19. Seus próximos 12 meses, parte 2 (meses 7 a 12) + janelas de agir e de esperar
-20. As suas palavras e a leitura (pergunta, cena, reação, receio e o que ela quer, lidos um a um, igual ao PDF atual)
-21. Tabela Reconhecer / Honrar / Atualizar (3 situações) + plano de 72 horas
-22. Prática de 5 minutos + sete dias para experimentar
-23. Convite para a sessão ao vivo Guardião da Alma, R$ 495, igual à última página do PDF atual
+OPÇÃO 2 — MATRIZ DO GUARDIÃO COMPLETA (20 páginas, mesmo esqueleto, com 5 páginas a mais):
+1. SUA PERGUNTA DE AGORA: igual à página 1 da Opção 1, com Matriz do Guardião Completa e R$ 89
+2. COMO LER A SUA MATRIZ: igual à página 2 da Opção 1
+3. DOIS EXERCÍCIOS PARA UMA SITUAÇÃO: Balança da Culpa e quatro elementos, igual à página 3 da Opção 1
+4. SUA MATRIZ DE NASCIMENTO: o desenho da matriz com as posições e os arcanos, explicado em linguagem simples
+5. NUMEROLOGIA COMPLETA: seu nome e a sua data (Alma, Personalidade, Destino; Caminho de Vida, talento do dia, maturidade, arcano pessoal; nome de uso x nome de nascimento)
+6. GUARDIÃO POR ÁREA: quem atua no dinheiro, no amor e no trabalho, com canal de dinheiro, destino amoroso e como atualizar cada um
+7. KARMA E FAMÍLIA: dívidas e lições kármicas e padrões familiares, leitura simbólica, sem culpa
+8. ASTROLOGIA E TRÂNSITOS: seu mapa natal em linguagem simples (Sol, Lua, Ascendente se houver hora, elementos) e os trânsitos atuais, com o momento de agir e o momento de esperar
+9. RECONHECER · HONRAR · ATUALIZAR: tabela Na hora em que acontecer
+10. SEU MOMENTO DE VIDA: Sua Estação da Alma e os ciclos de vida e períodos de transformação
+11. MESES 1 A 6: seus próximos meses, com os trânsitos de cada mês
+12. MESES 7 A 12: seus próximos meses, no mesmo formato
+13. AS SUAS PALAVRAS E A LEITURA: as respostas dela lidas um a um
+14. O QUE A SUA MATRIZ ACRESCENTA: talentos, missão espiritual, dinheiro, amor, desafios e potenciais adormecidos
+15. AS 12 ÁREAS DO SEU MAPA: sua rotina e seus recursos (casas 1 a 6)
+16. AS 12 ÁREAS DO SEU MAPA: seus acordos e suas escolhas (casas 7 a 12)
+17. RECONHECER · HONRAR · ATUALIZAR: se a situação mudar de rumo, com plano de 72 horas
+18. UMA PRÁTICA DEPOIS DA LEITURA: cinco minutos para preparar sua resposta
+19. PARA LEVAR A LEITURA À PRÁTICA: sete dias para experimentar
+20. MAPA DO GUARDIÃO DA ALMA: um convite, não uma oferta — sessão ao vivo de R$ 495
+
+REGRA DE ESTRUTURA (não negociável): a ordem acima é a ordem do PDF atual do Mapa do Guardião que o Thiago aprovou. Não reordenar, não resumir páginas, não trocar por capítulos soltos por tema. A Opção 1 tem exatamente 15 páginas e a Completa exatamente 20, com as 5 páginas extras nas posições 4 a 8. O índice VÁ DIRETO AO PONTO da capa aponta para as páginas reais de cada versão.
 
 ==================================================
 6. REGRAS DE ESCRITA (VOZ DO THIAGO)
@@ -196,7 +213,7 @@ Antes de liberar o PDF, o sistema confere e só entrega se passar em tudo:
 - Nenhuma ocorrência da palavra proibida e derivados.
 - Nome dela correto em todas as páginas; pergunta e cenas dela usadas de verdade.
 - Guardiões citados pertencem à lista dos 8, com O Invisível grafado certo.
-- Páginas dentro do intervalo da versão comprada, sem página quase vazia, rodapé e numeração certos.
+- Número exato de páginas da versão comprada (15 na Opção 1, 20 na Completa), títulos e ordem iguais à seção 5, sem página quase vazia, rodapé e numeração certos, e índice da capa apontando para as páginas reais.
 - Calendário de 12 meses com os meses e anos certos a partir da data da compra.
 Se algo falhar, regenerar só o capítulo com problema, sem cobrar nada dela e sem entregar PDF quebrado.
 
