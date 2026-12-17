@@ -11,7 +11,7 @@ Responde: quem é o Guardião dela e como ele segura a vida antiga.
 PDF atual de 15 páginas, nesta estrutura: capa com a pergunta dela e a resposta direta; como ler o mapa (vários Guardiões); Balança da Culpa e termômetro dos quatro elementos; tabela Reconhecer/Honrar/Atualizar com plano de 72 horas; Estação da Alma, setênio, ciclo pessoal, arcano pessoal e elementos; próximos meses (foco, o que fazer, um cuidado); as respostas dela lidas; como o Guardião entra em ação; as 12 áreas (casas); situações se o rumo mudar; prática de 5 minutos; sete dias para experimentar; convite para a sessão ao vivo de R$ 495.
 A Matriz segue ESTA MESMA estrutura visual e de escrita, trocando o conteúdo pelos capítulos dela.
 
-B) MATRIZ DO GUARDIÃO — R$ 40 (novo)
+B) MATRIZ DO GUARDIÃO — R$ 47 (novo)
 Descubra o que o nome e a data de nascimento revelam sobre ela.
 Itens da entrega:
 - Talentos naturais e dons ocultos
@@ -43,7 +43,7 @@ PDF de 20 a 24 páginas.
 2. CAMINHO COMPLETO DA CLIENTE
 ==================================================
 
-1. Ela escolhe a Opção 1 (R$ 40) ou a Opção 2 (R$ 89) e paga.
+1. Ela escolhe a Opção 1 (R$ 47) ou a Opção 2 (R$ 89) e paga.
 2. Depois do pagamento aprovado, ela cai no formulário da Matriz. Uma pergunta por tela, tudo clicável, instrução curta, botão grande Continuar. Quase nada para digitar além do nome e da cidade.
 3. Perguntas do formulário, nesta ordem:
    a. Nome completo de nascimento (como está no documento)
