@@ -2334,13 +2334,12 @@ html,body{overscroll-behavior-y:auto}
 .btn-queimado{background:linear-gradient(160deg,#e8ae22,#c78d0d);color:var(--marrom2);
   box-shadow:0 12px 26px rgba(199,141,13,.45),inset 0 1px 0 rgba(255,255,255,.45)}
 .btn-queimado:active{transform:scale(.98)}
-/* Botões do topo: "Já sei o que quero" em verde neon; "Descobrir meu
-   próximo passo" na cor que o "Já sei" tinha (amarelo neon --lima),
-   no lugar do amarelo queimado. */
-.btn-verde-neon{background:linear-gradient(160deg,#5cff2e,#22e512);color:#102b05;
-  box-shadow:0 12px 26px rgba(57,255,20,.42),inset 0 1px 0 rgba(255,255,255,.5)}
-.btn-descobrir-topo{background:var(--lima);color:var(--marrom2);
-  box-shadow:0 12px 26px rgba(255,233,26,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+/* Botões do topo: "Já sei o que quero" no amarelo neon (--lima);
+   "Descobrir meu próximo passo" num laranjinha suave, laranja queimado
+   nas cores do Thiago (bege, laranja queimado, marrom). */
+.btn-laranjinha{background:linear-gradient(160deg,#f4a261,#e07a3f);color:var(--marrom2);
+  box-shadow:0 12px 26px rgba(201,111,66,.45),inset 0 1px 0 rgba(255,255,255,.45)}
+.btn-laranjinha:active{transform:scale(.98)}
 .passo{padding:24px 14px 4px;scroll-margin-top:10px}
 .passo[hidden]{display:none}
 .passo-card{background:var(--papel);border-radius:32px;overflow:hidden;
@@ -2414,9 +2413,9 @@ html,body{overscroll-behavior-y:auto}
   <div class="topo-linhas" aria-hidden="true"></div>
   <h1 class="topo-frase">Quem está <em>apertando os botões</em> da sua vida hoje?</h1>
   <div class="topo-botoes">
-    <a class="pbtn btn-verde-neon" href="#ofertas">Já sei o que quero <span class="seta">→</span></a>
+    <a class="pbtn btn-lima" href="#ofertas">Já sei o que quero <span class="seta">→</span></a>
     <a class="pbtn btn-escuro" href="#conhecer">Conhecer o Guardião <span class="seta">→</span></a>
-    <button class="pbtn btn-descobrir-topo" id="descobrirBtn" type="button" aria-expanded="false" aria-controls="passo">Descobrir meu próximo passo <span class="seta">→</span></button>
+    <button class="pbtn btn-laranjinha" id="descobrirBtn" type="button" aria-expanded="false" aria-controls="passo">Descobrir meu próximo passo <span class="seta">→</span></button>
   </div>
 </header>
 
