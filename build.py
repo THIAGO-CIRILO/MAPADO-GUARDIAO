@@ -277,5 +277,7 @@ if 'href="#"' in sales_html or '24 Guardiões' in sales_html:
     raise SystemExit('A placeholder or inaccurate claim remains in the sales page')
 (out/'venda.html').write_text(sales_html,encoding='utf-8')
 
+shutil.copyfile(root / 'formulario-matriz.html', out / 'formulario-matriz.html')
+
 print("Prepared", len(list(out.rglob("*"))), "site paths; Supabase configured:",
       bool(client_config["SUPABASE_URL"] and client_config["SUPABASE_ANON_KEY"]))
