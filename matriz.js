@@ -167,7 +167,7 @@ async function conferirAcesso() {
     matriz: !!(dados && dados.acesso && dados.acesso.matriz),
     completa: !!(dados && dados.acesso && dados.acesso.completa)
   };
-  S.leituras = (dados && Array.isArray(dados.leituras)) ? dados.leituras : [];
+  S.leituras = (dados && Array.isArray(dados.leituras)) ? dados.leituras : [];   /* Versão comprada selecionada automaticamente; rascunho com versão não comprada é corrigido. */   if (!S.acesso.completa && S.versao === 'completa') S.versao = 'matriz';   if (S.acesso.completa && S.versao !== 'completa' && !S.leituras.some(l => l && l.versao === 'completa')) S.versao = 'completa';   salvarRascunho();
 }
 
 /* Versões compradas que ainda não têm leitura pronta. */
@@ -352,9 +352,9 @@ function telaLeituras() {
 
 function telaVersao() {
   const op = (v, desc) =>
-    '<button class="mz-opt" type="button" data-versao="' + v + '" aria-pressed="' + (S.versao === v) + '">' +
+    '<button class="mz-opt" type="button" data-versao="' + v + '"' + ((S.acesso && !S.acesso[v]) ? ' disabled aria-disabled="true"' : '') + ' aria-pressed="' + (S.versao === v) + '">' +
       '<span class="mz-mark" aria-hidden="true">' + (S.versao === v ? '✓' : '') + '</span>' +
-      '<span><b>' + VERSAO_LABEL[v] + ' · ' + VERSAO_PRECO[v] + '</b><small>' + desc + '</small></span></button>';
+      '<span><b>' + VERSAO_LABEL[v] + ' · ' + VERSAO_PRECO[v] + '</b><small>' + desc + ((S.acesso && !S.acesso[v]) ? ' Você não comprou esta versão.' : '') + '</small></span></button>';
   return etapasHtml(1) + '<section class="mz-card">' +
     '<span class="mz-eyebrow">Passo 2 · Suas perguntas</span>' +
     '<h1 tabindex="-1" data-foco>Você tem as duas versões. <em>Qual quer montar agora?</em></h1>' +
@@ -488,7 +488,7 @@ function telaRevisao() {
     '<h1 tabindex="-1" data-foco>Confira se está <em>tudo certinho.</em></h1>' +
     '<p class="mz-hint">Se algo estiver diferente, toque em Mudar. Suas outras respostas ficam guardadas.</p>' +
     '<dl class="mz-review">' +
-      linha('Versão', VERSAO_LABEL[S.versao] + ' · ' + VERSAO_PRECO[S.versao], -1) +
+      '</dl><div class="mz-opts" role="group" aria-label="Versão comprada">' + ['matriz', 'completa'].map(v => '<button class="mz-opt" type="button" data-versao="' + v + '"' + ((S.acesso && !S.acesso[v]) ? ' disabled aria-disabled="true"' : '') + ' aria-pressed="' + (S.versao === v) + '"><span class="mz-mark" aria-hidden="true">' + (S.versao === v ? '✓' : '') + '</span><span><b>' + VERSAO_LABEL[v] + ' · ' + VERSAO_PRECO[v] + '</b><small>' + ((S.acesso && !S.acesso[v]) ? 'Você não comprou esta versão.' : 'Versão comprada.') + '</small></span></button>').join('') + '</div><dl class="mz-review">' +
       linha('Nome de nascimento', e.nomeNascimento, 0) +
       linha('Nome que usa hoje', e.nomeUso, 1) +
       linha('Data de nascimento', dataBonita(e.nascimento), 2) +
