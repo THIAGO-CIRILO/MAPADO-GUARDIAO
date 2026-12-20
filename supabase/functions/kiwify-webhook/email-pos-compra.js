@@ -1,5 +1,5 @@
 // Templates puros do e-mail pós-compra. Sem rede, sem segredos: quem envia é
-// index.ts, lendo RESEND_API_KEY / EMAIL_FROM / EMAIL_REPLY_TO do ambiente.
+// index.ts via Brevo, lendo BREVO_API_KEY / EMAIL_FROM / EMAIL_REPLY_TO.
 export const SUPORTE = "contato.energystudio@gmail.com";
 
 export const PRODUTOS_POS_COMPRA = {

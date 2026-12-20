@@ -18,13 +18,14 @@
  * acima. Sem isso, a venda do produto não chega aqui e o acesso/e-mail não
  * acontece, mesmo com este código publicado.
  *
- * E-MAIL PÓS-COMPRA (Resend): compra aprovada dos 4 produtos dispara e-mail
- * com o link certo de cada um (templates em email-pos-compra.js). A linha de
+ * E-MAIL PÓS-COMPRA (Brevo): compra aprovada dos 4 produtos dispara e-mail
+ * com o link certo de cada um (templates em email-pos-compra.js). O remetente
+ * é o Gmail de suporte verificado na Brevo como remetente único. A linha de
  * controle em public.pos_compra_emails (supabase/email-pos-compra.sql) é
  * reivindicada ANTES do envio, então webhook repetido não duplica e-mail.
  * Falha de e-mail NUNCA impede a liberação da compra: ela é registrada como
  * 'failed' e o webhook responde ok. Segredos só por ambiente, sem valor no
- * código: RESEND_API_KEY, EMAIL_FROM, EMAIL_REPLY_TO. Passo manual completo
+ * código: BREVO_API_KEY, EMAIL_FROM, EMAIL_REPLY_TO. Passo manual completo
  * em MATRIZ-DO-GUARDIAO.md, seção "E-mail pós-compra".
  */
 import {
@@ -77,28 +78,31 @@ async function enviarEmailPosCompra({base, serviceKey, orderId, checkout, email,
   if (!podeEnviarAposReivindicacao(reivindicacao)) return resultadoEmail(reivindicacao, null);
   let envio = {ok:false, id:null, erro:"unknown"};
   try {
-    const apiKey = Deno.env.get("RESEND_API_KEY");
+    const apiKey = Deno.env.get("BREVO_API_KEY");
     const from = Deno.env.get("EMAIL_FROM");
     const replyTo = Deno.env.get("EMAIL_REPLY_TO") || SUPORTE;
     if (!apiKey || !from) throw new Error("email_not_configured");
     const mensagem = montarEmailPosCompra(checkout, nome);
-    const r = await fetch("https://api.resend.com/emails", {
+    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
+        "accept": "application/json",
         "content-type": "application/json",
-        "authorization": "Bearer " + apiKey,
-        // Segunda proteção contra duplicar, além da linha reivindicada no banco.
-        "idempotency-key": "pos-compra-" + orderId + "-" + checkout
+        "api-key": apiKey
       },
       body: JSON.stringify({
-        from, to: [email], reply_to: replyTo,
-        subject: mensagem.subject, html: mensagem.html, text: mensagem.text
+        sender: {name: "Thiago Cervi", email: from},
+        to: [{email}],
+        replyTo: {name: "Thiago Cervi", email: replyTo},
+        subject: mensagem.subject,
+        htmlContent: mensagem.html,
+        textContent: mensagem.text
       }),
       signal: AbortSignal.timeout(12000)
     });
     const corpo = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error("resend_http_" + r.status);
-    envio = {ok:true, id: corpo && corpo.id ? String(corpo.id) : null, erro:null};
+    if (!r.ok) throw new Error("brevo_http_" + r.status);
+    envio = {ok:true, id: corpo && corpo.messageId ? String(corpo.messageId) : null, erro:null};
   } catch (e) {
     envio = {ok:false, id:null, erro: e instanceof Error ? e.message : "unknown"};
     console.error("pos_compra_email_send_error", envio.erro);
@@ -119,7 +123,7 @@ Deno.serve(async req => {
   const base = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(req.method === "GET") return json({webhook:"kiwify",status:secret&&base&&serviceKey?"ready":"not_configured",
-    email_pos_compra: Deno.env.get("RESEND_API_KEY")&&Deno.env.get("EMAIL_FROM")?"configured":"not_configured"});
+    email_pos_compra: Deno.env.get("BREVO_API_KEY")&&Deno.env.get("EMAIL_FROM")?"configured":"not_configured"});
   if(req.method !== "POST") return json({error:"method_not_allowed"},405);
   if(!secret || !base || !serviceKey) return json({error:"not_configured"},503);
   if(!(req.headers.get("content-type")||"").toLowerCase().includes("application/json"))

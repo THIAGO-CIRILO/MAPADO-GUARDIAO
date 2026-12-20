@@ -10,9 +10,9 @@ Implementado em 2026-12-17 seguindo o prompt corrigido v2 abaixo (estrutura do P
 - Servidor: `api/matriz.js` confere acesso, `api/_matriz.js` calcula (numerologia, matriz arcana, astrologia e trânsitos reaproveitando `_ciclos.js` e `_transitos.js`) e monta as páginas, `api/_matriz_pdf.js` gera o PDF no visual do Mapa.
 - Casas astrológicas: signos inteiros a partir do Ascendente (convenção atual do Mapa), sem hora não há Ascendente nem casas.
 
-## E-mail pós-compra (automação montada, falta o passo manual)
+## E-mail pós-compra (Brevo, remetente Gmail de suporte)
 
-Compra aprovada na Kiwify dispara, pelo mesmo webhook `kiwify-webhook`, um e-mail transacional via Resend com o link certo de cada produto:
+Compra aprovada na Kiwify dispara, pelo mesmo webhook `kiwify-webhook`, um e-mail transacional via Brevo com o link certo de cada produto. Thiago escolheu usar contato.energystudio@gmail.com verificado na Brevo como remetente único, sem domínio próprio nesta etapa:
 
 | Produto | Checkout | Link do e-mail |
 |---|---|---|
@@ -24,18 +24,19 @@ Compra aprovada na Kiwify dispara, pelo mesmo webhook `kiwify-webhook`, um e-mai
 Como está montado no código:
 
 - Templates em `supabase/functions/kiwify-webhook/email-pos-compra.js` (assunto, botão grande, instrução de usar o mesmo e-mail da compra onde aplicável, suporte contato.energystudio@gmail.com).
+- Envio em `supabase/functions/kiwify-webhook/index.ts`: `POST https://api.brevo.com/v3/smtp/email`, header `api-key`, remetente `Thiago Cervi` com o e-mail de `EMAIL_FROM`, `replyTo` de `EMAIL_REPLY_TO`, assunto/HTML/texto dos templates. O ID retornado pela Brevo (`messageId`) fica registrado como `provider_message_id`.
 - Controle em `supabase/email-pos-compra.sql`: tabela `public.pos_compra_emails`, unicidade por `order_id + checkout_code`, estados `sending`/`sent`/`failed`. A função reivindica a linha antes de enviar, então webhook repetido não duplica e-mail; falha fica registrada e pode ser tentada de novo num próximo webhook.
-- A liberação da compra acontece primeiro e nunca depende do e-mail: se o Resend falhar ou não estiver configurado, a compra libera igual e o webhook responde ok com o resultado do e-mail.
-- Segredos só por variável de ambiente da função, nenhum valor no código: `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`.
+- A liberação da compra acontece primeiro e nunca depende do e-mail: se a Brevo falhar ou não estiver configurada, a compra libera igual e o webhook responde ok com o resultado do e-mail.
+- Segredos só por variável de ambiente da função, nenhum valor no código: `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`. `EMAIL_FROM` e `EMAIL_REPLY_TO` devem ser contato.energystudio@gmail.com nesta configuração.
+
+Estado em 2026-12-20: SQL anti-duplicidade aplicado no Supabase, webhook da Kiwify abrangendo todos os produtos do produtor e função publicada ainda na versão anterior do provedor. A adaptação para Brevo fica no GitHub até a conta/remetente serem criados e verificados.
 
 Passo manual restante, nesta ordem:
 
-1. **Resend**: criar a conta, verificar o domínio/remetente que vai enviar (registros DNS que o Resend pedir) e gerar a API key. `EMAIL_FROM` precisa ser um remetente desse domínio verificado, por exemplo `Thiago Cervi <contato@seudominio>`; `EMAIL_REPLY_TO` pode ser contato.energystudio@gmail.com.
-2. **Supabase**: aplicar `supabase/email-pos-compra.sql` no SQL Editor do projeto.
-3. **Supabase**: cadastrar os segredos da Edge Function `kiwify-webhook`: `RESEND_API_KEY`, `EMAIL_FROM` e `EMAIL_REPLY_TO` (além dos que já existem: `KIWIFY_WEBHOOK_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
-4. **Supabase**: publicar a função `kiwify-webhook` atualizada (com `index.ts` + `email-pos-compra.js`).
-5. **Kiwify**: marcar o webhook nos 4 produtos (Mapa, Matriz, Matriz Completa e Guardião da Alma), para a venda de cada um chegar na função.
-6. **Teste real**: uma compra de teste de cada produto, conferindo o e-mail recebido, o link certo e que reenviar o mesmo webhook não manda o e-mail de novo. Conferir também a linha em `pos_compra_emails` com status `sent`.
+1. **Brevo**: criar a conta, cadastrar e verificar contato.energystudio@gmail.com como remetente único (confirmação enviada para esse Gmail) e gerar a API key transacional.
+2. **Supabase**: cadastrar os segredos da Edge Function `kiwify-webhook`: `BREVO_API_KEY`, `EMAIL_FROM` e `EMAIL_REPLY_TO` (além dos que já existem: `KIWIFY_WEBHOOK_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`). Não deixar segredo do provedor anterior em uso pelo código.
+3. **Supabase**: republicar a função `kiwify-webhook` na versão Brevo (com `index.ts` + `email-pos-compra.js`).
+4. **Teste real**: uma compra de teste de cada produto, conferindo o e-mail recebido, o link certo e que reenviar o mesmo webhook não manda o e-mail de novo. Conferir também a linha em `pos_compra_emails` com status `sent` e `provider_message_id` preenchido.
 
 ---
 

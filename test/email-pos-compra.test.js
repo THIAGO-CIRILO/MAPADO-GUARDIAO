@@ -66,15 +66,24 @@ test('webhook aceita os 4, reivindica antes de enviar e não bloqueia a compra',
   const webhook = fs.readFileSync(
     path.join(__dirname, '../supabase/functions/kiwify-webhook/index.ts'), 'utf8');
   for (const code of Object.keys(esperado)) assert.ok(webhook.includes(code), code);
-  for (const variavel of ['RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO']) {
+  for (const variavel of ['BREVO_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO']) {
     assert.ok(webhook.includes(`Deno.env.get("${variavel}")`), variavel);
   }
-  assert.equal(/re_[A-Za-z0-9]/.test(webhook), false, 'sem chave Resend no código');
+  assert.equal(/xkeysib-[A-Za-z0-9]/.test(webhook), false, 'sem chave Brevo no código');
+  assert.equal(/resend/i.test(webhook), false, 'sem resíduo do provedor anterior');
   const claim = webhook.indexOf('reivindicar_email_pos_compra');
-  const envio = webhook.indexOf('api.resend.com/emails');
+  const envio = webhook.indexOf('https://api.brevo.com/v3/smtp/email');
   const registro = webhook.indexOf('registrar_email_pos_compra');
   assert.ok(claim > -1 && envio > claim && registro > envio, 'reivindicar -> enviar -> registrar');
-  assert.ok(webhook.includes('idempotency-key'));
+  assert.ok(webhook.includes('"api-key": apiKey'));
+  assert.ok(webhook.includes('sender: {name: "Thiago Cervi", email: from}'));
+  assert.ok(webhook.includes('to: [{email}]'));
+  assert.ok(webhook.includes('replyTo: {name: "Thiago Cervi", email: replyTo}'));
+  assert.ok(webhook.includes('subject: mensagem.subject'));
+  assert.ok(webhook.includes('htmlContent: mensagem.html'));
+  assert.ok(webhook.includes('textContent: mensagem.text'));
+  assert.ok(webhook.includes('corpo.messageId'));
+  assert.ok(webhook.includes('"brevo_http_" + r.status'));
   // Liberação primeiro: a RPC da compra vem antes do e-mail no fluxo.
   assert.ok(webhook.indexOf('processar_compra_kiwify') < webhook.indexOf('enviarEmailPosCompra({'));
   // O resultado não pode sombrear o e-mail da compradora passado ao envio.
