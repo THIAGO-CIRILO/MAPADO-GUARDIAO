@@ -10,6 +10,33 @@ Implementado em 2026-12-17 seguindo o prompt corrigido v2 abaixo (estrutura do P
 - Servidor: `api/matriz.js` confere acesso, `api/_matriz.js` calcula (numerologia, matriz arcana, astrologia e trânsitos reaproveitando `_ciclos.js` e `_transitos.js`) e monta as páginas, `api/_matriz_pdf.js` gera o PDF no visual do Mapa.
 - Casas astrológicas: signos inteiros a partir do Ascendente (convenção atual do Mapa), sem hora não há Ascendente nem casas.
 
+## E-mail pós-compra (automação montada, falta o passo manual)
+
+Compra aprovada na Kiwify dispara, pelo mesmo webhook `kiwify-webhook`, um e-mail transacional via Resend com o link certo de cada produto:
+
+| Produto | Checkout | Link do e-mail |
+|---|---|---|
+| Mapa do Guardião R$ 37 | `vT6ZxZd` | https://mapado-guardiao.vercel.app/?compra=aprovada |
+| Matriz do Guardião R$ 47 | `A1j4VR7` | https://mapado-guardiao.vercel.app/matriz |
+| Matriz do Guardião Completa R$ 89 | `3haMo9z` | https://mapado-guardiao.vercel.app/matriz (página reconhece a Completa) |
+| Guardião da Alma R$ 647 | `7bCMsMJ` | https://thiagocirilo.cmeterapias.net/tratamento |
+
+Como está montado no código:
+
+- Templates em `supabase/functions/kiwify-webhook/email-pos-compra.js` (assunto, botão grande, instrução de usar o mesmo e-mail da compra onde aplicável, suporte contato.energystudio@gmail.com).
+- Controle em `supabase/email-pos-compra.sql`: tabela `public.pos_compra_emails`, unicidade por `order_id + checkout_code`, estados `sending`/`sent`/`failed`. A função reivindica a linha antes de enviar, então webhook repetido não duplica e-mail; falha fica registrada e pode ser tentada de novo num próximo webhook.
+- A liberação da compra acontece primeiro e nunca depende do e-mail: se o Resend falhar ou não estiver configurado, a compra libera igual e o webhook responde ok com o resultado do e-mail.
+- Segredos só por variável de ambiente da função, nenhum valor no código: `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`.
+
+Passo manual restante, nesta ordem:
+
+1. **Resend**: criar a conta, verificar o domínio/remetente que vai enviar (registros DNS que o Resend pedir) e gerar a API key. `EMAIL_FROM` precisa ser um remetente desse domínio verificado, por exemplo `Thiago Cervi <contato@seudominio>`; `EMAIL_REPLY_TO` pode ser contato.energystudio@gmail.com.
+2. **Supabase**: aplicar `supabase/email-pos-compra.sql` no SQL Editor do projeto.
+3. **Supabase**: cadastrar os segredos da Edge Function `kiwify-webhook`: `RESEND_API_KEY`, `EMAIL_FROM` e `EMAIL_REPLY_TO` (além dos que já existem: `KIWIFY_WEBHOOK_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
+4. **Supabase**: publicar a função `kiwify-webhook` atualizada (com `index.ts` + `email-pos-compra.js`).
+5. **Kiwify**: marcar o webhook nos 4 produtos (Mapa, Matriz, Matriz Completa e Guardião da Alma), para a venda de cada um chegar na função.
+6. **Teste real**: uma compra de teste de cada produto, conferindo o e-mail recebido, o link certo e que reenviar o mesmo webhook não manda o e-mail de novo. Conferir também a linha em `pos_compra_emails` com status `sent`.
+
 ---
 
 PROMPT COMPLETO — IMPLEMENTAR A MATRIZ DO GUARDIÃO NA PÁGINA EXISTENTE

@@ -5,6 +5,8 @@
  *   vT6ZxZd = Mapa do Guardião R$ 37 (comportamento original, sem mudança)
  *   A1j4VR7 = Matriz do Guardião R$ 47
  *   3haMo9z = Matriz do Guardião Completa R$ 89
+ *   7bCMsMJ = Guardião da Alma R$ 647 (sessão; grava a compra igual aos demais
+ *             e recebe o e-mail pós-compra com a página da sessão)
  * A Completa também é order bump do Mapa: na Kiwify o order bump gera evento
  * próprio, com o checkout_link do produto do bump, então cada compra (Mapa e
  * Completa) chega num evento separado e é gravada separada pela mesma RPC
@@ -12,11 +14,22 @@
  * checkout_code. É esse código que tem_acesso_matriz() (supabase/matriz.sql)
  * usa para liberar cada versão.
  *
- * PASSO MANUAL DO THIAGO no painel da Kiwify: se o webhook estiver configurado
- * para enviar só o produto Mapa, incluir também os produtos Matriz (R$ 47) e
- * Matriz Completa (R$ 89) nesse webhook. Sem isso, a venda da Matriz não chega
- * aqui e o acesso não libera, mesmo com este código publicado.
+ * No painel da Kiwify, este webhook precisa estar marcado nos 4 produtos
+ * acima. Sem isso, a venda do produto não chega aqui e o acesso/e-mail não
+ * acontece, mesmo com este código publicado.
+ *
+ * E-MAIL PÓS-COMPRA (Resend): compra aprovada dos 4 produtos dispara e-mail
+ * com o link certo de cada um (templates em email-pos-compra.js). A linha de
+ * controle em public.pos_compra_emails (supabase/email-pos-compra.sql) é
+ * reivindicada ANTES do envio, então webhook repetido não duplica e-mail.
+ * Falha de e-mail NUNCA impede a liberação da compra: ela é registrada como
+ * 'failed' e o webhook responde ok. Segredos só por ambiente, sem valor no
+ * código: RESEND_API_KEY, EMAIL_FROM, EMAIL_REPLY_TO. Passo manual completo
+ * em MATRIZ-DO-GUARDIAO.md, seção "E-mail pós-compra".
  */
+import {
+  montarEmailPosCompra, podeEnviarAposReivindicacao, produtoPosCompra, resultadoEmail, SUPORTE,
+} from "./email-pos-compra.js";
 const encoder = new TextEncoder();
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -35,11 +48,78 @@ async function signed(token, signature, raw, parsed) {
   }
   return accepted === 1;
 }
+async function rpc(base, serviceKey, nome, args) {
+  const r = await fetch(base + "/rest/v1/rpc/" + nome, {
+    method: "POST",
+    headers: {"content-type":"application/json","apikey":serviceKey,"authorization":"Bearer "+serviceKey},
+    body: JSON.stringify(args),
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!r.ok) throw new Error(nome + "_http_" + r.status);
+  return await r.json();
+}
+// Envia o e-mail pós-compra sem nunca lançar: qualquer falha vira resultado
+// registrado ('failed') e a liberação da compra segue valendo.
+async function enviarEmailPosCompra({base, serviceKey, orderId, checkout, email, nome}) {
+  const produto = produtoPosCompra(checkout);
+  if (!produto) return "email_not_applicable";
+  let reivindicacao = null;
+  try {
+    reivindicacao = await rpc(base, serviceKey, "reivindicar_email_pos_compra", {
+      p_order_id: orderId, p_checkout_code: checkout, p_email: email, p_product_name: produto.nome
+    });
+  } catch (e) {
+    // SQL ainda não aplicado ou banco fora: não envia sem reivindicar
+    // (evita duplicar) e não bloqueia a compra.
+    console.error("pos_compra_email_claim_error", e instanceof Error ? e.message : "unknown");
+    return "email_claim_failed";
+  }
+  if (!podeEnviarAposReivindicacao(reivindicacao)) return resultadoEmail(reivindicacao, null);
+  let envio = {ok:false, id:null, erro:"unknown"};
+  try {
+    const apiKey = Deno.env.get("RESEND_API_KEY");
+    const from = Deno.env.get("EMAIL_FROM");
+    const replyTo = Deno.env.get("EMAIL_REPLY_TO") || SUPORTE;
+    if (!apiKey || !from) throw new Error("email_not_configured");
+    const mensagem = montarEmailPosCompra(checkout, nome);
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "authorization": "Bearer " + apiKey,
+        // Segunda proteção contra duplicar, além da linha reivindicada no banco.
+        "idempotency-key": "pos-compra-" + orderId + "-" + checkout
+      },
+      body: JSON.stringify({
+        from, to: [email], reply_to: replyTo,
+        subject: mensagem.subject, html: mensagem.html, text: mensagem.text
+      }),
+      signal: AbortSignal.timeout(12000)
+    });
+    const corpo = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error("resend_http_" + r.status);
+    envio = {ok:true, id: corpo && corpo.id ? String(corpo.id) : null, erro:null};
+  } catch (e) {
+    envio = {ok:false, id:null, erro: e instanceof Error ? e.message : "unknown"};
+    console.error("pos_compra_email_send_error", envio.erro);
+  }
+  try {
+    await rpc(base, serviceKey, "registrar_email_pos_compra", {
+      p_order_id: orderId, p_checkout_code: checkout,
+      p_status: envio.ok ? "sent" : "failed",
+      p_provider_message_id: envio.id, p_error: envio.erro
+    });
+  } catch (e) {
+    console.error("pos_compra_email_record_error", e instanceof Error ? e.message : "unknown");
+  }
+  return resultadoEmail(reivindicacao, envio);
+}
 Deno.serve(async req => {
   const secret = Deno.env.get("KIWIFY_WEBHOOK_TOKEN");
   const base = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if(req.method === "GET") return json({webhook:"kiwify",status:secret&&base&&serviceKey?"ready":"not_configured"});
+  if(req.method === "GET") return json({webhook:"kiwify",status:secret&&base&&serviceKey?"ready":"not_configured",
+    email_pos_compra: Deno.env.get("RESEND_API_KEY")&&Deno.env.get("EMAIL_FROM")?"configured":"not_configured"});
   if(req.method !== "POST") return json({error:"method_not_allowed"},405);
   if(!secret || !base || !serviceKey) return json({error:"not_configured"},503);
   if(!(req.headers.get("content-type")||"").toLowerCase().includes("application/json"))
@@ -62,8 +142,8 @@ Deno.serve(async req => {
       || ["refunded","chargedback","chargeback"].includes(status)) next="revoked";
   if(!next) return json({ok:true,result:"event_ignored"});
   const checkout = String(body.checkout_link||"").split("?")[0].split("/").pop();
-  // Mapa R$ 37, Matriz R$ 47 e Matriz Completa R$ 89 (ver cabeçalho).
-  if(!["vT6ZxZd","A1j4VR7","3haMo9z"].includes(checkout))
+  // Mapa R$ 37, Matriz R$ 47, Matriz Completa R$ 89 e Guardião da Alma R$ 647.
+  if(!["vT6ZxZd","A1j4VR7","3haMo9z","7bCMsMJ"].includes(checkout))
     return json({ok:true,result:"different_checkout"});
   const orderId = String(body.order_id||"");
   const customer = body.Customer && typeof body.Customer==="object" ? body.Customer : {};
@@ -86,7 +166,16 @@ Deno.serve(async req => {
       console.error("kiwify_database_error",r.status);
       return json({error:"database_unavailable"},503);
     }
-    return json({ok:true,result:await r.json()});
+    const resultado = await r.json();
+    // Compra liberada primeiro; e-mail depois, sem bloquear a liberação.
+    let emailResultado = "email_not_applicable";
+    if(next === "paid") {
+      emailResultado = await enviarEmailPosCompra({
+        base, serviceKey, orderId, checkout, email,
+        nome: customer.full_name || customer.name || customer.first_name || ""
+      });
+    }
+    return json({ok:true,result:resultado,email:emailResultado});
   } catch(e) {
     console.error("kiwify_handler_error",e instanceof Error?e.name:"unknown");
     return json({error:"temporary_error"},503);
