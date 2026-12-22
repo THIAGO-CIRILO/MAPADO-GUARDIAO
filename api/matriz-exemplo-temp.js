@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 const { calcularMatriz, montarPaginas, validarEntrada } = require('./_matriz.js');
 const { renderMatrizPdf } = require('./_matriz_pdf.js');
-const { sintetizarComBiblioteca, consultasMatriz } = require('./_matriz_biblioteca.js');
+const { sintetizarComBiblioteca, consultasMatriz, montarPrompt } = require('./_matriz_biblioteca.js');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -41,6 +41,35 @@ module.exports = async function handler(req, res) {
       }
       return res.status(200).json({ ok: true, tem_chave_biblioteca: !!key, tem_chave_ia: !!process.env.ANTHROPIC_API_KEY,
         flag: process.env.MATRIZ_IA_BIBLIOTECA || null, resultados, ms_total: Date.now() - inicio });
+    }
+
+    if (etapa === 'debug-ia') {
+      const queries = consultasMatriz(entrada, calculos);
+      const base = process.env.SUPABASE_URL, anonKey = process.env.SUPABASE_ANON_KEY, key = process.env.BIBLIOTECA_RPC_SECRET;
+      const refs = [];
+      for (const q of queries) {
+        const r = await fetch(base + '/rest/v1/rpc/biblioteca_buscar_contexto', {
+          method: 'POST', headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...q, p_chave: key }), signal: AbortSignal.timeout(8000) });
+        if (!r.ok) continue;
+        for (const row of await r.json()) {
+          if (refs.length >= 6) break;
+          refs.push({ title: row.titulo, author: row.autor, page: row.pagina, snippet: String(row.trecho||'').slice(0,1200), category: row.categoria });
+        }
+      }
+      const prompt = montarPrompt(entrada, calculos, refs);
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 900,
+          messages: [{ role: 'user', content: prompt }] }), signal: AbortSignal.timeout(60000) });
+      const txt = await r.text();
+      let j = null; try { j = JSON.parse(txt); } catch {}
+      const texto = j ? (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n') : '';
+      return res.status(200).json({ ok: true, refs: refs.map(x=>({titulo:x.title,pagina:x.page})),
+        prompt_chars: prompt.length, ia_status: r.status, ia_erro: r.ok ? null : txt.slice(0,500),
+        usage: j && j.usage, stop_reason: j && j.stop_reason, texto_chars: texto.length,
+        tem_trava: /\btrav\w*/i.test(texto), tem_escondido: /o escondido/i.test(texto),
+        sintese: texto || null, ms_total: Date.now() - inicio });
     }
     if (etapa === 'sintese') {
       const sintese = await sintetizarComBiblioteca({ entrada, calculos }).catch(e => { console.log('exemplo sintese erro', e && e.message); return null; });
