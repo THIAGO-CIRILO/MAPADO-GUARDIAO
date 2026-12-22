@@ -17,7 +17,8 @@ test('desligado por padrão: sem flag, nenhuma chamada', async () => {
 test('consultas miram Guardião, área e prosperidade', () => {
   const qs = consultasMatriz(entrada, calculos);
   assert.ok(qs.some(q => q.p_consulta.includes('Agradador') && q.p_categoria === 'metodo'));
-  assert.ok(qs.some(q => q.p_consulta.includes('prosperidade')));
+  assert.ok(qs.some(q => q.p_consulta.includes('cobro'))); // cena dela entra na busca
+  assert.ok(qs.some(q => q.p_consulta.includes('perder'))); // receio dela entra na busca
   assert.ok(qs.length <= 6);
 });
 
