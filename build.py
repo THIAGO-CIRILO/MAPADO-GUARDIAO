@@ -213,7 +213,7 @@ with ThreadPoolExecutor(max_workers=6) as pool:
     saved_photos = [r for r in pool.map(download_photo, photo_ids.items()) if r]
 print('Photographic assets saved at build:',len(saved_photos),'of',len(photo_ids))
 # Private knowledge library: static admin shell, protected by Supabase auth + database RLS.
-for filename in ("biblioteca.html", "biblioteca.js", "recuperacao.html", "recuperacao.js", "recuperacao-manual.js"):
+for filename in ("biblioteca.html", "biblioteca.js", "biblioteca-importar.html", "recuperacao.html", "recuperacao.js", "recuperacao-manual.js"):
     src = root / filename
     if not src.is_file():
         raise SystemExit("Missing library asset: " + filename)
