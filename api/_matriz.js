@@ -343,7 +343,7 @@ function posicao(lon) {
   const grau = ((lon % 30) + 30) % 30;
   const g = Math.floor(grau), min = Math.floor((grau - g) * 60);
   return { signo: SIGNOS[idx], signoIndice: idx, elemento: ELEMENTO_SIGNO[idx],
-    grau: Number(grau.toFixed(2)), grauTexto: g + '°' + String(min).padStart(2, '0') + '′' };
+    grau: Number(grau.toFixed(2)), grauTexto: g + '°' + String(min).padStart(2, '0') + "'" };
 }
 function astrologia(e) {
   const b = parseDate(e.nascimento);

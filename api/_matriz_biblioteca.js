@@ -132,7 +132,8 @@ async function sintetizarComBiblioteca({ entrada, calculos, fetchImpl = fetch } 
     });
     if (!response.ok) return null;
     const data = await response.json();
-    const texto = plain((data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n'));
+    const texto = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n')
+      .split(/\n\s*\n/).map(plain).filter(Boolean).join('\n\n');
     if (texto.length < 200 || texto.length > 3400 || RE_PROIBIDA.test(texto) || /o escondido/i.test(texto)) return null;
     return { texto, referencias: refs.map(r => ({ titulo: r.title, pagina: r.page })) };
   } catch {

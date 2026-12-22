@@ -100,7 +100,7 @@ module.exports = async function handler(req, res) {
     // Falha aqui nunca bloqueia a leitura determinística.
     const sintese = await sintetizarComBiblioteca({ entrada, calculos }).catch(() => null);
     if (sintese && Array.isArray(paginas[0]?.blocos))
-      paginas[0].blocos.unshift({ label: 'SÍNTESE DA SUA MATRIZ', texto: sintese.texto });
+      paginas[0].blocos.unshift({ label: 'SÍNTESE DA SUA MATRIZ', texto: sintese.texto, destaque: true });
 
     const id = await rpc('salvar_matriz', {
       p_versao: versao, p_entrada: entrada, p_calculos: calculos, p_paginas: paginas

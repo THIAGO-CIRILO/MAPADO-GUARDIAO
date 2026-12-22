@@ -12,7 +12,7 @@ const C = {
   paper: '#FFFCF7', white: '#FFFFFF', beige: '#F7F1E9'
 };
 const W = 595.28, H = 841.89, M = 42, CW = W - 2 * M;
-const plain = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+const plain = v => String(v == null ? '' : v).split(/\n\s*\n/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n\n');
 
 function renderMatrizPdf({ paginas, nome, versao }) {
   const total = paginas.length;
@@ -77,10 +77,13 @@ function renderMatrizPdf({ paginas, nome, versao }) {
     y += 16 * escala;
 
     const blocos = pagina.blocos || [];
+    const destaque = blocos.find(b => b.destaque);
+    const demais = blocos.filter(b => b !== destaque);
+    if (destaque) { card.top = y; y += card(destaque.label, destaque.texto, M, CW) + 12 * escala; }
     if (pagina.colunas === 2) {
       const gap = 12 * escala, w = (CW - gap) / 2;
-      for (let i = 0; i < blocos.length; i += 2) {
-        const par = blocos.slice(i, i + 2);
+      for (let i = 0; i < demais.length; i += 2) {
+        const par = demais.slice(i, i + 2);
         const alturas = par.map((b, j) => {
           const c = card; c.top = y;
           // mede sem desenhar: usa a mesma conta do card
@@ -95,7 +98,7 @@ function renderMatrizPdf({ paginas, nome, versao }) {
         y += h + 12 * escala;
       }
     } else {
-      for (const b of blocos) {
+      for (const b of demais) {
         card.top = y;
         y += card(b.label, b.texto, M, CW) + 12 * escala;
       }
