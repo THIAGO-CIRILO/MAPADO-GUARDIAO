@@ -141,16 +141,25 @@ button:disabled{opacity:.45;cursor:not-allowed}button.ghost{background:transpare
         const b = pacote[idx];
         status('Importando ' + (idx+1) + '/' + pacote.length + ': ' + b.titulo + ' · importados ' + importados + ' · trechos ' + trechos);
         const existente = ensure(await db.from('biblioteca_livros')
-          .select('id,situacao').eq('sha256', b.sha256).maybeSingle());
+          .select('id,situacao,storage_path').eq('sha256', b.sha256).maybeSingle());
         if (existente && existente.situacao === 'pronto') {
           pulados++; log('Já pronto, pulado: ' + b.titulo);
         } else {
           const livroId = (existente && existente.id) || crypto.randomUUID();
+          const titulo = String(b.titulo || 'Sem título').slice(0, 250);
+          // storage_path é NOT NULL: sem arquivo armazenado, a /biblioteca usa
+          // o marcador 'somente-indice/<id>.pdf' (biblioteca.js). Reusa o do
+          // registro existente ao retomar.
           await upsertLivro({
-            id: livroId, titulo: String(b.titulo).slice(0, 250), autor: b.autor || '',
+            id: livroId, titulo: titulo, autor: b.autor || '',
             categoria: b.categoria || b.tema || 'biblioteca',
-            nome_arquivo: String(b.titulo).slice(0, 250), storage_path: null, sha256: b.sha256,
-            arquivo_armazenado: false, tamanho_bytes: 0, paginas: b.paginas || 1,
+            nome_arquivo: titulo,
+            storage_path: (existente && existente.storage_path) || ('somente-indice/' + livroId + '.pdf'),
+            sha256: b.sha256,
+            arquivo_armazenado: false,
+            tamanho_bytes: Math.max(1, b.trechos.reduce((s, t) => s + String(t.texto || '').length, 0)),
+            paginas: Math.max(1, b.paginas || 1),
+            total_trechos: b.trechos.length,
             situacao: 'processando', ativo: false
           });
           for (let k = 0; k < b.trechos.length; k += 200) {
