@@ -1,7 +1,7 @@
 'use strict';
 /* Síntese da Matriz com a biblioteca privada (livros do Thiago) + Claude.
  *
- * DESLIGADO por padrão: só roda com MATRIZ_IA_BIBLIOTECA=1 na Vercel,
+ * Ligado por Thiago em 2026-12-22 (MATRIZ_IA_BIBLIOTECA=1 na Vercel),
  * junto das variáveis que o Mapa já usa (ANTHROPIC_API_KEY,
  * BIBLIOTECA_RPC_SECRET, SUPABASE_URL, SUPABASE_ANON_KEY).
  * Motivo: a Matriz hoje é 100% determinística (custo zero por geração);
@@ -34,28 +34,84 @@ function padroesDaPessoa(entrada, calculos) {
   };
 }
 
-const palavrasChave = texto => plain(texto).split(/\s+/).filter(w => w.length > 4).slice(0, 6).join(' ');
+/* A busca do banco (websearch_to_tsquery) junta termos com AND: frase
+ * longa da cena retorna zero e só o método entrava. Por isso as
+ * consultas profundas são pares curtos de termos do padrão (2 termos
+ * que coexistem nos livros), mais uma consulta OR de rede de segurança.
+ * Assim os livros do cerebro e as transcrições do Zoom aparecem no
+ * cruzamento, não só os trechos do método. */
+const semAcento = s => plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const STOP = new Set(('para com sem que nao uma uns umas dos das pelo pela pelos pelas isso essa esse este esta ' +
+  'como mais menos muito pouco quando onde porque quero querendo ficar fico fica estou esta sao ser ter ' +
+  'meu minha meus minhas dela dele elas eles voce voces gente coisa coisas todo toda todos todas outro outra ' +
+  'sobre entre depois antes sempre nunca ainda assim entao tambem ja so ao aos na no nas nos em de do da e ou ' +
+  'me te se lhe num numa').split(' '));
+const termosCurtos = (texto, max = 3) => {
+  const vistos = new Set(), out = [];
+  for (const w of plain(texto).toLowerCase().split(/[^a-zà-ÿ]+/)) {
+    if (w.length < 5 || STOP.has(semAcento(w)) || vistos.has(w)) continue;
+    vistos.add(w); out.push(w);
+    if (out.length >= max) break;
+  }
+  return out;
+};
+
+/* Pares profundos por Guardião: o tema por trás do padrão, em termos
+ * que os livros e as falas do Thiago realmente usam. */
+const TEMAS_GUARDIAO = {
+  'o agradador': ['aprovação pertencimento', 'rejeição abandono', 'culpa vínculo'],
+  'o perfeito': ['perfeição medo', 'erro culpa', 'controle exigência'],
+  'o vigia': ['medo perigo', 'controle segurança', 'vigilância ameaça'],
+  'o carregador': ['peso responsabilidade', 'culpa família', 'cansaço descanso'],
+  'o adiador': ['medo começar', 'adiar decisão', 'tempo espera'],
+  'o que precisa provar': ['reconhecimento valor', 'provar merecimento', 'aprovacao desempenho'],
+  'o invisivel': ['invisibilidade reconhecimento', 'medo exposição', 'vergonha olhar'],
+  'o distante': ['distância vínculo', 'medo intimidade', 'abandono proteção']
+};
+/* Sinais nas cenas/receio dela viram pares do tema concreto. */
+const SINAIS = [
+  [/cobr|preco|dinheiro|cliente|vender|valor/, ['dinheiro culpa', 'preço valor', 'receber merecimento']],
+  [/cansad|exaust|descans|sustent/, ['cansaço descanso', 'peso responsabilidade']],
+  [/perder|rejeic|abandon|vinculo|agradar/, ['rejeição abandono', 'aprovação pertencimento']],
+  [/medo|receio|insegur/, ['medo rejeicao']],
+  [/familia|mae|pai|filho/, ['culpa família', 'lealdade família']],
+  [/trabalho|empresa|negocio|equipe/, ['reconhecimento valor', 'limite reconhecimento']],
+  [/amor|relacionamento|parceiro|marido/, ['vínculo abandono', 'amor pertencimento']]
+];
+const TEMAS_AREA = {
+  dinheiro: ['dinheiro merecimento', 'prosperidade abundância'],
+  trabalho: ['reconhecimento valor', 'prosperidade abundância'],
+  amor: ['amor pertencimento', 'vínculo abandono'],
+  familia: ['culpa família', 'lealdade família'],
+  saude: ['corpo cansaço', 'descanso cuidado']
+};
 
 function consultasMatriz(entrada, calculos) {
   const p = padroesDaPessoa(entrada, calculos);
   const queries = [];
-  const add = (text, category, limit = 2) => {
+  const add = (text, category, limit = 2, origem = 'profunda') => {
     const q = plain(text).slice(0, 180);
-    if (q.length > 1 && !queries.some(x => x.p_consulta === q && x.p_categoria === category))
-      queries.push({ p_consulta: q, p_categoria: category, p_limite: limit });
+    if (q.length > 1 && !queries.some(x => x.p_consulta === q))
+      queries.push({ p_consulta: q, p_categoria: category, p_limite: limit, origem });
   };
-  // 1) o padrão nomeado pelo método (Guardião dela)
-  if (p.guardiao) add('"' + p.guardiao.replace(/[^\p{L}\p{N} ]/gu, ' ') + '"', 'metodo', 2);
-  // 2) a cena concreta que ela marcou, cruzada com a biblioteca profunda
-  if (p.cenas[0]) add(palavrasChave(p.cenas[0]), null, 2);
-  if (p.cenas[1]) add(palavrasChave(p.cenas[1]), 'metodo', 1);
-  // 3) o receio e o desejo: onde o padrão aperta e para onde ela quer ir
-  if (p.receio) add(palavrasChave(p.receio), null, 2);
-  if (p.querMudar) add(palavrasChave(p.querMudar) + ' potencial', null, 2);
-  // 4) área da vida e prosperidade como repertório de fundo
-  if (p.area) add(p.area + ' potencial proteção', 'metodo', 1);
-  add('prosperidade potencial propósito', null, 1);
-  return queries.slice(0, 6);
+  // 1) o padrão nomeado pelo método (Guardião dela): no máximo 2 trechos
+  if (p.guardiao) add('"' + p.guardiao.replace(/[^\p{L}\p{N} ]/gu, ' ') + '"', 'metodo', 2, 'metodo');
+  // 2) camada profunda do Guardião nos livros/transcrições (pares curtos)
+  for (const par of (TEMAS_GUARDIAO[semAcento(p.guardiao)] || []).slice(0, 2)) add(par, null, 2);
+  // 3) sinais concretos das cenas, receio e desejo dela
+  const textoDela = semAcento([p.cenas.join(' '), p.receio, p.querMudar, p.pergunta].join(' '));
+  let sinais = 0;
+  for (const [re, pares] of SINAIS) {
+    if (sinais >= 2) break;
+    if (re.test(textoDela)) { add(pares[0], null, 2); sinais++; }
+  }
+  // 4) termos curtos da própria cena: par preciso + rede OR de segurança
+  const termos = termosCurtos(p.cenas[0] + ' ' + p.receio, 3);
+  if (termos.length >= 2) add(termos.slice(0, 2).join(' '), null, 2);
+  if (termos.length >= 3) add(termos.join(' or '), null, 2);
+  // 5) área da vida e prosperidade como repertório de fundo
+  for (const par of (TEMAS_AREA[semAcento(p.area)] || ['prosperidade abundância']).slice(0, 1)) add(par, null, 2);
+  return queries.slice(0, 8);
 }
 
 async function buscarTrechos(queries, fetchImpl) {
@@ -64,21 +120,39 @@ async function buscarTrechos(queries, fetchImpl) {
   const settled = await Promise.allSettled(queries.map(q => fetchImpl(base + '/rest/v1/rpc/biblioteca_buscar_contexto', {
     method: 'POST',
     headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...q, p_chave: key }),
+    body: JSON.stringify({ p_consulta: q.p_consulta, p_categoria: q.p_categoria, p_limite: q.p_limite, p_chave: key }),
     signal: AbortSignal.timeout(3200)
   }).then(async r => { if (!r.ok) throw new Error('Biblioteca indisponível'); return r.json(); })));
-  const seen = new Set(), refs = [];
-  for (const s of settled) {
-    if (s.status !== 'fulfilled' || !Array.isArray(s.value)) continue;
-    for (const row of s.value) {
-      const snippet = plain(row.trecho).slice(0, 1200), title = plain(row.titulo).slice(0, 200);
-      const id = row.trecho_id || title + ':' + row.pagina + ':' + snippet.slice(0, 60);
-      if (!snippet || !title || seen.has(String(id))) continue;
-      seen.add(String(id));
-      refs.push({ title, author: plain(row.autor).slice(0, 100), page: Number(row.pagina) || 0, snippet, category: row.categoria });
-      if (refs.length >= 6) return refs;
+  // Diversidade de fontes: método entra com no máximo 2 dos 7 trechos;
+  // o resto vem das consultas profundas (livros/transcrições), em rodízio
+  // entre consultas e no máximo 2 trechos do mesmo título.
+  const porConsulta = queries.map((q, i) => ({
+    origem: q.origem || (q.p_categoria === 'metodo' ? 'metodo' : 'profunda'),
+    rows: settled[i].status === 'fulfilled' && Array.isArray(settled[i].value) ? settled[i].value : []
+  }));
+  const seen = new Set(), porTitulo = new Map(), refs = [];
+  const pegar = (grupo, teto) => {
+    let progresso = true;
+    while (refs.length < teto && progresso) {
+      progresso = false;
+      for (const c of grupo) {
+        if (refs.length >= teto) break;
+        while (c.rows.length) {
+          const row = c.rows.shift();
+          const snippet = plain(row.trecho).slice(0, 1200), title = plain(row.titulo).slice(0, 200);
+          const id = String(row.trecho_id || title + ':' + row.pagina + ':' + snippet.slice(0, 60));
+          if (!snippet || !title || seen.has(id) || (porTitulo.get(title) || 0) >= 2) continue;
+          seen.add(id); porTitulo.set(title, (porTitulo.get(title) || 0) + 1);
+          refs.push({ title, author: plain(row.autor).slice(0, 100), page: Number(row.pagina) || 0, snippet, category: row.categoria, origem: c.origem });
+          progresso = true;
+          break;
+        }
+      }
     }
-  }
+  };
+  pegar(porConsulta.filter(c => c.origem === 'metodo'), 2);
+  pegar(porConsulta.filter(c => c.origem !== 'metodo'), 7);
+  if (refs.length < 7) pegar(porConsulta, 7); // completa com o que houver
   return refs;
 }
 
@@ -143,4 +217,4 @@ async function sintetizarComBiblioteca({ entrada, calculos, fetchImpl = fetch } 
   }
 }
 
-module.exports = { sintetizarComBiblioteca, consultasMatriz, montarPrompt, padroesDaPessoa };
+module.exports = { sintetizarComBiblioteca, consultasMatriz, montarPrompt, padroesDaPessoa, buscarTrechos };
