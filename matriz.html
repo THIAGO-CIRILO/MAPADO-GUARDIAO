@@ -273,6 +273,23 @@ p{margin:0 0 16px}
   .mz-acesso{margin-top:28px;padding:26px 20px}
   .mz-prints{gap:10px}
 }
+
+/* correcao 22/12: sem repeticao de preco, mockups contidos no mobile */
+.mz-venda{max-width:100%;overflow-x:clip}
+.mz-venda img{max-width:100%;height:auto}
+.mz-venda figure,.mz-venda .mz-hero-card,.mz-venda .mz-band,.mz-venda .mz-oferta{min-width:0;max-width:100%}
+.mz-hero-card{overflow:hidden}
+.mz-hero,.mz-prints figure,.mz-atlas figure{overflow:hidden;min-width:0}
+.mz-hero img,.mz-prints img,.mz-atlas img{width:100%;max-width:100%;height:auto;display:block}
+.mz-hero img{max-width:300px;margin-left:auto;margin-right:auto}
+.mz-prints,.mz-atlas,.mz-ofertas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mz-atlas{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mz-ofertas{grid-template-columns:minmax(0,1fr)}
+@media(min-width:640px){.mz-ofertas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.mz-venda .mz-thumb{max-width:100%}
+.mz-thiago img{max-width:100%}
+.mz-preco-linha{background:none;border:0;border-radius:0;padding:0;align-self:center;text-align:center;line-height:1.5}
+.mz-preco-linha span{font-weight:400;font-size:15px}
 </style>
 </head>
 <body>
@@ -289,11 +306,10 @@ p{margin:0 0 16px}
   <h1>Em poucos minutos, descubra onde a sua <em>prosperidade</em> está guardada — e como acessar todo o potencial que o seu Guardião guarda.</h1>
   <p class="mz-quote">“Já sei muita coisa ruim sobre mim. Quero saber as boas.”</p>
   <p class="mz-lead">Prosperidade aqui não é só ganhar mais. É a sua vida do tamanho de quem você já é por dentro: ocupar o seu lugar, receber pelo que você entrega e parar de viver cansada sustentando uma vida que ficou pequena.</p>
-  <p class="mz-hero-preco"><strong>Matriz do Guardião · 11x de R$ 5,22 ou R$ 47 à vista</strong><span>Poucos minutos de perguntas · PDF personalizado na hora</span></p>
   </div>
   <div class="mz-cta">
     <a class="mz-btn" href="https://pay.kiwify.com.br/A1j4VR7">Quero a minha Matriz do Guardião</a>
-    <p class="mz-preco-linha">11x de R$ 5,22 ou R$ 47 à vista</p>
+    <p class="mz-preco-linha">11x de R$ 5,22 ou R$ 47 à vista<br><span>Poucos minutos de perguntas · PDF personalizado na hora</span></p>
     <a class="mz-btn mz-btn-ghost" href="#criar">Já tenho acesso, criar a minha</a>
   </div>
   <div class="mz-hero-card">
