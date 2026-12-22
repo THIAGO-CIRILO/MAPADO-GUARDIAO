@@ -4,6 +4,7 @@
 // Produtos: Matriz R$ 47 (checkout A1j4VR7) e Completa R$ 89 (3haMo9z).
 const { calcularMatriz, montarPaginas, validarEntrada } = require('./_matriz.js');
 const { renderMatrizPdf } = require('./_matriz_pdf.js');
+const { sintetizarComBiblioteca } = require('./_matriz_biblioteca.js');
 
 const CHECKOUTS = { matriz: 'A1j4VR7', completa: '3haMo9z' };
 
@@ -93,6 +94,13 @@ module.exports = async function handler(req, res) {
     const esperado = versao === 'completa' ? 20 : 15;
     if (!Array.isArray(paginas) || paginas.length !== esperado)
       return res.status(503).json({ erro: 'Não consegui montar sua leitura agora. Tente novamente em alguns minutos.' });
+
+    // Síntese com a biblioteca privada: desligada por padrão
+    // (MATRIZ_IA_BIBLIOTECA=1 na Vercel liga; ver _matriz_biblioteca.js).
+    // Falha aqui nunca bloqueia a leitura determinística.
+    const sintese = await sintetizarComBiblioteca({ entrada, calculos }).catch(() => null);
+    if (sintese && Array.isArray(paginas[0]?.blocos))
+      paginas[0].blocos.unshift({ label: 'SÍNTESE DA SUA MATRIZ', texto: sintese.texto });
 
     const id = await rpc('salvar_matriz', {
       p_versao: versao, p_entrada: entrada, p_calculos: calculos, p_paginas: paginas
