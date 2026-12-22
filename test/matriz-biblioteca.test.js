@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { sintetizarComBiblioteca, consultasMatriz } = require('../api/_matriz_biblioteca.js');
 
-const entrada = { nomeUso: 'Mariana', pergunta: 'Quero ganhar mais sem viver cansada', querMudar: 'cobrar pelo que entrego', receio: 'perder clientes', area: 'dinheiro' };
+const entrada = { cenas: ['cobro menos para nao perder a cliente', 'entrego mais do que combinei e fico cansada'], nomeUso: 'Mariana', pergunta: 'Quero ganhar mais sem viver cansada', querMudar: 'cobrar pelo que entrego', receio: 'perder clientes', area: 'dinheiro' };
 const calculos = { guardiaoPrincipal: { nome: 'O Agradador' }, numerologia: { caminhoVida: 8 } };
 
 test('desligado por padrão: sem flag, nenhuma chamada', async () => {
@@ -18,7 +18,7 @@ test('consultas miram Guardião, área e prosperidade', () => {
   const qs = consultasMatriz(entrada, calculos);
   assert.ok(qs.some(q => q.p_consulta.includes('Agradador') && q.p_categoria === 'metodo'));
   assert.ok(qs.some(q => q.p_consulta.includes('prosperidade')));
-  assert.ok(qs.length <= 5);
+  assert.ok(qs.length <= 6);
 });
 
 test('ligado: busca trechos, chama IA e devolve síntese validada', async () => {
