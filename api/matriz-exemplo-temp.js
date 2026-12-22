@@ -82,7 +82,7 @@ module.exports = async function handler(req, res) {
     console.log('exemplo paginas ms', Date.now() - inicio, paginas.length);
     const texto = req.body && req.body.sintese_texto;
     if (texto && Array.isArray(paginas[0]?.blocos))
-      paginas[0].blocos.unshift({ label: 'SÍNTESE DA SUA MATRIZ', texto: String(texto) });
+      paginas[0].blocos.unshift({ label: 'SÍNTESE DA SUA MATRIZ', texto: String(texto), destaque: true });
     const pdf = await renderMatrizPdf({ paginas, nome: entrada.nomeUso || entrada.nomeNascimento, versao: 'matriz' });
     console.log('exemplo pdf ms', Date.now() - inicio);
     return res.status(200).json({ ok: true, paginas: paginas.length, ms_total: Date.now() - inicio,
