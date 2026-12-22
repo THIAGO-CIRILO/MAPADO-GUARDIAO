@@ -76,7 +76,7 @@ module.exports = async function handler(req, res) {
       console.log('exemplo sintese ms', Date.now() - inicio, 'ok', !!sintese);
       return res.status(200).json({ ok: true, flag: process.env.MATRIZ_IA_BIBLIOTECA || null,
         modelo: process.env.ANTHROPIC_MODEL || null, sintese: sintese ? sintese.texto : null,
-        referencias: sintese ? sintese.referencias : [], ms_total: Date.now() - inicio });
+        referencias: sintese ? sintese.referencias : [], usage: sintese ? sintese.usage : null, ms_total: Date.now() - inicio });
     }
     const paginas = montarPaginas({ ...entrada, referencia }, calculos, 'matriz');
     console.log('exemplo paginas ms', Date.now() - inicio, paginas.length);
