@@ -1011,17 +1011,17 @@ function montarPaginas(entrada, calculos, versao) {
   if (!completa) blocosConvite.push(B('COMPLETE PARA A MATRIZ COMPLETA',
     'Você leu a Matriz do Guardião, de R$ 47. A Completa, de R$ 89, acrescenta o desenho da sua matriz de nascimento, a numerologia completa, o Guardião por área, karma e família e a astrologia com trânsitos, em 20 páginas. Para completar, você paga só a diferença de R$ 42 e recebe a leitura completa nova, com as suas respostas já aproveitadas.',
     { dias: 7, acao: 'complete para a Matriz Completa pagando a diferença de R$ 42' }));
-  blocosConvite.push(B('SESSÃO AO VIVO GUARDIÃO DA ALMA · R$ 495',
+  blocosConvite.push(B('SESSÃO AO VIVO GUARDIÃO DA ALMA · R$ 647',
     'Na sessão individual ao vivo, online, de 2 a 3 horas, a gente olha a sua cena de ' + area.rotulo + ' com a sua matriz aberta: reconhecer quem protege, escutar o que ele guarda e direcionar o passo novo, com o seu Caminho de Vida ' + numr.caminhoVida + ' e a sua missão ' + mz.missao.numero + ' (' + mz.missao.arcano.nome + ') na mesa. É o próximo passo para quem quer sair da leitura para a decisão acompanhada.',
     { guardiao: gArea, dias: 7, acao: 'escolha a data da sua sessão Guardião da Alma' }));
   blocosConvite.push(B('O QUE VOCÊ LEVA DA SESSÃO',
     'Você sai com o Guardião nomeado em cada área, a frase que ele repete, o plano de atualização com datas e a resposta preparada para a cena que hoje te segura. Seu ano pessoal ' + numr.anoPessoal + ' (' + c.momento.estacaoAlma.titulo.toLowerCase() + ') é a janela: decisão com acompanhamento rende mais que decisão sozinha no susto.',
-    { dias: 7, acao: 'reserve a sessão Guardião da Alma de R$ 495' }));
+    { dias: 7, acao: 'reserve a sessão Guardião da Alma de R$ 647' }));
   if (completa) blocosConvite.push(B('O QUE VOCÊ JÁ TEM NA MÃO',
     'Você já tem o desenho da sua matriz (centro ' + mz.centro.numero + ', ' + mz.centro.arcano.nome + '), os seus números, o Guardião de cada área e as janelas dos próximos 12 meses. A sessão usa esse material pronto e vai direto à cena de ' + area.rotulo + ' que você trouxe, sem começar do zero.',
     { guardiao: gArea, dias: 7, acao: 'leve esta leitura anotada para a sessão' }));
   blocosConvite.push(B('PRÓXIMO PASSO',
-    nome + ', o próximo passo é concreto: ' + (completa ? 'reserve a sessão ao vivo Guardião da Alma, de R$ 495, e traga esta leitura com as suas anotações dos sete dias.' : 'complete para a Completa pela diferença de R$ 42 ou reserve a sessão ao vivo Guardião da Alma, de R$ 495.') + ' A sua matriz já mostrou o caminho; agora é andar nele com data marcada.',
+    nome + ', o próximo passo é concreto: ' + (completa ? 'reserve a sessão ao vivo Guardião da Alma, de R$ 647, e traga esta leitura com as suas anotações dos sete dias.' : 'complete para a Completa pela diferença de R$ 42 ou reserve a sessão ao vivo Guardião da Alma, de R$ 647.') + ' A sua matriz já mostrou o caminho; agora é andar nele com data marcada.',
     { dias: 7, acao: 'marque o próximo passo ainda esta semana' }));
   paginas.push(pagina('MAPA DO GUARDIÃO DA ALMA', 'UM CONVITE, NÃO UMA OFERTA',
     nome + ', esta leitura termina com um convite direto, sem rodeio: continuar acompanhada, com a sua matriz aberta e a sua cena real na mesa.',

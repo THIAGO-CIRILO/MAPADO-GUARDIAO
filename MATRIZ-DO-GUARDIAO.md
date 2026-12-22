@@ -50,7 +50,7 @@ Você vai implementar, na página que já existe do Mapa do Guardião, um produt
 
 A) MAPA DO GUARDIÃO — R$ 37 (já existe, não mexer)
 Responde: quem é o Guardião dela e como ele segura a vida antiga.
-PDF atual de 15 páginas, nesta estrutura: capa com a pergunta dela e a resposta direta; como ler o mapa (vários Guardiões); Balança da Culpa e termômetro dos quatro elementos; tabela Reconhecer/Honrar/Atualizar com plano de 72 horas; Estação da Alma, setênio, ciclo pessoal, arcano pessoal e elementos; próximos meses (foco, o que fazer, um cuidado); as respostas dela lidas; como o Guardião entra em ação; as 12 áreas (casas); situações se o rumo mudar; prática de 5 minutos; sete dias para experimentar; convite para a sessão ao vivo de R$ 495.
+PDF atual de 15 páginas, nesta estrutura: capa com a pergunta dela e a resposta direta; como ler o mapa (vários Guardiões); Balança da Culpa e termômetro dos quatro elementos; tabela Reconhecer/Honrar/Atualizar com plano de 72 horas; Estação da Alma, setênio, ciclo pessoal, arcano pessoal e elementos; próximos meses (foco, o que fazer, um cuidado); as respostas dela lidas; como o Guardião entra em ação; as 12 áreas (casas); situações se o rumo mudar; prática de 5 minutos; sete dias para experimentar; convite para a sessão ao vivo de R$ 647.
 A Matriz segue ESTA MESMA estrutura visual e de escrita, trocando o conteúdo pelos capítulos dela.
 
 B) MATRIZ DO GUARDIÃO — R$ 47 (novo)
@@ -100,7 +100,7 @@ PDF de 20 páginas: o MESMO esqueleto de 15 páginas do PDF atual, na mesma orde
    j. O seu maior receio hoje (campo aberto curto)
    Se ela já fez o teste do Guardião ou já comprou o Mapa, reaproveite as respostas e o Guardião dela; não pergunte de novo.
 4. Ao enviar, o sistema calcula tudo (seção 3), faz as correlações (seção 4), gera os textos capítulo por capítulo (seção 5), monta o PDF no mesmo padrão visual do Mapa atual (seção 6), roda a conferência automática (seção 7) e entrega na área da cliente, com aviso por e-mail e WhatsApp com o link do PDF.
-5. Na última página do PDF e na área da cliente: quem comprou a Opção 1 recebe a oferta de completar para a Completa pagando a diferença; as duas versões terminam com o convite para a sessão ao vivo Guardião da Alma, R$ 495, igual à última página do PDF atual.
+5. Na última página do PDF e na área da cliente: quem comprou a Opção 1 recebe a oferta de completar para a Completa pagando a diferença; as duas versões terminam com o convite para a sessão ao vivo Guardião da Alma, R$ 647, igual à última página do PDF atual.
 
 ==================================================
 3. CÁLCULOS — CONTA FECHADA, NUNCA INVENTAR DADO
@@ -192,7 +192,7 @@ OPÇÃO 1 — MATRIZ DO GUARDIÃO (15 páginas, página por página igual ao PDF
 12. RECONHECER · HONRAR · ATUALIZAR: se a situação mudar de rumo, com SEU PLANO PARA AS PRÓXIMAS 72 HORAS
 13. UMA PRÁTICA DEPOIS DA LEITURA: cinco minutos para preparar sua resposta, minuto a minuto
 14. PARA LEVAR A LEITURA À PRÁTICA: sete dias para experimentar
-15. MAPA DO GUARDIÃO DA ALMA: um convite, não uma oferta — convite para completar para a Matriz Completa e para a sessão ao vivo de R$ 495
+15. MAPA DO GUARDIÃO DA ALMA: um convite, não uma oferta — convite para completar para a Matriz Completa e para a sessão ao vivo de R$ 647
 
 OPÇÃO 2 — MATRIZ DO GUARDIÃO COMPLETA (20 páginas, mesmo esqueleto, com 5 páginas a mais):
 1. SUA PERGUNTA DE AGORA: igual à página 1 da Opção 1, com Matriz do Guardião Completa e R$ 89
@@ -214,7 +214,7 @@ OPÇÃO 2 — MATRIZ DO GUARDIÃO COMPLETA (20 páginas, mesmo esqueleto, com 5 
 17. RECONHECER · HONRAR · ATUALIZAR: se a situação mudar de rumo, com plano de 72 horas
 18. UMA PRÁTICA DEPOIS DA LEITURA: cinco minutos para preparar sua resposta
 19. PARA LEVAR A LEITURA À PRÁTICA: sete dias para experimentar
-20. MAPA DO GUARDIÃO DA ALMA: um convite, não uma oferta — sessão ao vivo de R$ 495
+20. MAPA DO GUARDIÃO DA ALMA: um convite, não uma oferta — sessão ao vivo de R$ 647
 
 REGRA DE ESTRUTURA (não negociável): a ordem acima é a ordem do PDF atual do Mapa do Guardião que o Thiago aprovou. Não reordenar, não resumir páginas, não trocar por capítulos soltos por tema. A Opção 1 tem exatamente 15 páginas e a Completa exatamente 20, com as 5 páginas extras nas posições 4 a 8. O índice VÁ DIRETO AO PONTO da capa aponta para as páginas reais de cada versão.
 
