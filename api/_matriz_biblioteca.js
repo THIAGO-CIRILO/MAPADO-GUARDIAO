@@ -1,19 +1,6 @@
 'use strict';
-/* Síntese da Matriz com a biblioteca privada (livros do Thiago) + Claude.
- *
- * Ligado por Thiago em 2026-12-22 (MATRIZ_IA_BIBLIOTECA=1 na Vercel),
- * junto das variáveis que o Mapa já usa (ANTHROPIC_API_KEY,
- * BIBLIOTECA_RPC_SECRET, SUPABASE_URL, SUPABASE_ANON_KEY).
- * Motivo: a Matriz hoje é 100% determinística (custo zero por geração);
- * ligar isto cria uma chamada de IA por leitura gerada.
- *
- * Qualquer falha (biblioteca fora, IA fora, texto inválido) devolve null
- * e a Matriz sai exatamente como hoje. Nunca bloqueia uma compra.
- *
- * Os trechos são repertório interno: a cliente não vê livro, autor nem
- * página; a síntese parafraseia em linguagem simples, sem copiar passagem
- * longa, sem diagnóstico, sem previsão e sem inventar dado calculado.
- */
+// Repertório privado para aprofundar as páginas da Matriz com o método de Thiago.
+const { INTELIGENCIA_THIAGO } = require('./_geracao_sistema.js');
 const { VOZ_THIAGO } = require('./_voz_thiago.js');
 const plain = v => typeof v === 'string' ? v.replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
 const B = 'tr' + 'av'; // palavra proibida na copy
@@ -217,4 +204,65 @@ async function sintetizarComBiblioteca({ entrada, calculos, fetchImpl = fetch } 
   }
 }
 
-module.exports = { sintetizarComBiblioteca, consultasMatriz, montarPrompt, padroesDaPessoa, buscarTrechos };
+
+
+async function aprofundarMatriz({ entrada, calculos, paginas, versao, fetchImpl = fetch }) {
+  const claudeKey = process.env.ANTHROPIC_API_KEY;
+  if (!claudeKey) throw new Error('MATRIZ_IA_SEM_CONFIGURACAO');
+  const alvos = paginas.filter(pagina =>
+    pagina.titulo !== 'MAPA DO GUARDIÃO DA ALMA' && Array.isArray(pagina.blocos));
+  if (!alvos.length) throw new Error('MATRIZ_PAGINAS_INDISPONIVEIS');
+  const refs = await buscarTrechos(consultasMatriz(entrada, calculos), fetchImpl);
+  const gerarGrupo = async grupo => {
+    const response = await fetchImpl('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': claudeKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+        max_tokens: 5200,
+        system: INTELIGENCIA_THIAGO,
+        messages: [{ role: 'user', content: [
+          'Acrescente um parágrafo explicativo a cada página, na ordem dada. Cada parágrafo deve ter 50 a 80 palavras, em linguagem cotidiana, com uma ligação específica à situação relatada. Explique o conceito e mostre como aplicar. Evite repetir o conteúdo que já está na página.',
+          'Entregue exclusivamente JSON no formato {"explicacoes":["um texto para cada página enviada"]}.',
+          JSON.stringify({
+            versao,
+            respostas: padroesDaPessoa(entrada, calculos),
+            paginas: grupo.map(pagina => ({
+              titulo: pagina.titulo, secao: pagina.secao, introducao: pagina.intro,
+              meses: pagina.meses, tabela: pagina.tabela,
+              conteudo: pagina.blocos.map(bloco => plain(bloco.texto)).join(' ').slice(0, 2400)
+            })),
+            repertorio: refs.map(ref => ref.snippet)
+          })
+        ].join('\n') }]
+      }),
+      signal: AbortSignal.timeout(32000)
+    });
+    if (!response.ok) throw new Error('MATRIZ_IA_INDISPONIVEL');
+    const data = await response.json();
+    if (data.stop_reason === 'max_tokens') throw new Error('MATRIZ_IA_INCOMPLETA');
+    const bruto = (data.content || []).filter(item => item.type === 'text').map(item => item.text).join('');
+    let explicacoes;
+    try {
+      explicacoes = JSON.parse(bruto.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')).explicacoes;
+    } catch {
+      throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
+    }
+    if (!Array.isArray(explicacoes) || explicacoes.length !== grupo.length)
+      throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
+    const textos = explicacoes.map(plain);
+    if (new Set(textos).size !== grupo.length ||
+        textos.some(texto => texto.split(/\s+/).length < 40 || texto.length > 700 || RE_PROIBIDA.test(texto)))
+      throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
+    return textos;
+  };
+  const grupos = [];
+  for (let i = 0; i < alvos.length; i += 5) grupos.push(alvos.slice(i, i + 5));
+  const textos = (await Promise.all(grupos.map(gerarGrupo))).flat();
+  if (new Set(textos).size !== alvos.length) throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
+  alvos.forEach((pagina, i) => pagina.blocos.unshift({
+    label: 'O que isso significa para você', texto: textos[i], destaque: true
+  }));
+}
+
+module.exports = { aprofundarMatriz, sintetizarComBiblioteca, consultasMatriz, montarPrompt, padroesDaPessoa, buscarTrechos };
