@@ -125,7 +125,9 @@ async function sintetizarComBiblioteca({ entrada, calculos, fetchImpl = fetch } 
       headers: { 'Content-Type': 'application/json', 'x-api-key': claudeKey, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-        max_tokens: 900,
+        // O modelo pensa antes de escrever e esse pensamento conta no teto:
+        // com 900 a síntese voltava vazia (stop_reason max_tokens, 0 texto).
+        max_tokens: 4000,
         messages: [{ role: 'user', content: montarPrompt(entrada, calculos, refs) }]
       }),
       signal: AbortSignal.timeout(30000)
@@ -135,7 +137,7 @@ async function sintetizarComBiblioteca({ entrada, calculos, fetchImpl = fetch } 
     const texto = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n')
       .split(/\n\s*\n/).map(plain).filter(Boolean).join('\n\n');
     if (texto.length < 200 || texto.length > 3400 || RE_PROIBIDA.test(texto) || /o escondido/i.test(texto)) return null;
-    return { texto, referencias: refs.map(r => ({ titulo: r.title, pagina: r.page })) };
+    return { texto, referencias: refs.map(r => ({ titulo: r.title, pagina: r.page })), usage: data.usage || null, modelo: data.model || null };
   } catch {
     return null;
   }
