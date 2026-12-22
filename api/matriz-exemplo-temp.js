@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 const { calcularMatriz, montarPaginas, validarEntrada } = require('./_matriz.js');
 const { renderMatrizPdf } = require('./_matriz_pdf.js');
-const { sintetizarComBiblioteca } = require('./_matriz_biblioteca.js');
+const { sintetizarComBiblioteca, consultasMatriz } = require('./_matriz_biblioteca.js');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -23,6 +23,25 @@ module.exports = async function handler(req, res) {
     const inicio = Date.now();
     const calculos = calcularMatriz({ ...entrada, referencia });
     console.log('exemplo calculos ms', Date.now() - inicio);
+
+    if (etapa === 'debug') {
+      const queries = consultasMatriz(entrada, calculos);
+      const base = process.env.SUPABASE_URL, anonKey = process.env.SUPABASE_ANON_KEY, key = process.env.BIBLIOTECA_RPC_SECRET;
+      const resultados = [];
+      for (const q of queries) {
+        try {
+          const r = await fetch(base + '/rest/v1/rpc/biblioteca_buscar_contexto', {
+            method: 'POST', headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...q, p_chave: key }), signal: AbortSignal.timeout(8000) });
+          const txt = await r.text();
+          let n = null; try { const j = JSON.parse(txt); n = Array.isArray(j) ? j.length : j; } catch {}
+          resultados.push({ consulta: q.p_consulta, categoria: q.p_categoria, status: r.status, itens: n,
+            amostra: r.ok ? undefined : txt.slice(0, 300) });
+        } catch (e) { resultados.push({ consulta: q.p_consulta, erro: e.message }); }
+      }
+      return res.status(200).json({ ok: true, tem_chave_biblioteca: !!key, tem_chave_ia: !!process.env.ANTHROPIC_API_KEY,
+        flag: process.env.MATRIZ_IA_BIBLIOTECA || null, resultados, ms_total: Date.now() - inicio });
+    }
     if (etapa === 'sintese') {
       const sintese = await sintetizarComBiblioteca({ entrada, calculos }).catch(e => { console.log('exemplo sintese erro', e && e.message); return null; });
       console.log('exemplo sintese ms', Date.now() - inicio, 'ok', !!sintese);
