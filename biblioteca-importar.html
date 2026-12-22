@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Importação admin (temporária) | Biblioteca Campo Guardião</title>
+<style>
+:root{--orange:#F04A12;--brown:#351A14;--ink:#252321;--ivory:#F7F1E9;--paper:#FFFCF7;--line:#DDCEC2;--muted:#725E54}
+*[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.5}
+header{padding:22px max(5vw,18px);border-bottom:1px solid var(--line);background:var(--brown);color:var(--ivory)}
+header .top{max-width:900px;margin:auto}.kicker{color:#FFC4A7;font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:750}
+h1{font-size:clamp(24px,3.4vw,36px);line-height:1.1;margin:4px 0}h2{font-size:20px;margin:0 0 8px}p{margin:0 0 12px}
+main{max-width:900px;margin:26px auto 75px;padding:0 max(18px,2vw);display:grid;gap:20px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:22px;box-shadow:0 9px 24px #351A1408}
+.lead{color:var(--muted)}label{font-weight:650;font-size:13px;display:grid;gap:5px;color:var(--brown)}
+input{font:inherit;padding:10px 12px;border:1px solid #C7B8AB;border-radius:8px;background:white;min-width:0}
+input[type=file]{padding:12px;width:100%;border:2px dashed #C7B8AB}
+button{font:inherit;cursor:pointer;background:var(--orange);color:white;border:0;border-radius:9px;padding:11px 18px;font-weight:750}
+button:disabled{opacity:.45;cursor:not-allowed}button.ghost{background:transparent;color:var(--brown);border:1px solid var(--line)}
+.row{display:flex;align-items:end;gap:14px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}.row>.fit{flex:0 auto}
+.error{color:#A42F25;font-weight:700}.ok{color:#235640;font-weight:700}
+.progress{height:12px;background:#E9DDD3;border-radius:99px;overflow:hidden;margin:14px 0}.progress>i{height:100%;display:block;width:0;background:var(--orange);transition:width .2s}
+#status{font-weight:650;color:var(--brown);min-height:22px}
+#log{white-space:pre-wrap;word-break:break-word;background:#F9F2EC;border:1px solid var(--line);border-radius:10px;padding:14px;max-height:420px;overflow:auto;font-size:13px}
+</style></head>
+<body>
+<header><div class="top"><div class="kicker">Área restrita · página temporária</div>
+<h1>Importação admin da biblioteca</h1>
+<div style="opacity:.85;font-size:13px">Livros + transcrições do Zoom para o Supabase que alimenta Mapa e Matriz. Página temporária de importação.</div></div></header>
+<main>
+<section id="loadingPanel"><h2>Verificando a sua sessão…</h2><p class="lead">Só a conta administrativa autorizada pode importar.</p></section>
+<section id="loginPanel" hidden><h2>Acesso do administrador</h2>
+<p class="lead">Entre com a mesma conta administrativa do Mapa do Guardião. O acesso é confirmado no banco de dados.</p>
+<form id="loginForm" class="row"><label>E-mail<input id="email" type="email" autocomplete="username" required></label>
+<label>Senha<input id="password" type="password" autocomplete="current-password" required></label>
+<button class="fit" type="submit">Entrar</button></form>
+<p id="loginError" class="error" role="alert"></p></section>
+<section id="importPanel" hidden>
+<div class="row" style="align-items:center"><div><h2>Importar pacote da biblioteca</h2>
+<p class="lead">Selecione o arquivo <strong>livros-trechos.json</strong> (51 livros + transcrições do Zoom já filtradas). A importação é idempotente: rodar de novo não duplica, e item já pronto é pulado. Mantenha esta aba aberta até o fim.</p></div>
+<button id="btnLogout" class="ghost fit" type="button">Sair</button></div>
+<label>Arquivo do pacote<input id="file" type="file" accept=".json,application/json"></label>
+<div class="row" style="margin-top:16px"><button id="btnImport" class="fit" type="button" disabled>Importar biblioteca</button></div>
+<div class="progress" aria-label="Progresso da importação"><i id="bar"></i></div>
+<div id="status" role="status">Aguardando arquivo.</div>
+<div id="log" aria-live="polite"></div>
+</section>
+</main>
+<script src="/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cfg = window.APP_CONFIG || {};
+  let db, importing = false, pacote = null;
+  const visible = (id, show) => { const n = $(id); if (n) n.hidden = !show; };
+  const msg = err => String(err?.message || err || 'Erro desconhecido').slice(0, 400);
+  const ensure = ({data, error}) => { if (error) throw error; return data; };
+  function log(line, cls) {
+    const el = $('log');
+    const span = document.createElement('div');
+    if (cls) span.className = cls;
+    span.textContent = line;
+    el.append(span);
+    el.scrollTop = el.scrollHeight;
+  }
+  function status(text, err) {
+    $('status').textContent = text || '';
+    $('status').className = err ? 'error' : '';
+  }
+  const progress = v => { $('bar').style.width = Math.min(100, Math.max(0, v)).toFixed(1) + '%'; };
+
+  async function checkSession() {
+    visible('loadingPanel', true); visible('loginPanel', false); visible('importPanel', false);
+    try {
+      if (!db) throw new Error('Configuração do Supabase ausente.');
+      const {data, error} = await db.auth.getSession();
+      if (error) throw error;
+      const user = data?.session?.user || null;
+      if (!user) { visible('loginPanel', true); return; }
+      const allowed = ensure(await db.rpc('is_guardiao_admin'));
+      if (allowed !== true) {
+        visible('loginPanel', true);
+        $('loginError').textContent = 'Esta conta não tem autorização para administrar a biblioteca.';
+        return;
+      }
+      visible('importPanel', true);
+    } catch (err) {
+      visible('loginPanel', true);
+      $('loginError').textContent = msg(err);
+    } finally { visible('loadingPanel', false); }
+  }
+  async function signIn(event) {
+    event.preventDefault(); $('loginError').textContent = '';
+    const email = $('email').value.trim(), password = $('password').value;
+    const {error} = await db.auth.signInWithPassword({email, password});
+    if (error) { $('loginError').textContent = msg(error); return; }
+    $('password').value = ''; await checkSession();
+  }
+  async function onFile(event) {
+    pacote = null; $('btnImport').disabled = true;
+    const file = event.target.files && event.target.files[0];
+    if (!file) { status('Aguardando arquivo.'); return; }
+    try {
+      status('Lendo ' + file.name + ' (' + Math.round(file.size/1048576) + ' MB)…');
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error('O arquivo não é um pacote válido (lista de itens).');
+      for (const item of parsed) {
+        if (!item.titulo || !item.sha256 || !Array.isArray(item.trechos)) throw new Error('Item inválido no pacote: ' + (item.titulo || 'sem título'));
+      }
+      pacote = parsed;
+      const livros = pacote.filter(i => i.tipo !== 'transcricao');
+      const transc = pacote.filter(i => i.tipo === 'transcricao');
+      const trechos = pacote.reduce((s, i) => s + i.trechos.length, 0);
+      status('Pacote pronto: ' + livros.length + ' livros + ' + transc.length + ' transcrições do Zoom, ' + trechos + ' trechos.');
+      log('Pacote lido: ' + livros.length + ' livros (' + livros.reduce((s,i)=>s+i.trechos.length,0) + ' trechos), ' +
+          transc.length + ' transcrições (' + transc.reduce((s,i)=>s+i.trechos.length,0) + ' trechos), total ' + trechos + ' trechos.');
+      $('btnImport').disabled = importing;
+    } catch (err) {
+      status('Erro ao ler o arquivo: ' + msg(err), true);
+      log('ERRO ao ler arquivo: ' + msg(err), 'error');
+    }
+  }
+  async function upsertLivro(row) {
+    let res = await db.from('biblioteca_livros').upsert(row, {onConflict: 'sha256'});
+    if (res.error && /categoria|check/i.test(msg(res.error))) {
+      log('Categoria "' + row.categoria + '" recusada pelo banco; usando "metodo" para: ' + row.titulo);
+      res = await db.from('biblioteca_livros').upsert({...row, categoria: 'metodo'}, {onConflict: 'sha256'});
+    }
+    if (res.error) throw res.error;
+  }
+  async function importar() {
+    if (importing || !pacote) return;
+    importing = true; $('btnImport').disabled = true; progress(0);
+    let importados = 0, pulados = 0, trechos = 0;
+    try {
+      const {data: {session}} = await db.auth.getSession();
+      if (!session) throw new Error('Sem sessão admin. Faça login primeiro.');
+      const antes = await db.from('biblioteca_livros').select('id', {count: 'exact', head: true});
+      if (antes.error) throw antes.error;
+      log('Livros/itens no banco ANTES: ' + antes.count);
+      for (let idx = 0; idx < pacote.length; idx++) {
+        const b = pacote[idx];
+        status('Importando ' + (idx+1) + '/' + pacote.length + ': ' + b.titulo + ' · importados ' + importados + ' · trechos ' + trechos);
+        const existente = ensure(await db.from('biblioteca_livros')
+          .select('id,situacao').eq('sha256', b.sha256).maybeSingle());
+        if (existente && existente.situacao === 'pronto') {
+          pulados++; log('Já pronto, pulado: ' + b.titulo);
+        } else {
+          const livroId = (existente && existente.id) || crypto.randomUUID();
+          await upsertLivro({
+            id: livroId, titulo: String(b.titulo).slice(0, 250), autor: b.autor || '',
+            categoria: b.categoria || b.tema || 'biblioteca',
+            nome_arquivo: String(b.titulo).slice(0, 250), storage_path: null, sha256: b.sha256,
+            arquivo_armazenado: false, tamanho_bytes: 0, paginas: b.paginas || 1,
+            situacao: 'processando', ativo: false
+          });
+          for (let k = 0; k < b.trechos.length; k += 200) {
+            const batch = b.trechos.slice(k, k + 200).map(t => ({livro_id: livroId, pagina: t.pagina, ordem: t.ordem, texto: t.texto}));
+            const {error} = await db.from('biblioteca_trechos').upsert(batch, {onConflict: 'livro_id,pagina,ordem'});
+            if (error) throw new Error('Trechos de "' + b.titulo + '": ' + msg(error));
+            status('Importando ' + (idx+1) + '/' + pacote.length + ': ' + b.titulo + ' · trecho ' + Math.min(k+200, b.trechos.length) + '/' + b.trechos.length);
+          }
+          ensure(await db.from('biblioteca_livros').update({
+            situacao: 'pronto', ativo: true, total_trechos: b.trechos.length
+          }).eq('id', livroId));
+          importados++; trechos += b.trechos.length;
+          log('OK: ' + b.titulo + ' (' + b.trechos.length + ' trechos)');
+        }
+        progress((idx + 1) / pacote.length * 100);
+      }
+      const depois = await db.from('biblioteca_livros').select('id', {count: 'exact', head: true});
+      if (depois.error) throw depois.error;
+      log('PROVA: livros/itens ANTES=' + antes.count + ' DEPOIS=' + depois.count +
+          ' · importados agora=' + importados + ' · já prontos pulados=' + pulados + ' · trechos importados=' + trechos, 'ok');
+      const busca = await db.rpc('biblioteca_buscar', {p_consulta: 'arquétipo sombra', p_limite: 3});
+      if (busca.error) {
+        log('Busca teste falhou: ' + msg(busca.error), 'error');
+      } else {
+        log('Busca teste "arquétipo sombra": ' + JSON.stringify(busca.data).slice(0, 1200));
+      }
+      status('Importação concluída. Antes: ' + antes.count + ' · Depois: ' + depois.count + ' · Importados: ' + importados + ' · Trechos: ' + trechos);
+    } catch (err) {
+      status('Erro na importação: ' + msg(err), true);
+      log('ERRO: ' + msg(err) + ' (importados até aqui: ' + importados + ', trechos: ' + trechos + '. Rodar de novo retoma sem duplicar.)', 'error');
+    } finally {
+      importing = false; $('btnImport').disabled = !pacote;
+    }
+  }
+  async function start() {
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !window.supabase) {
+      visible('loadingPanel', false); visible('loginPanel', true);
+      $('loginError').textContent = 'Configuração de acesso indisponível.';
+      return;
+    }
+    db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    $('loginForm').addEventListener('submit', signIn);
+    $('btnLogout').addEventListener('click', async () => { await db.auth.signOut(); await checkSession(); });
+    $('file').addEventListener('change', onFile);
+    $('btnImport').addEventListener('click', importar);
+    await checkSession();
+  }
+  start().catch(err => { visible('loadingPanel', false); visible('loginPanel', true); $('loginError').textContent = msg(err); });
+})();
+</script>
+</body></html>
