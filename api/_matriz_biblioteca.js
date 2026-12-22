@@ -14,6 +14,7 @@
  * página; a síntese parafraseia em linguagem simples, sem copiar passagem
  * longa, sem diagnóstico, sem previsão e sem inventar dado calculado.
  */
+const { VOZ_THIAGO } = require('./_voz_thiago.js');
 const plain = v => typeof v === 'string' ? v.replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
 const B = 'tr' + 'av'; // palavra proibida na copy
 const RE_PROIBIDA = new RegExp('\\b' + B + '\\w*', 'i');
@@ -105,6 +106,8 @@ function montarPrompt(entrada, calculos, refs) {
     '2. Traga a camada profunda que a biblioteca mostra sobre esse padrão: o símbolo, a lealdade antiga, o que essa proteção um dia garantiu. É aqui que a leitura fica profunda e específica, não no dado calculado sozinho.',
     '3. Mostre o que o Guardião protege quando ela tenta mudar, e o potencial que fica guardado junto.',
     '4. Feche com reconhecer, honrar e atualizar: um passo pequeno, concreto e datado para esta semana, ligado à cena dela.',
+    '',
+    VOZ_THIAGO,
     '',
     'Regras: 3 parágrafos curtos, no máximo 320 palavras. Cada afirmação profunda precisa estar amarrada numa cena ou palavra dela; se um trecho da biblioteca não conversa com o padrão dela, ignore o trecho. Lei hermética só se explicar a cena concreta dela, nunca como teoria solta. Sem diagnóstico, sem previsão, sem promessa, sem inventar infância, trauma ou linhagem. Nunca use a palavra proibida da copy; fale do Guardião que protege, segura e escolhe por ela. O nome correto é O Invisível.'
   ].join('\n');
