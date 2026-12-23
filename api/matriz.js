@@ -95,7 +95,12 @@ module.exports = async function handler(req, res) {
     if (!Array.isArray(paginas) || paginas.length !== esperado)
       return res.status(503).json({ erro: 'Não consegui montar sua leitura agora. Tente novamente em alguns minutos.' });
 
-    await aprofundarMatriz({ entrada, calculos, paginas, versao });
+    try {
+      await aprofundarMatriz({ entrada, calculos, paginas, versao });
+    } catch (erroIa) {
+      // Aprofundamento com IA nunca bloqueia a entrega: gera a Matriz sem ele.
+      console.error('Matriz IA aprofundamento falhou, gerando sem ele', erroIa instanceof Error ? erroIa.message : 'unknown');
+    }
 
     const id = await rpc('salvar_matriz', {
       p_versao: versao, p_entrada: entrada, p_calculos: calculos, p_paginas: paginas
