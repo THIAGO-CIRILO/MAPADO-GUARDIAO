@@ -313,6 +313,9 @@ function telaAguardando() {
     errHtml() + msgHtml() +
     '<div class="mz-nav">' +
       '<button class="mz-btn" id="mzVerificar" type="button"' + (S.busy ? ' disabled' : '') + '>Verificar de novo</button>' +
+      '<a class="mz-btn mz-btn-soft" target="_blank" rel="noopener" href="https://wa.me/5516991326614?text=' +
+        encodeURIComponent('Oi, Thiago! Paguei a Matriz do Guardião e meu pagamento não apareceu na página. Meu e-mail é ' + (S.user ? S.user.email : '') + '. Pode me ajudar?') +
+        '">Pagou e não apareceu? Falar com o suporte no WhatsApp</a>' +
       '<a class="mz-btn mz-btn-soft" href="' + CHECKOUT.matriz + '">Comprar a Matriz · R$ 47</a>' +
       '<a class="mz-btn mz-btn-soft" href="' + CHECKOUT.completa + '">Comprar a Matriz Completa · R$ 89</a>' +
     '</div>' +
