@@ -244,7 +244,9 @@ async function aprofundarMatriz({ entrada, calculos, paginas, versao, fetchImpl 
     const bruto = (data.content || []).filter(item => item.type === 'text').map(item => item.text).join('');
     let explicacoes;
     try {
-      explicacoes = JSON.parse(bruto.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')).explicacoes;
+      const limpo = bruto.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
+      const inicio = limpo.indexOf('{'); const fim = limpo.lastIndexOf('}');
+      explicacoes = JSON.parse(inicio >= 0 && fim > inicio ? limpo.slice(inicio, fim + 1) : limpo).explicacoes;
     } catch {
       throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
     }
@@ -252,13 +254,17 @@ async function aprofundarMatriz({ entrada, calculos, paginas, versao, fetchImpl 
       throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
     const textos = explicacoes.map(plain);
     if (new Set(textos).size !== grupo.length ||
-        textos.some(texto => texto.split(/\s+/).length < 40 || texto.length > 700 || RE_PROIBIDA.test(texto)))
+        textos.some(texto => texto.split(/\s+/).length < 25 || texto.length > 700 || RE_PROIBIDA.test(texto)))
       throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
     return textos;
   };
   const grupos = [];
   for (let i = 0; i < alvos.length; i += 5) grupos.push(alvos.slice(i, i + 5));
-  const textos = (await Promise.all(grupos.map(gerarGrupo))).flat();
+  const gerarComRetry = async grupo => {
+    try { return await gerarGrupo(grupo); }
+    catch { return gerarGrupo(grupo); }
+  };
+  const textos = (await Promise.all(grupos.map(gerarComRetry))).flat();
   if (new Set(textos).size !== alvos.length) throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
   alvos.forEach((pagina, i) => pagina.blocos.unshift({
     label: 'O que isso significa para você', texto: textos[i], destaque: true
