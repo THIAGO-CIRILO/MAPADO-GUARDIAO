@@ -236,7 +236,7 @@ async function aprofundarMatriz({ entrada, calculos, paginas, versao, fetchImpl 
           })
         ].join('\n') }]
       }),
-      signal: AbortSignal.timeout(32000)
+      signal: AbortSignal.timeout(18000)
     });
     if (!response.ok) throw new Error('MATRIZ_IA_INDISPONIVEL');
     const data = await response.json();
@@ -260,15 +260,19 @@ async function aprofundarMatriz({ entrada, calculos, paginas, versao, fetchImpl 
   };
   const grupos = [];
   for (let i = 0; i < alvos.length; i += 5) grupos.push(alvos.slice(i, i + 5));
-  const gerarComRetry = async grupo => {
-    try { return await gerarGrupo(grupo); }
-    catch { return gerarGrupo(grupo); }
-  };
-  const textos = (await Promise.all(grupos.map(gerarComRetry))).flat();
-  if (new Set(textos).size !== alvos.length) throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
-  alvos.forEach((pagina, i) => pagina.blocos.unshift({
-    label: 'O que isso significa para você', texto: textos[i], destaque: true
-  }));
+  // Reserve time for saving the reading and keep every valid group.
+  const resultados = await Promise.allSettled(grupos.map(gerarGrupo));
+  const usados = new Set();
+  resultados.forEach((resultado, indice) => {
+    if (resultado.status !== 'fulfilled') return;
+    grupos[indice].forEach((pagina, i) => {
+      const texto = resultado.value[i];
+      if (usados.has(texto)) return;
+      usados.add(texto);
+      pagina.blocos.unshift({ label: 'O que isso significa para você', texto, destaque: true });
+    });
+  });
+  if (!usados.size) throw new Error('MATRIZ_IA_SEM_GRUPOS_VALIDOS');
 }
 
 module.exports = { aprofundarMatriz, sintetizarComBiblioteca, consultasMatriz, montarPrompt, padroesDaPessoa, buscarTrechos };
