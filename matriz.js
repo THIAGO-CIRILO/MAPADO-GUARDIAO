@@ -82,7 +82,6 @@ const S = {
   passo: 0,
   voltarParaRevisao: false,
   leituraNova: null,  /* {id, versao, nome} depois de gerar */
-  cidades: null,
   busy: false,
   err: '', msg: ''
 };
@@ -97,7 +96,7 @@ const primeiroNome = nome => String(nome || '').trim().split(/\s+/)[0] || '';
 const chaveRascunho = () => S.user ? 'matriz-guardiao-rascunho:' + S.user.id : null;
 function salvarRascunho() {
   const chave = chaveRascunho();
-  if (!chave) return;
+  if (!chave || !S.versao) return;
   try {
     localStorage.setItem(chave, JSON.stringify({ versao: S.versao, entrada: S.entrada, passo: S.passo }));
   } catch (e) { /* navegador sem espaço: segue sem rascunho */ }
@@ -132,7 +131,7 @@ async function tokenAtual() {
   if (!sb) return null;
   try {
     const { data } = await sb.auth.getSession();
-    return data.session ? data.session.access_token : null;
+    return data.session?.user?.id === S.user?.id ? data.session?.access_token : null;
   } catch (e) { return null; }
 }
 async function chamarApi(caminho, opcoes) {
@@ -145,10 +144,15 @@ async function chamarApi(caminho, opcoes) {
   let resposta;
   try {
     resposta = await fetch(caminho, Object.assign({}, opcoes, {
+      cache: 'no-store',
+      signal: window.AbortSignal?.timeout?.(opcoes?.method === 'POST' ? 58000 : 20000),
       headers: Object.assign({ Authorization: 'Bearer ' + token }, (opcoes && opcoes.headers) || {})
     }));
   } catch (e) {
     throw new Error('A conexão falhou agora. Confira a internet e tente de novo — suas respostas continuam guardadas.');
+  }
+  if (resposta.status === 401) {
+    throw Object.assign(new Error('Sua sessão terminou. Entre de novo para continuar.'), { sessao: true });
   }
   return resposta;
 }
@@ -163,11 +167,11 @@ async function conferirAcesso() {
   const resposta = await chamarApi('/api/matriz', { method: 'GET' });
   if (!resposta.ok) throw new Error(await erroDaApi(resposta, 'Não consegui conferir o seu acesso agora. Tente de novo em alguns instantes.'));
   const dados = await resposta.json().catch(() => null);
-  S.acesso = {
-    matriz: !!(dados && dados.acesso && dados.acesso.matriz),
-    completa: !!(dados && dados.acesso && dados.acesso.completa)
-  };
-  S.leituras = (dados && Array.isArray(dados.leituras)) ? dados.leituras : [];   /* Versão comprada selecionada automaticamente; rascunho com versão não comprada é corrigido. */   if (!S.acesso.completa && S.versao === 'completa') S.versao = 'matriz';   if (S.acesso.completa && S.versao !== 'completa' && !S.leituras.some(l => l && l.versao === 'completa')) S.versao = 'completa';   salvarRascunho();
+  if (typeof dados?.acesso?.matriz !== 'boolean' || typeof dados?.acesso?.completa !== 'boolean' ||
+      !Array.isArray(dados.leituras)) throw new Error('Não consegui conferir o acesso agora. Tente de novo em instantes.');
+  S.acesso = dados.acesso;
+  S.leituras = dados.leituras;
+  // Consultar uma compra não deve escrever por cima do rascunho local.
 }
 
 /* Versões compradas que ainda não têm leitura pronta. */
@@ -202,19 +206,14 @@ async function baixarPdf(leitura) {
   } catch (e) {
     S.msg = '';
     S.err = e.message || 'Não consegui baixar o PDF agora. Tente de novo.';
-    if (e.sessao) { S.tela = 'conta'; S.modo = 'login'; }
+    if (e.sessao) return pedirLogin(e);
   } finally {
     S.busy = false; render();
   }
 }
 
 /* ---------- cidades (mesmo arquivo e formato do formulário do Mapa) ---------- */
-async function carregarCidades() {
-  if (S.cidades) return S.cidades;
-  try { S.cidades = await (await fetch('/cidades.json')).json(); }
-  catch (e) { S.cidades = {}; }
-  return S.cidades;
-}
+const carregarCidades = window.GuardiaoFluxo.carregarCidades;
 
 /* ---------- desenho das telas ---------- */
 function etapasHtml(atual) {
@@ -304,22 +303,25 @@ function telaCarregando(texto) {
 }
 
 function telaAguardando() {
+  const titulo = S.err ? 'Vamos conferir seu acesso' : 'Aguardando a confirmação da compra';
   return etapasHtml(0) + '<section class="mz-card">' +
     '<span class="mz-eyebrow">Passo 1 · Sua conta</span>' +
-    '<h1 tabindex="-1" data-foco>Sua conta está criada. <em>Falta o pagamento aparecer aqui.</em></h1>' +
-    '<p class="mz-lead">Não encontrei uma Matriz paga para o e-mail <b>' + esc(S.user ? S.user.email : '') + '</b>.</p>' +
-    '<p>Se você acabou de pagar, a confirmação pode levar alguns minutos. Toque em verificar de novo.</p>' +
+    '<h1 tabindex="-1" data-foco>' + titulo + '</h1>' +
+    '<p class="mz-lead">Conta de acesso <b>' + esc(S.user?.email) + '</b></p>' +
+    '<p>Nos primeiros minutos, a página verifica a compra automaticamente. Se já pagou, não precisa comprar de novo.</p>' +
     '<p>Se comprou com outro e-mail, saia desta conta e entre com o e-mail da compra.</p>' +
     errHtml() + msgHtml() +
     '<div class="mz-nav">' +
       '<button class="mz-btn" id="mzVerificar" type="button"' + (S.busy ? ' disabled' : '') + '>Verificar de novo</button>' +
       '<a class="mz-btn mz-btn-soft" target="_blank" rel="noopener" href="https://wa.me/5516991326614?text=' +
-        encodeURIComponent('Oi, Thiago! Paguei a Matriz do Guardião e meu pagamento não apareceu na página. Meu e-mail é ' + (S.user ? S.user.email : '') + '. Pode me ajudar?') +
-        '">Pagou e não apareceu? Falar com o suporte no WhatsApp</a>' +
+        encodeURIComponent('Oi, Thiago! Preciso de ajuda com o acesso à minha Matriz.') +
+        '">Falar com o suporte no WhatsApp</a>' +
+    '</div>' +
+    '<p class="mz-note">Comprou o Mapa do Guardião? <a href="/">Acessar meu Mapa</a></p>' +
+    (S.err ? '' : '<details class="mz-note"><summary>Ainda não comprou?</summary><div class="mz-nav">' +
       '<a class="mz-btn mz-btn-soft" href="' + CHECKOUT.matriz + '">Comprar a Matriz · R$ 47</a>' +
       '<a class="mz-btn mz-btn-soft" href="' + CHECKOUT.completa + '">Comprar a Matriz Completa · R$ 89</a>' +
-    '</div>' +
-    '<p class="mz-note" style="margin-top:20px">A Matriz mostra talentos, missão, amor, dinheiro, padrões que se repetem e o seu Guardião. A Completa aprofunda com karma, família, astrologia e os próximos 12 meses.</p>' +
+      '</div></details>') +
   '</section>';
 }
 
@@ -490,8 +492,9 @@ function telaRevisao() {
     '<span class="mz-eyebrow">Passo 2 · Quase lá</span>' +
     '<h1 tabindex="-1" data-foco>Confira se está <em>tudo certinho.</em></h1>' +
     '<p class="mz-hint">Se algo estiver diferente, toque em Mudar. Suas outras respostas ficam guardadas.</p>' +
+    '<p><b>' + esc(VERSAO_LABEL[S.versao]) + '</b></p>' +
+    (versoesPendentes().length > 1 ? '<button class="mz-btn mz-btn-ghost" type="button" data-editar="-1">Mudar versão</button>' : '') +
     '<dl class="mz-review">' +
-      '</dl><div class="mz-opts" role="group" aria-label="Versão comprada">' + ['matriz', 'completa'].map(v => '<button class="mz-opt" type="button" data-versao="' + v + '"' + ((S.acesso && !S.acesso[v]) ? ' disabled aria-disabled="true"' : '') + ' aria-pressed="' + (S.versao === v) + '"><span class="mz-mark" aria-hidden="true">' + (S.versao === v ? '✓' : '') + '</span><span><b>' + VERSAO_LABEL[v] + ' · ' + VERSAO_PRECO[v] + '</b><small>' + ((S.acesso && !S.acesso[v]) ? 'Você não comprou esta versão.' : 'Versão comprada.') + '</small></span></button>').join('') + '</div><dl class="mz-review">' +
       linha('Nome de nascimento', e.nomeNascimento, 0) +
       linha('Nome que usa hoje', e.nomeUso, 1) +
       linha('Data de nascimento', dataBonita(e.nascimento), 2) +
@@ -545,7 +548,14 @@ function telaPronta() {
   '</section>';
 }
 
+function atualizarVitrine() {
+  const venda = document.querySelector('.mz-venda');
+  if (venda) venda.hidden = location.hash === '#criar' || !['boasvindas', 'carregando'].includes(S.tela);
+}
+window.addEventListener('hashchange', atualizarVitrine);
 function render() {
+  atualizarVitrine();
+  pagamento.esperar(S.tela === 'aguardando' && !!S.user);
   const topo = $('mzTopAction');
   if (topo) {
     topo.innerHTML = S.user
@@ -573,6 +583,7 @@ function render() {
 function irPara(tela) {
   S.tela = tela; S.err = ''; S.msg = '';
   render();
+  if (tela === 'boasvindas' && location.hash !== '#criar') return;
   window.scrollTo(0, 0);
   const foco = root().querySelector('[data-foco]');
   if (foco) foco.focus({ preventScroll: true });
@@ -590,6 +601,7 @@ function msgAuth(e) {
   if (t.includes('invalid login')) return 'E-mail ou senha incorretos. Confira e tente de novo.';
   if (t.includes('already registered') || t.includes('already exists')) return 'Este e-mail já tem conta. Toque em "Já tenho conta" e entre com a sua senha.';
   if (t.includes('email not confirmed')) return 'Falta confirmar o e-mail: abra o link que enviamos para a sua caixa de entrada e depois entre aqui.';
+  if (e?.status === 429) return 'Muitas tentativas. Aguarde alguns minutos. Se já pediu um link, confira também a pasta de spam.';
   if (t.includes('password')) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (t.includes('rate') || t.includes('seconds') || t.includes('too many')) return 'Muitas tentativas seguidas. Aguarde um instante e tente de novo.';
   if (t.includes('invalid email') || t.includes('unable to validate')) return 'Confira o e-mail digitado e tente de novo.';
@@ -634,8 +646,8 @@ async function enviarConta() {
         S.busy = false;
         S.modo = 'login';
         irPara('conta');
-        S.msg = 'Conta criada! Enviamos um link de confirmação para ' + S.email +
-          '. Abra o link e depois entre aqui com a sua senha.';
+        S.msg = 'Confira a caixa de entrada e a pasta de spam de ' + S.email +
+          '. Se já tem conta, entre com sua senha ou use a opção de recuperação.';
         render();
         return;
       }
@@ -682,9 +694,12 @@ async function salvarNovaSenha() {
 }
 
 async function sair() {
+  if (S.busy || S.tela === 'conferindo') return;
+  S.busy = true;
+  pagamento.esperar(false);
   apagarRascunho(); /* o rascunho é desta conta; outra pessoa neste aparelho não vê as respostas */
   try { if (sb) await sb.auth.signOut(); } catch (e) {}
-  S.user = null;
+  S.busy = false; S.user = null; S.voltarParaRevisao = false;
   S.acesso = { matriz: false, completa: false };
   S.leituras = []; S.versao = null; S.entrada = entradaVazia(); S.passo = 0;
   S.leituraNova = null; S.nomeConta = ''; S.email = '';
@@ -692,28 +707,59 @@ async function sair() {
 }
 
 /* ---------- caminho depois de entrar ---------- */
+function pedirLogin(e) {
+  S.modo = 'login';
+  S.email = S.user?.email || S.email;
+  S.user = null;
+  S.busy = false;
+  S.nomeConta = '';
+  S.entrada = entradaVazia(); S.passo = 0; S.versao = null;
+  S.voltarParaRevisao = false;
+  S.leituras = []; S.leituraNova = null;
+  S.acesso = { matriz: false, completa: false };
+  irPara('conta');
+  S.err = e.message;
+  render();
+}
+
+const pagamento = window.GuardiaoFluxo.verificarPagamento(async manual => {
+  if (S.busy || !S.user || S.tela !== 'aguardando') return;
+  const anterior = S.err;
+  S.busy = true;
+  if (manual) { S.msg = 'Verificando…'; render(); }
+  try {
+    await conferirAcesso();
+    if (S.tela !== 'aguardando') return;
+    S.busy = false;
+    S.err = '';
+    if (S.acesso.matriz || S.acesso.completa) return seguirConformeAcesso();
+    if (manual) S.msg = 'A confirmação ainda não chegou. Se já pagou, não compre de novo.';
+    if (manual || anterior) render();
+  } catch (e) {
+    if (S.tela !== 'aguardando') return;
+    if (e.sessao) return pedirLogin(e);
+    S.busy = false; S.msg = ''; S.err = e.message;
+    if (manual || anterior !== S.err) render();
+  } finally { S.busy = false; }
+});
+
 async function depoisDeEntrar() {
-  if (!S.nomeConta && S.user) {
-    S.nomeConta = String((S.user.user_metadata && S.user.user_metadata.nome) || '');
-  }
+  S.nomeConta = String(S.user?.user_metadata?.nome || '');
   irPara('conferindo');
   try {
     await conferirAcesso();
   } catch (e) {
-    if (e.sessao) { S.modo = 'login'; irPara('conta'); S.err = e.message; render(); return; }
-    irPara('aguardando');
-    S.err = e.message;
-    render();
+    if (S.tela !== 'conferindo') return;
+    if (e.sessao) return pedirLogin(e);
+    S.tela = 'aguardando'; S.err = e.message; render();
     return;
   }
-  seguirConformeAcesso();
+  if (S.tela === 'conferindo') seguirConformeAcesso();
 }
 
 function seguirConformeAcesso() {
-  const pendentes = versoesPendentes();
-  if (!S.acesso.matriz && !S.acesso.completa) { irPara('aguardando'); return; }
-  if (S.leituras.length && pendentes.length === 0) { irPara('leituras'); return; }
-  if (S.leituras.length) { irPara('leituras'); return; } /* mostra a pronta e o botão da que falta */
+  if (!S.acesso.matriz && !S.acesso.completa) return irPara('aguardando');
+  if (S.leituras.length) return irPara('leituras');
   comecarPerguntas();
 }
 
@@ -722,7 +768,7 @@ function comecarPerguntas() {
   restaurarRascunho();
   if (S.versao && !pendentes.includes(S.versao)) S.versao = null;
   if (!S.versao && pendentes.length === 1) S.versao = pendentes[0];
-  if (!S.versao && pendentes.length > 1) { irPara('versao'); return; }
+  if (!S.versao && pendentes.includes('completa')) S.versao = 'completa';
   if (!S.versao) { irPara('leituras'); return; }
   salvarRascunho();
   irPara('pergunta');
@@ -802,7 +848,10 @@ function avancar() {
 function voltar() {
   lerCampoAtual();
   salvarRascunho();
-  if (S.tela === 'conta') { irPara('boasvindas'); return; }
+  if (S.tela === 'conta') {
+    history.replaceState(null, '', location.pathname + location.search + '#criar');
+    irPara('boasvindas'); return;
+  }
   if (S.tela === 'revisao') { S.passo = PASSOS.length - 1; irPara('pergunta'); return; }
   if (S.tela === 'pergunta') {
     if (S.voltarParaRevisao) { S.voltarParaRevisao = false; irPara('revisao'); return; }
@@ -881,13 +930,7 @@ async function gerar() {
     S.busy = false;
     clearInterval(esperaTimer);
     salvarRascunho(); /* nada se perde: ela tenta de novo com as mesmas respostas */
-    if (erro.sessao) {
-      S.modo = 'login';
-      irPara('conta');
-      S.err = erro.message;
-      render();
-      return;
-    }
+    if (erro.sessao) return pedirLogin(erro);
     irPara('revisao');
     S.err = erro.message || 'Não consegui gerar a sua Matriz agora. Tente de novo.';
     render();
@@ -907,6 +950,12 @@ async function buscarCidades() {
   }
   if (!q) { lista.hidden = true; lista.innerHTML = ''; return; }
   const todas = await carregarCidades();
+  if ($('mzCidade') !== campo || norm(campo.value) !== q) return;
+  if (!todas) {
+    lista.hidden = false;
+    lista.innerHTML = '<li class="mz-res-empty">Não consegui carregar as cidades. <button type="button" id="mzRepetirCidades">Tentar de novo</button></li>';
+    return;
+  }
   const doEstado = todas[S.entrada.uf] || [];
   const achadas = [];
   doEstado.forEach((c, i) => { if (norm(c[0]).startsWith(q)) achadas.push(i); });
@@ -924,6 +973,7 @@ document.addEventListener('click', async ev => {
   if (!t) return;
   const id = t.id;
 
+  if (S.busy && t.tagName === 'BUTTON') return;
   if (id === 'mzSair') return sair();
   if (id === 'mzCriarConta') { S.modo = 'signup'; return irPara('conta'); }
   if (id === 'mzJaTenho') { S.modo = 'login'; return irPara('conta'); }
@@ -932,34 +982,15 @@ document.addEventListener('click', async ev => {
   if (id === 'mzEsqueci') { S.modo = 'forgot'; return irPara('conta'); }
   if (id === 'mzLembrei') { S.modo = 'login'; return irPara('conta'); }
 
-  if (id === 'mzVerificar') {
-    if (S.busy) return;
-    S.busy = true; S.err = ''; S.msg = 'Verificando…'; render();
-    try {
-      await conferirAcesso();
-      S.busy = false;
-      if (!S.acesso.matriz && !S.acesso.completa) {
-        S.msg = '';
-        S.err = 'Ainda não apareceu pagamento para este e-mail. Se pagou agora, aguarde alguns minutos e verifique de novo.';
-        render();
-        return;
-      }
-      seguirConformeAcesso();
-    } catch (e) {
-      S.busy = false;
-      if (e.sessao) { S.modo = 'login'; irPara('conta'); S.err = e.message; render(); return; }
-      S.msg = ''; S.err = e.message; render();
-    }
-    return;
-  }
-
+  if (id === 'mzVerificar') return pagamento.conferir();
+  if (id === 'mzRepetirCidades') return buscarCidades();
   if (id === 'mzResponder') return comecarPerguntas();
   if (t.dataset.baixar) {
     const leitura = S.leituras.find(l => String(l.id) === t.dataset.baixar) ||
       (S.leituraNova && String(S.leituraNova.id) === t.dataset.baixar ? S.leituraNova : null);
     return baixarPdf(leitura);
   }
-  if (t.dataset.versao) { S.versao = t.dataset.versao; S.err = ''; salvarRascunho(); return render(); }
+  if (t.dataset.versao && versoesPendentes().includes(t.dataset.versao)) { S.versao = t.dataset.versao; S.err = ''; salvarRascunho(); return render(); }
   if (t.dataset.editar !== undefined && t.dataset.editar !== '') {
     const passo = parseInt(t.dataset.editar, 10);
     if (passo < 0) { S.voltarParaRevisao = true; return irPara('versao'); }
@@ -985,7 +1016,7 @@ document.addEventListener('click', async ev => {
   }
   if (t.dataset.cidade !== undefined && t.dataset.cidade !== '') {
     const todas = await carregarCidades();
-    const escolhida = (todas[S.entrada.uf] || [])[+t.dataset.cidade];
+    const escolhida = (todas?.[S.entrada.uf] || [])[+t.dataset.cidade];
     if (escolhida) {
       S.entrada.cidade = escolhida[0];
       S.entrada.lat = escolhida[1];
@@ -1000,14 +1031,12 @@ document.addEventListener('click', async ev => {
     return;
   }
   if (id === 'mzMesmoNome') {
-    S.entrada.nomeUso = S.entrada.nomeNascimento;
-    salvarRascunho();
+    $('mzCampo').value = S.entrada.nomeNascimento;
     return avancar();
   }
   if (id === 'mzSemHora') {
     S.entrada.semHora = true;
-    S.entrada.hora = '';
-    salvarRascunho();
+    $('mzCampo').value = '';
     return avancar();
   }
   if (id === 'mzGerar') return gerar();
@@ -1089,7 +1118,7 @@ async function boot() {
     const { data } = await sb.auth.getSession();
     S.user = data.session ? data.session.user : null;
   } catch (e) { S.user = null; }
-  if (location.hash.includes('type=recovery')) { irPara('novasenha'); return; }
+  if (S.tela === 'novasenha' || location.hash.includes('type=recovery')) { irPara('novasenha'); return; }
   if (S.user) { await depoisDeEntrar(); return; }
   irPara('boasvindas');
 }

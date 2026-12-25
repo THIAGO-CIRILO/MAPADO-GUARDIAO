@@ -8,8 +8,8 @@ const modulo = import('../supabase/functions/kiwify-webhook/email-pos-compra.js'
 
 const esperado = {
   vT6ZxZd: ['Mapa do Guardião', 'https://mapado-guardiao.vercel.app/?compra=aprovada'],
-  A1j4VR7: ['Matriz do Guardião', 'https://mapado-guardiao.vercel.app/matriz'],
-  '3haMo9z': ['Matriz do Guardião Completa', 'https://mapado-guardiao.vercel.app/matriz'],
+  A1j4VR7: ['Matriz do Guardião', 'https://mapado-guardiao.vercel.app/matriz#criar'],
+  '3haMo9z': ['Matriz do Guardião Completa', 'https://mapado-guardiao.vercel.app/matriz#criar'],
   '7bCMsMJ': ['Guardião da Alma', 'https://thiagocirilo.cmeterapias.net/tratamento'],
 };
 

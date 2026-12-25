@@ -70,7 +70,9 @@ const TEMAS_AREA = {
   trabalho: ['reconhecimento valor', 'prosperidade abundância'],
   amor: ['amor pertencimento', 'vínculo abandono'],
   familia: ['culpa família', 'lealdade família'],
-  saude: ['corpo cansaço', 'descanso cuidado']
+  saude: ['corpo cansaço', 'descanso cuidado'],
+  'corpo e saude': ['corpo cansaço', 'descanso cuidado'],
+  proposito: ['propósito escolha', 'sentido direção']
 };
 
 function consultasMatriz(entrada, calculos) {
@@ -93,7 +95,7 @@ function consultasMatriz(entrada, calculos) {
     if (re.test(textoDela)) { add(pares[0], null, 2); sinais++; }
   }
   // 4) termos curtos da própria cena: par preciso + rede OR de segurança
-  const termos = termosCurtos(p.cenas[0] + ' ' + p.receio, 3);
+  const termos = termosCurtos([p.cenas[0], p.receio, p.pergunta].filter(Boolean).join(' '), 3);
   if (termos.length >= 2) add(termos.slice(0, 2).join(' '), null, 2);
   if (termos.length >= 3) add(termos.join(' or '), null, 2);
   // 5) área da vida e prosperidade como repertório de fundo
@@ -220,10 +222,14 @@ async function aprofundarMatriz({ entrada, calculos, paginas, versao, fetchImpl 
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
         max_tokens: 5200,
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema: {
+          type: 'object', additionalProperties: false, required: ['explicacoes'],
+          properties: { explicacoes: { type: 'array', items: { type: 'string' } } }
+        } } },
         system: INTELIGENCIA_THIAGO,
         messages: [{ role: 'user', content: [
           'Acrescente um parágrafo explicativo a cada página, na ordem dada. Cada parágrafo deve ter 50 a 80 palavras, em linguagem cotidiana, com uma ligação específica à situação relatada. Explique o conceito e mostre como aplicar. Evite repetir o conteúdo que já está na página.',
-          'Entregue exclusivamente JSON no formato {"explicacoes":["um texto para cada página enviada"]}.',
+          'Escreva exatamente ' + grupo.length + ' explicações, na ordem das páginas. Entregue exclusivamente JSON no formato {"explicacoes":["um texto para cada página enviada"]}.',
           JSON.stringify({
             versao,
             respostas: padroesDaPessoa(entrada, calculos),
@@ -252,11 +258,10 @@ async function aprofundarMatriz({ entrada, calculos, paginas, versao, fetchImpl 
     }
     if (!Array.isArray(explicacoes) || explicacoes.length !== grupo.length)
       throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
-    const textos = explicacoes.map(plain);
-    if (new Set(textos).size !== grupo.length ||
-        textos.some(texto => texto.split(/\s+/).length < 25 || texto.length > 700 || RE_PROIBIDA.test(texto)))
-      throw new Error('MATRIZ_IA_FORMATO_INVALIDO');
-    return textos;
+    // Só aproveitar posições confiáveis. A falta de qualidade de uma
+    // explicação não invalida as outras quatro da mesma resposta.
+    return explicacoes.map(plain).map(texto =>
+      texto.split(/\s+/).length >= 25 && texto.length <= 700 && !RE_PROIBIDA.test(texto) ? texto : null);
   };
   const grupos = [];
   for (let i = 0; i < alvos.length; i += 5) grupos.push(alvos.slice(i, i + 5));
@@ -267,11 +272,18 @@ async function aprofundarMatriz({ entrada, calculos, paginas, versao, fetchImpl 
     if (resultado.status !== 'fulfilled') return;
     grupos[indice].forEach((pagina, i) => {
       const texto = resultado.value[i];
-      if (usados.has(texto)) return;
+      if (!texto || usados.has(texto)) return;
       usados.add(texto);
       pagina.blocos.unshift({ label: 'O que isso significa para você', texto, destaque: true });
     });
   });
+  if (usados.size < alvos.length) {
+    console.warn('Matriz IA parcial', {
+      versao, paginas: alvos.length, aprofundadas: usados.size, referencias: refs.length,
+      falhas: resultados.filter(r => r.status === 'rejected').map(r =>
+        r.reason?.name === 'TimeoutError' ? 'timeout' : String(r.reason?.message || '').match(/^MATRIZ_IA_[A-Z_]+$/)?.[0] || 'indisponivel')
+    });
+  }
   if (!usados.size) throw new Error('MATRIZ_IA_SEM_GRUPOS_VALIDOS');
 }
 

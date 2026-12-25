@@ -3,6 +3,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 import shutil
+import hashlib
 import os
 import json
 import re
@@ -119,10 +120,13 @@ open_tag = html.rfind("<script>", 0, wizard_pos)
 close_tag = html.find("</script>", wizard_pos)
 if open_tag < 0 or close_tag < 0:
     raise SystemExit("Could not safely replace wizard script")
+flow = (root / 'fluxo-cliente.js').read_text(encoding='utf-8') + '\n'
 wizard_source = (root / "wizard.js").read_text(encoding="utf-8")
+# O mesmo código de verificação e retomada sem criar uma nova dependência de rede.
+(out / 'matriz.js').write_text(flow + (root / 'matriz.js').read_text(encoding='utf-8'), encoding='utf-8')
 consulta_scripts = ''.join('<script src="/'+name+'?v=20261210-whatsapp-suporte"></script>\n' for name in ('consulta-entrada.js','consulta-contexto.js','consulta-estacoes.js','consulta-modelo.js','consulta-pdf-layout.js','consulta-pdf-browser.js','consulta-view.js'))
-consulta_scripts += '<script src="/teste-gratis.js?v=20261210-essencia"></script>\n'
-consulta_scripts += '<script src="/infograficos-atlas.js?v=20261210-infograficos"></script>\n'
+consulta_scripts += '<script src="/teste-gratis.js?v=20261225-imagens"></script>\n'
+consulta_scripts += '<script src="/infograficos-atlas.js?v=20261225-imagens"></script>\n'
 
 html = html.replace('O Escondido', 'O Invisível')
 html = html[:open_tag] + "<script>\n" + wizard_source + "\n</script>" + html[close_tag + len("</script>"):]
@@ -161,7 +165,7 @@ if html.count("<script>\n" + wizard_source) != 1:
     raise SystemExit("Cannot place the essential PDF module before the wizard")
 html = html.replace(
     "<script>\n" + wizard_source,
-    consulta_scripts + '<script src="/imprimir-leitura.js?v=20261015-full-print"></script>\n'
+    '<script>\n' + flow + '</script>\n' + consulta_scripts + '<script src="/imprimir-leitura.js?v=20261015-full-print"></script>\n'
     '<script src="/pdf-essencial.js?v=20261015-photo-2"></script>\n<script>\n' + wizard_source,
     1,
 )
@@ -218,6 +222,7 @@ for filename in ("biblioteca.html", "biblioteca.js", "biblioteca-importar.html",
     if not src.is_file():
         raise SystemExit("Missing library asset: " + filename)
     shutil.copyfile(src, out / filename)
+(out / 'recuperacao.js').write_text(flow + (root / 'recuperacao.js').read_text(encoding='utf-8'), encoding='utf-8')
 admin_html = out / "admin.html"
 if not admin_html.is_file():
     raise SystemExit("Missing admin page to link the private library")
@@ -275,6 +280,27 @@ for required in ('Matriz do Guardião','Matriz do Guardião Completa','R$ 47','R
     if required not in sales_html:raise SystemExit('Matriz content missing: '+required)
 if 'href="#"' in sales_html or '24 Guardiões' in sales_html:
     raise SystemExit('A placeholder or inaccurate claim remains in the sales page')
+# Retira os bytes das imagens do HTML e JS, sem redimensionar ou recomprimir.
+# Os nomes mudam apenas quando a imagem muda. O navegador pode reutilizar os arquivos.
+image_dir = out / 'ilustracoes'
+image_dir.mkdir(exist_ok=True)
+def publish_image(match):
+    fmt, encoded = match.groups()
+    data = _b64.b64decode(encoded, validate=True)
+    name = hashlib.sha256(data).hexdigest()[:24] + '.' + fmt
+    (image_dir / name).write_bytes(data)
+    return '/ilustracoes/' + name
+
+for filename in ('matriz.html', 'teste-gratis.js', 'infograficos-atlas.js'):
+    target = out / filename
+    source = target.read_text(encoding='utf-8')
+    source = re.sub(r'data:image/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)', publish_image, source)
+    target.write_text(source, encoding='utf-8')
+
+# A página de vendas também funciona sem executar o JS do Atlas.
+atlas = json.loads((out / 'infograficos-atlas.js').read_text(encoding='utf-8').split('=',1)[1].strip().rstrip(';'))
+sales_html = re.sub(r'<img data-atlas="([a-z]+)"', lambda m: '<img src="' + atlas[m[1]] + '"', sales_html)
+sales_html = re.sub(r'<script src="/infograficos-atlas.js[^"]*"></script><script>[^<]*</script>', '', sales_html)
 (out/'venda.html').write_text(sales_html,encoding='utf-8')
 
 shutil.copyfile(root / 'formulario-matriz.html', out / 'formulario-matriz.html')

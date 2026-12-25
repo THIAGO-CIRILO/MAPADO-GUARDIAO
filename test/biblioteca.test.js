@@ -59,3 +59,19 @@ test('uma falha parcial conserva a consulta válida; ausência da base impede te
   global.fetch=async()=>new Response('[]');await assert.rejects(()=>obterContextoBibliografico('d',teste),{name:'BibliotecaIndisponivel'});
  }finally{global.fetch=original;process.env=old;}
 });
+
+test('leituras concorrentes da mesma conta reaproveitam apenas consultas bem-sucedidas',async t=>{
+ const original=global.fetch,old={...process.env};
+ t.after(()=>{global.fetch=original;process.env=old;});
+ Object.assign(process.env,{SUPABASE_URL:'https://db.invalid',SUPABASE_ANON_KEY:'public',BIBLIOTECA_RPC_SECRET:'teste-cache'});
+ let chamadas=0,ok=false;
+ global.fetch=async()=>{chamadas++;return ok?Response.json([{trecho_id:1,titulo:'Método',categoria:'metodo',trecho:'Trecho disponível.'}]):new Response(null,{status:503});};
+ const n=consultasBibliograficas('a',teste).length;
+ const consultar=id=>obterContextoBibliografico('a',teste,null,id);
+ await assert.rejects(()=>consultar('conta-a'),{name:'BibliotecaIndisponivel'});
+ ok=true;
+ await Promise.all([consultar('conta-a'),consultar('conta-a')]);
+ assert.equal(chamadas,n*2);
+ await consultar('conta-b');
+ assert.equal(chamadas,n*3);
+});

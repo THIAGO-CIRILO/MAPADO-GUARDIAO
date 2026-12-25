@@ -279,3 +279,15 @@ test('comprador sem teste prévio começa questionário completo e não herda da
     assert.deepEqual(f.errors, []);
   } finally { await f.close(); }
 });
+
+test('Mapa verifica ao voltar à internet e abre as perguntas sem outro clique', async () => {
+  const f = flow({paid:false});
+  try {
+    await waitFor(() => f.$('wzCheckPayment'));
+    f.state.paid = true;
+    f.w.dispatchEvent(new f.w.Event('online'));
+    await waitFor(() => f.$('wzContext'));
+    assert.equal(f.calls.filter(c => c.name === 'tem_acesso_guardiao').length,2);
+    assert.deepEqual(f.errors,[]);
+  } finally { await f.close(); }
+});

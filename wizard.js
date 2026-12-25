@@ -141,6 +141,44 @@ async function enterPaidReading() {
     W.busy = false;
   }
 }
+const pagamento = window.GuardiaoFluxo.verificarPagamento(async manual => {
+  if (!W.user || W.screen !== 'aguardando' || W.busy) return;
+  const conta = W.user.id, erroAnterior = W.err;
+  W.busy = true;
+  if (manual && $('wzCheckPayment')) {
+    $('wzCheckPayment').disabled = true;
+    $('wzCheckPayment').textContent = 'Verificando…';
+  }
+  try {
+    const {data, error} = await sb.rpc('tem_acesso_guardiao');
+    if (W.user?.id !== conta || W.screen !== 'aguardando') return;
+    if (error || typeof data !== 'boolean') throw Error();
+    W.err = '';
+    W.hasAccess = data;
+    if (!data) {
+      W.msg = manual ? 'A confirmação ainda não chegou. Se já pagou, não compre de novo.' : W.msg;
+      return;
+    }
+    W.msg = '';
+    await loadMaps();
+    if (W.maps.length) return await openMap(W.maps[0].id,false);
+    if (new URLSearchParams(location.search).get('sincronizar') === '1') {
+      W.screen = 'sincronizar';
+      return;
+    }
+    if (await offerResume()) return;
+    await loadFreeTest();
+    reuseFreeAnswers();
+    W.screen = 'step';
+    D.step = D.step || newFirstStep();
+  } catch {
+    W.err = 'Não consegui consultar sua conta agora. Tente verificar de novo. Se já pagou, não compre novamente.';
+  } finally {
+    W.busy = false;
+    if (W.user?.id === conta && (['step','sincronizar'].includes(W.screen) ||
+        (W.screen === 'aguardando' && (manual || erroAnterior !== W.err)))) wz();
+  }
+});
 async function offerResume(){
   const {data,error}=await sb.rpc('referencia_geracao_guardiao');
   if(error)throw error;
@@ -197,12 +235,13 @@ function syncLocal() {
 async function loadMaps() {
   W.maps = [];
   if (!sb || !W.user) return;
-  const { data } = await sb.from('mapas').select('id,created_at,guardiao,ferida,potencial').eq('user_id', W.user.id).order('created_at', { ascending: false });
+  const { data,error } = await sb.from('mapas').select('id,created_at,guardiao,ferida,potencial').eq('user_id', W.user.id).order('created_at', { ascending: false });
+  if (error) throw new Error('Não consegui buscar seu mapa salvo. Confira a conexão e tente novamente.');
   W.maps = data || [];
 }
 async function cities() {
   if (W.cities) return W.cities;
-  try { W.cities = await (await fetch('/cidades.json')).json(); } catch (e) { W.cities = {}; }
+  W.cities = await window.GuardiaoFluxo.carregarCidades();
   return W.cities;
 }
 const dotsHtml = cur => { const i = STEPS.indexOf(cur); return `<div class="wz-dots" role="img" aria-label="Etapa ${i + 1} de ${STEPS.length}">${STEPS.map((s, j) => `<i class="${j < i ? 'on' : j === i ? 'now' : ''}"></i>`).join('')}</div>`; };
@@ -242,6 +281,7 @@ function mentalMovieUpsellHtml() {
   </section>`;
 }
 function wz() {
+  pagamento.esperar(W.screen === 'aguardando' && !!W.user);
   document.body.classList.toggle('free-landing',W.screen==='freeWelcome');
   document.body.classList.toggle('free-flow',W.screen==='freeWelcome'||W.screen==='freeQuiz'||W.screen==='freeResult'||(W.screen==='auth'&&W.intent==='free'));
   drawBar();
@@ -322,7 +362,20 @@ function wz() {
       ${m === 'login' ? '<button class="wz-link" id="wzForgot" type="button">Esqueci a minha senha</button>' : ''}</div></div>`; loadKiwifyUpsell(); return;
   }
   if (s === 'aguardando') {
-    R.innerHTML = `<div class="wz wz-payment"><div class="wz-card"><span class="eyebrow">Campo Guardião · Mapa completo</span><h2>Estamos aguardando a confirmação do pagamento</h2><p class="lead">Sua conta está criada. Para liberar seu único Mapa do Guardião, o pagamento precisa estar aprovado na Kiwify usando o mesmo e-mail: <b>${esc(W.user?.email || '')}</b>.</p><p class="wz-msg">Após a confirmação, você poderá responder ao questionário uma vez e consultar seu mapa e PDF pelo painel.</p><a class="wz-free-cta" href="${Gratis.checkout}">Comprar meu mapa completo · R$ 37</a><div class="wz-nav"><button id="wzCheckPayment" type="button">Verificar meu acesso</button></div><a class="wz-link" href="/venda">Ver o que está incluído no PDF</a><p class="gt-note">Se comprou com outro e-mail, entre com a conta correspondente ou fale com o suporte.</p></div></div>`; return;
+    R.innerHTML = `<div class="wz wz-payment"><div class="wz-card">
+      <span class="eyebrow">Campo Guardião · Mapa completo</span>
+      <h2>${W.err ? 'Vamos conferir seu acesso' : 'Aguardando a confirmação do pagamento'}</h2>
+      <p class="lead">Conta de acesso <b>${esc(W.user?.email || '')}</b></p>
+      <p class="wz-msg">Nos primeiros minutos, a página verifica a compra automaticamente. Se já pagou, não precisa comprar de novo.</p>
+      <p class="wz-err" role="alert">${esc(W.err || '')}</p>
+      <p class="wz-msg" role="status">${esc(W.msg || '')}</p>
+      <div class="wz-nav"><button id="wzCheckPayment" type="button">Verificar meu acesso</button></div>
+      <p class="gt-note">Se comprou com outro e-mail, saia e entre com o e-mail da compra.</p>
+      <a class="wz-link" href="https://wa.me/5516991326614?text=Preciso%20de%20ajuda%20com%20meu%20Mapa" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a>
+      <p class="gt-note">Comprou a Matriz? <a href="/matriz#criar">Acessar minha Matriz</a></p>
+      ${W.err ? '' : `<details class="gt-note"><summary>Ainda não comprou?</summary><a class="wz-free-cta" href="${Gratis.checkout}">Comprar meu mapa completo · R$ 37</a></details>`}
+      <a class="wz-link" href="/venda">Ver o que está incluído no PDF</a>
+    </div></div>`; return;
   }
   if (s === 'freeQuiz') {
     const questionIndex = Gratis.indices[F.step];
@@ -448,6 +501,7 @@ function msgAuth(e) {
   if (t.includes('already registered')) return 'Este e-mail já tem conta. Use "Já tenho conta".';
   if (t.includes('email not confirmed')) return 'Confirme o e-mail pelo link que enviamos e tente de novo.';
   if (t.includes('password')) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (e?.status === 429) return 'Aguarde antes de pedir outro link. Confira o último e-mail e a pasta de spam.';
   if (t.includes('rate') || t.includes('seconds')) return 'Muitas tentativas. Aguarde um instante e tente de novo.';
   return 'Não foi possível concluir. Confira os dados e tente de novo.';
 }
@@ -482,8 +536,15 @@ async function aplicarReinicioAdministrativo(){
 }
 async function afterLogin() {
   syncLocal();
+  W.screen = 'boot'; W.err = ''; W.msg = ''; wz();
+  let access;
   try{
-    await aplicarReinicioAdministrativo();
+    const consultas = await Promise.all([
+      aplicarReinicioAdministrativo(), loadMaps(),
+      isAdmin() ? { data:true } : sb.rpc('tem_acesso_guardiao')
+    ]);
+    if (W.screen === 'novasenha') return;
+    access = consultas[2];
     W.resetError=false;
   }catch(err){
     W.err=String(err?.message||'Não consegui verificar o reinício da leitura.');
@@ -491,7 +552,6 @@ async function afterLogin() {
     W.resetError=true;
     W.screen='erro';return wz();
   }
-  await loadMaps();
   if (new URLSearchParams(location.search).get('ver')) return;
   if (new URLSearchParams(location.search).get('sincronizar')==='1') {
     if(W.maps.length)return openMap(W.maps[0].id,false);
@@ -499,7 +559,10 @@ async function afterLogin() {
     W.screen='sincronizar';W.err='';W.msg='';return wz();
   }
   if (W.maps.length) return openMap(W.maps[0].id, false);
-  const access = isAdmin() ? { data: true } : await sb.rpc('tem_acesso_guardiao');
+  if (W.intent !== 'free' && (access.error || typeof access.data !== 'boolean')) {
+    W.err = 'Não consegui conferir sua compra agora. Verifique novamente em instantes.';
+    W.screen = 'aguardando'; return wz();
+  }
   W.hasAccess = access.data === true && !access.error;
   if (!W.hasAccess) { if(W.intent==='free')return openFreeTest(); W.screen = 'aguardando'; return wz(); }
   try{if(await offerResume())return;}catch(e){W.err='Não consegui consultar sua leitura salva. Tente de novo.';W.resetError=true;W.screen='erro';return wz();}
@@ -629,11 +692,17 @@ async function guardarHistoricoGuardiao(options={}) {
 async function gerar() {
   if (W.busy) return;
   W.busy = true;
-  try { await loadMaps(); } catch (e) {}
+  let sess;
+  try {
+    const [result] = await Promise.all([sb.auth.getSession(), loadMaps()]);
+    sess = result.data.session;
+  } catch {
+    W.busy = false; W.err = 'Não consegui conferir a conta. Suas respostas continuam neste aparelho.';
+    W.screen = 'erro'; return wz();
+  }
   const upgrading=!!D.upgradeMapId;
   if (W.maps.length&&!upgrading) { W.busy = false; return openMap(W.maps[0].id, false); }
-  const sess = (await sb.auth.getSession()).data.session;
-  if (!sess) { W.busy = false; W.screen = 'auth'; W.mode = 'login'; W.err = 'Entre de novo para continuar.'; return wz(); }
+  if (!sess || sess.user?.id !== W.user?.id) { W.busy = false; W.screen = 'auth'; W.mode = 'login'; W.err = 'Entre de novo para continuar.'; return wz(); }
   // O questionário é único: se uma geração foi iniciada anteriormente,
   // preservamos a mesma data de referência para recuperar a assinatura original.
   // Sem isso, os cálculos do dia seguinte geram outro hash e bloqueiam partes já pagas.
@@ -734,7 +803,7 @@ async function gerar() {
   const call = (fase,leituraGerada) => fetch('/api/gerar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sess.access_token }, body: JSON.stringify({ fase, teste, dossier, dadosCiclos: { nascimento: D.birth, referencia: dataFixa },...(leituraGerada?{leituraGerada}:{}),...(upgrading?{atualizarMapaId:D.upgradeMapId}:{}) }) })
     .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.erro || 'erro'), { status: r.status, j }); if(j.assinatura_atualizacao)W.assinaturaAtualizacao=j.assinatura_atualizacao;return j.parte; });
   try {
-    // Reuse completed stages after an error. Limit concurrency to two API calls.
+    // Reutilizar as partes salvas quando a pessoa retomar a leitura.
     const assinatura = JSON.stringify({ teste, dossier });
     if (W.assinaturaGeracao !== assinatura) {
       W.assinaturaGeracao = assinatura;
@@ -742,22 +811,19 @@ async function gerar() {
     }
     const sinteseFinal=teste.versao_consulta===2&&!recuperacaoLegada;
     const fases = recuperacaoLegada ? ['a', 'b', 'c', 'd', 'e'] : sinteseFinal ? ['a', 'b', 'c', 'e', 'f'] : ['a', 'b', 'c', 'd', 'e', 'f'];
-    const partes = new Array(fases.length);
-    for (let i = 0; i < fases.length; i += 2) {
-      const lote = fases.slice(i, i + 2);
-      const estados = await Promise.allSettled(lote.map(async fase => {
-        if (W.partesGeradas[fase]) return W.partesGeradas[fase];
-        const parte = await call(fase);
-        W.partesGeradas[fase] = parte;
-        return parte;
-      }));
-      estados.forEach((estado, j) => {
-        if (estado.status === 'fulfilled') partes[i + j] = estado.value;
-      });
-      const falha = estados.find(estado => estado.status === 'rejected');
-      if (falha) throw falha.reason;
-    }
+    const fila = (sinteseFinal ? ['e','f','c','b','a'] : fases).filter(fase => !W.partesGeradas[fase]);
+    const total = fases.length + Number(sinteseFinal);
+    await window.GuardiaoFluxo.executarEtapas(fila, async fase => {
+      const parte = await call(fase);
+      if (!parte) throw new Error('Não consegui confirmar a etapa. Tente novamente para retomar.');
+      W.partesGeradas[fase] = parte;
+      clearInterval(tm);
+      W.live = 'Etapas concluídas no seu mapa: ' + fases.filter(f => W.partesGeradas[f]).length + ' de ' + total + '.';
+      if ($('wzLive')) $('wzLive').textContent = W.live;
+    });
+    const partes = fases.map(fase => W.partesGeradas[fase]);
     if(sinteseFinal){
+      clearInterval(tm);
       W.live='Gerando a síntese das suas respostas…';const live=$('wzLive');if(live)live.textContent=W.live;
       const leituraGerada=Object.assign({},...partes);
       const sintese=W.partesGeradas.d||await call('d',leituraGerada);
@@ -866,7 +932,7 @@ document.addEventListener('click', async e => {
   if(id==='wzFreeSave')return saveFreeTest();
   if(id==='wzFreePaid')return enterPaidReading();
   if (id === 'wzStart') { W.intent = 'paid'; if (!W.user) { W.screen = 'auth'; W.mode = 'signup'; W.msg='Use o mesmo e-mail utilizado na compra.'; return wz(); } return enterPaidReading(); }
-  if (id === 'wzCheckPayment') { if (!(await liberarAcesso())) return; if(await offerResume())return; await loadFreeTest(); reuseFreeAnswers(); W.screen = 'step'; D.step = D.step || newFirstStep(); return wz(); }
+  if (id === 'wzCheckPayment') return pagamento.conferir();
   if (id === 'wzHave') { W.screen = 'auth'; W.mode = 'login'; W.err = ''; return wz(); }
   if (id === 'wzBackW') { W.screen = W.intent==='free'?'freeWelcome':'welcome'; W.err = ''; W.msg = ''; return wz(); }
   if (id === 'wzTabS') { W.mode = 'signup'; W.err = ''; return wz(); }
@@ -933,7 +999,11 @@ document.addEventListener('click', async e => {
     }
     return;
   }
-  if (id === 'wzMine') { await loadMaps(); W.screen = 'lista'; return wz(); }
+  if (id === 'wzMine') {
+    try { await loadMaps(); W.screen = 'lista'; }
+    catch (e) { W.err = e.message; W.resetError = true; W.screen = 'erro'; }
+    return wz();
+  }
   if (t.dataset && t.dataset.map) return openMap(t.dataset.map, false);
   if (id === 'wzPrev') return stepPrev();
   if (t.dataset && t.dataset.opt !== undefined) { const i = +/^q(\d+)$/.exec(D.step)[1]; D.ans[i] = +t.dataset.opt; gtSave(); return wz(); }
@@ -998,7 +1068,14 @@ document.addEventListener('input', async e => {
   if (t.id === 'wzCity') {
     D.city = ''; D.lat = ''; D.lon = '';
     const q = norm(t.value), res = $('wzRes'); if (!D.uf) { res.hidden = false; res.innerHTML = '<li>Escolha o estado primeiro</li>'; return; }
-    const all = await cities(); const L = (all[D.uf] || []);
+    const all = await cities();
+    if (t !== $('wzCity') || norm(t.value) !== q) return;
+    if (!all) {
+      res.hidden = !q;
+      res.innerHTML = '<li>Não consegui carregar a lista. Digite a cidade novamente para tentar de novo.</li>';
+      return;
+    }
+    const L = (all[D.uf] || []);
     const hits = []; L.forEach((c, i) => { if (q && norm(c[0]).includes(q) && hits.length < 8) hits.push(i); });
     res.hidden = !q; res.innerHTML = hits.length ? hits.map(i => `<li tabindex="0" data-c="${i}">${esc(L[i][0])}</li>`).join('') : '<li>Nenhuma cidade encontrada</li>';
   } else if (t.id === 'wzTime') { D.time = t.value; gtSave(); }
@@ -1023,9 +1100,9 @@ async function boot() {
   document.body.classList.add('client'); $('gt').hidden = false; wz();
   if (!sb) { W.screen = 'config'; return wz(); }
   const ver = new URLSearchParams(location.search).get('ver');
-  try { const { data } = await sb.auth.getSession(); W.user = data.session ? data.session.user : null; } catch (e) {}
   sb.auth.onAuthStateChange((ev, sess) => { if (ev === 'PASSWORD_RECOVERY') { W.user = sess ? sess.user : W.user; W.screen = 'novasenha'; W.err = ''; wz(); } });
-  if (location.hash.includes('type=recovery')) { W.screen = 'novasenha'; return wz(); }
+  try { const { data } = await sb.auth.getSession(); W.user = data.session ? data.session.user : null; } catch (e) {}
+  if (W.screen === 'novasenha' || location.hash.includes('type=recovery')) { W.screen = 'novasenha'; return wz(); }
   if (ver) {
     if (!W.user) { W.screen = 'auth'; W.mode = 'login'; W.msg = 'Entre com a conta de administrador para ver este mapa.'; return wz(); }
     return openMap(ver, true);

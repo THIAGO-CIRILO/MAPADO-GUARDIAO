@@ -253,8 +253,8 @@ async function generatePaid(c){
   const history=success(await db.rpc('guardiao_admin_detalhes',{p_user_id:c.user_id}));
   if(history?.teste?.versao_consulta!==2){if(c.etapas_prontas===5)await recover(c);else throw Error('A leitura antiga ainda não tem todas as etapas necessárias.');return;}
   const ready=new Set((history.etapas||[]).filter(p=>p.estado==='pronta').map(p=>p.fase));
-  for(const fase of ['a','b','c','e','f','d']){
-   if(ready.has(fase))continue;
+  async function concluir(fase){
+   if(ready.has(fase))return;
    status('Gerando etapa '+fase.toUpperCase()+' de '+(c.nome||c.email)+' · '+ready.size+'/6 concluídas. Não feche esta página.');
    const session=success(await db.auth.getSession())?.session;
    if(!session?.access_token)throw Error('Sua sessão expirou.');
@@ -263,6 +263,8 @@ async function generatePaid(c){
    if(!r.ok||!data.ok)throw Error((data.erro||'Não foi possível concluir a etapa')+' (Etapa '+fase.toUpperCase()+')');
    ready.add(fase);
   }
+  await window.GuardiaoFluxo.executarEtapas(['e','f','c','b','a'].filter(f=>!ready.has(f)), concluir);
+  await concluir('d');
   status('As seis etapas estão prontas. Registrando o mapa…');
   const id=success(await db.rpc('guardiao_admin_finalizar',{p_user_id:c.user_id}));
   if(!validUUID(id))throw Error('O mapa não foi registrado.');

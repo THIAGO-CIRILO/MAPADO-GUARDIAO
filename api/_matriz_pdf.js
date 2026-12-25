@@ -84,17 +84,9 @@ function renderMatrizPdf({ paginas, nome, versao }) {
       const gap = 12 * escala, w = (CW - gap) / 2;
       for (let i = 0; i < demais.length; i += 2) {
         const par = demais.slice(i, i + 2);
-        const alturas = par.map((b, j) => {
-          const c = card; c.top = y;
-          // mede sem desenhar: usa a mesma conta do card
-          const pad = 14 * escala, usable = w - 2 * pad;
-          let h = pad;
-          if (plain(b.label)) h += height(plain(b.label).toUpperCase(), usable, 9 * escala, 'bold') + 5 * escala;
-          h += height(plain(b.texto), usable, 12 * escala, 'regular') + pad;
-          return h;
-        });
-        const h = Math.max(...alturas);
-        par.forEach((b, j) => { card.top = y; card(b.label, b.texto, M + j * (w + gap), w); });
+        // card já mede cada caixa ao preparar seu desenho.
+        card.top = y;
+        const h = Math.max(...par.map((b, j) => card(b.label, b.texto, M + j * (w + gap), w)));
         y += h + 12 * escala;
       }
     } else {
@@ -171,10 +163,19 @@ function renderMatrizPdf({ paginas, nome, versao }) {
     rect(0, 0, W, 7, C.burnt, null, 0);
     if (pagina.capa) rect(0, H - 120, W, 120, C.dark, null, 0);
 
-    let escala = 1.12, medida = medir(pagina, escala);
-    while (medida.fim > (pagina.capa ? H - 150 : H - 78) && escala > 0.62) {
-      escala -= 0.04;
-      medida = medir(pagina, escala);
+    const limite = pagina.capa ? H - 150 : H - 78;
+    let medida = medir(pagina, 1.12);
+    if (medida.fim > limite) {
+      // Mesmas escalas de 0,60 a 1,12, com até quatro medições adicionais.
+      let min = 15, max = 27;
+      while (min <= max) {
+        const meio = Math.floor((min + max) / 2);
+        const tentativa = medir(pagina, meio / 25);
+        if (tentativa.fim <= limite || meio === 15) {
+          medida = tentativa;
+          min = meio + 1;
+        } else max = meio - 1;
+      }
     }
     for (const desenhar of medida.itens) desenhar();
 

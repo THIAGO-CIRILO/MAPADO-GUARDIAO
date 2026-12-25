@@ -104,7 +104,10 @@ test('questionário salva contexto, oferece meditação e baixa a leitura comple
   assert.equal(downloaded?.type,'application/pdf');
   const bytes=Buffer.from(await downloaded.arrayBuffer());
   assert.equal((bytes.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,15);
-  assert.match(bytes.toString('latin1'),/\/D \(pagina11\)/, 'O atalho da prática aponta para a página 11.');
+  const paginas = require('../consulta-modelo.js').paginasPDF(saved[0],profile);
+  const pratica = paginas.findIndex(p=>p.section === 'UMA PRÁTICA DEPOIS DA LEITURA') + 1;
+  assert.equal(pratica,13);
+  assert.ok(bytes.toString('latin1').includes('/D (pagina'+pratica+')'),'O atalho deve abrir a página da prática.');
   assert.match(bytes.toString('latin1'),/https:\/\/mapado-guardiao\.vercel\.app\/meditacao/);
   assert.equal(calls.length,6,'Baixar não dispara outra leitura.');
   profile.objetivo='Objetivo diferente no perfil';

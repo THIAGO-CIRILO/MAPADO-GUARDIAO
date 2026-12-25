@@ -19,7 +19,7 @@ export const PRODUTOS_POS_COMPRA = {
   A1j4VR7: {
     nome: "Matriz do Guardião",
     assunto: "Sua Matriz do Guardião está liberada — comece por aqui",
-    link: "https://mapado-guardiao.vercel.app/matriz",
+    link: "https://mapado-guardiao.vercel.app/matriz#criar",
     botao: "Abrir minha Matriz do Guardião",
     abertura: "Sua compra foi aprovada e a sua Matriz do Guardião já está liberada.",
     passos: [
@@ -32,7 +32,7 @@ export const PRODUTOS_POS_COMPRA = {
   "3haMo9z": {
     nome: "Matriz do Guardião Completa",
     assunto: "Sua Matriz do Guardião Completa está liberada — comece por aqui",
-    link: "https://mapado-guardiao.vercel.app/matriz",
+    link: "https://mapado-guardiao.vercel.app/matriz#criar",
     botao: "Abrir minha Matriz Completa",
     abertura: "Sua compra foi aprovada e a sua Matriz do Guardião Completa já está liberada. A página reconhece a versão Completa que você comprou.",
     passos: [

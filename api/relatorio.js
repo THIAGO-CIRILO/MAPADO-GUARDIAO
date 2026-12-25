@@ -386,11 +386,14 @@ module.exports=async function handler(req,res){
     if(!record.ok)return res.status(503).json({erro:'Falha ao consultar o mapa salvo.'});
     const maps=await record.json();const m=maps?.[0];
     if(!m)return res.status(404).json({erro:'Mapa não encontrado para esta conta.'});
-    const profile=await fetch(base+'/rest/v1/perfis?id=eq.'+encodeURIComponent(m.user_id)+'&select=*',{headers,signal:AbortSignal.timeout(9000)});
-    const profiles=profile.ok?await profile.json():[];
     const consulta=m.resultado?.versao_consulta===2;
+    const [profiles, artes]=await Promise.all([
+      fetch(base+'/rest/v1/perfis?id=eq.'+encodeURIComponent(m.user_id)+'&select=*',{headers,signal:AbortSignal.timeout(9000)})
+        .then(profile=>profile.ok?profile.json():[]),
+      consulta ? carregarArtes(m) : []
+    ]);
     const perfil=profiles?.[0]||{};
-    const pdf=consulta ? await renderConsulta(m,perfil,await carregarArtes(m)) : await renderCompact(m,perfil);
+    const pdf=consulta ? await renderConsulta(m,perfil,artes) : await renderCompact(m,perfil);
     const filename=(consulta?'Mapa_do_Guardiao_':'Mapa_do_Guardiao_Edicao_Essencial_')+String(m.resultado?.dados_pessoa?.nome||profiles?.[0]?.nome||'Meu_Mapa').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,60)+'.pdf';
     res.setHeader('Content-Type','application/pdf');
     res.setHeader('Content-Disposition','attachment; filename="'+filename+'"');

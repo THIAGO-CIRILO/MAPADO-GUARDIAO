@@ -64,6 +64,7 @@ const FOCUS = {
 const { SYSTEM } = require('./_geracao_sistema.js');
 
 module.exports = async function handler(req, res) {
+  const inicio = Date.now();
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Método não permitido.' });
 
@@ -125,24 +126,30 @@ module.exports = async function handler(req, res) {
 
   let liberarReservaPendente = null;
   try {
-    const auth = await fetch(base + '/auth/v1/user', {
-      headers: { apikey: publicKey, Authorization: 'Bearer ' + jwt },
-      signal: AbortSignal.timeout(8000)
+    const headers = {
+      apikey: publicKey, Authorization: 'Bearer ' + jwt,
+      'Content-Type': 'application/json'
+    };
+    // Consultas independentes, sob o mesmo JWT. A reserva e a IA só começam
+    // depois da autenticação e da confirmação da compra.
+    const [auth, entitlement, anterior] = await Promise.all([
+      fetch(base + '/auth/v1/user', {
+        headers: { apikey: publicKey, Authorization: 'Bearer ' + jwt },
+        signal: AbortSignal.timeout(8000)
+      }),
+      adminMode ? null : fetch(base + '/rest/v1/rpc/tem_acesso_guardiao', {
+        method: 'POST', headers, body: '{}', signal: AbortSignal.timeout(8000)
+      }),
+      adminMode || isUpgrade ? null : fetch(base + '/rest/v1/rpc/recuperar_assinatura_guardiao', {
+        method: 'POST', headers, body: '{}', signal: AbortSignal.timeout(8000)
+      })
+    ]);
+    if (!auth.ok) return res.status(auth.status >= 500 ? 503 : 401).json({
+      erro: auth.status >= 500 ? 'Não consegui verificar sua conta agora.' : 'Sessão inválida ou expirada.'
     });
-    if (!auth.ok) return res.status(401).json({ erro: 'Sessão inválida ou expirada.' });
     const user = await auth.json();
     if (!user.id || !user.email) return res.status(401).json({ erro: 'Sessão inválida.' });
 
-    // A valid login is not a purchase. Confirm access using authenticated Supabase RLS.
-    const entitlement = adminMode?null:await fetch(base + '/rest/v1/rpc/tem_acesso_guardiao', {
-      method: 'POST',
-      headers: {
-        apikey: publicKey, Authorization: 'Bearer ' + jwt,
-        'Content-Type': 'application/json'
-      },
-      body: '{}',
-      signal: AbortSignal.timeout(8000)
-    });
     if (!adminMode&&!entitlement.ok) {
       console.error('Guardiao entitlement lookup failed', entitlement.status);
       return res.status(503).json({ erro: 'Não foi possível conferir seu acesso. Tente novamente em alguns instantes.', fase });
@@ -156,10 +163,6 @@ module.exports = async function handler(req, res) {
 
     // One account, one questionnaire and one map. Cached phases incur no new Claude calls.
     const assinatura = createHash('sha256').update(payload).digest('hex');
-    const headers = {
-      apikey: publicKey, Authorization: 'Bearer ' + jwt,
-      'Content-Type': 'application/json'
-    };
     const rpc = async (name, params) => {
       const out = await fetch(base + '/rest/v1/rpc/' + name, {
         method: 'POST', headers,
@@ -176,7 +179,8 @@ module.exports = async function handler(req, res) {
     // saving its map (for example after a site update). Recover ONLY when the
     // same authenticated and paid account has all five original parts ready.
     // The stored signature remains immutable; no stage A-E is re-generated.
-    const assinaturaExistente = adminMode?adminSnapshot.assinatura:isUpgrade ? null : await rpc('recuperar_assinatura_guardiao', {});
+    if (anterior && !anterior.ok) throw new Error('DATABASE_UNAVAILABLE');
+    const assinaturaExistente = adminMode ? adminSnapshot.assinatura : isUpgrade ? null : await anterior.json();
     const recuperando = typeof assinaturaExistente === 'string' &&
       /^[a-f0-9]{64}$/.test(assinaturaExistente) && assinaturaExistente !== assinatura;
     let assinaturaEfetiva = recuperando ? assinaturaExistente : assinatura;
@@ -233,7 +237,10 @@ module.exports = async function handler(req, res) {
     // Busca privada pelo relato e pelo teste; não altera o questionário nem chama outra IA.
     const estudoEstacoes=isConsulta?estacoes.calcular(teste,dossier,dadosCiclos):null;
     if(estudoEstacoes)calculosConsulta.estacoes=estacoes.dadosPara(fase,estudoEstacoes);
-    const fontesBibliograficas = await obterContextoBibliografico(fase, teste,estacoes.dadosPara(fase,estudoEstacoes));
+    const atlas = isConsulta && fase === 'a'
+      ? selecionarIds(teste.guardiao_principal?.nome, teste.contexto_atual).catch(() => undefined)
+      : null;
+    const fontesBibliograficas = await obterContextoBibliografico(fase, teste, estacoes.dadosPara(fase,estudoEstacoes), adminMode ? clienteAdmin : user.id);
     if(isConsulta&&process.env.VERCEL_ENV==='production'&&!fontesBibliograficas)
       return fail(503,'A biblioteca do método não pôde ser consultada. Suas respostas estão salvas; tente novamente em instantes.');
     const calculoMCL = (fase === 'd' || fase === 'f') ? cicloDoCliente : null;
@@ -260,6 +267,9 @@ module.exports = async function handler(req, res) {
       'CÁLCULOS NUMÉRICOS VERIFICADOS NO SERVIDOR: '+JSON.stringify(calculoMCL),
       estudoEstacoes?'Retorne apenas o JSON definido no esquema.':'Retorne apenas JSON válido com o formato {"meses":[{"titulo":"...","potencial":"...","cuidado":"...","passo":"..."}, ...]}.'
     ].join('\n\n') : '';
+    // Deixar margem para validar o texto, salvar a fase ou liberar sua reserva.
+    const tempoIA = Math.min(50000, 50500 - (Date.now() - inicio));
+    if (tempoIA < 1000) return fail(503, 'A consulta demorou. Tente retomar a etapa em instantes.');
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -277,7 +287,7 @@ module.exports = async function handler(req, res) {
         }],
         output_config: { effort: 'medium', format: { type: 'json_schema', schema: estudoEstacoes?estacoes.esquema(fase,isConsulta&&fase!=='f'?consulta.schemas[fase]:SCHEMAS[fase],estudoEstacoes):isConsulta&&fase!=='f'?consulta.schemas[fase]:SCHEMAS[fase] } }
       }),
-      signal: AbortSignal.timeout(50000)
+      signal: AbortSignal.timeout(tempoIA)
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -342,7 +352,7 @@ module.exports = async function handler(req, res) {
       parte = consulta.compatibilidade(parte, fase);
       parte.versao_consulta = 2;
       if (fase === 'a') {
-        const ids = await selecionarIds(teste.guardiao_principal?.nome, teste.contexto_atual);
+        const ids = await atlas;
         if (ids) parte.atlas_visual_ids = ids;
       }
       if(teste.contextos_complementares)parte.contextos_complementares=teste.contextos_complementares;
@@ -355,7 +365,7 @@ module.exports = async function handler(req, res) {
     }
     const saved = adminMode?(await adminRpc('concluir',parte))?.ok===true:isUpgrade ? (await upgradeRpc('concluir',parte))?.ok===true : await rpc('concluir_fase_guardiao', { ...params, p_parte: parte });
     if (saved !== true)
-      return res.status(503).json({ erro: 'Falha ao salvar a etapa. Aguarde antes de tentar de novo.', fase });
+      return fail(503, 'Falha ao salvar a etapa. Tente novamente para retomar.');
     liberarReservaPendente = null;
     return res.status(200).json({ ok: true, parte, ...(isUpgrade?{assinatura_atualizacao:assinatura}:{}) });
   } catch (e) {

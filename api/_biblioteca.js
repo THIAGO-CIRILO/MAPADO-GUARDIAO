@@ -1,5 +1,6 @@
 // Consulta privada orientada pelo relato e pelos testes, sem outra chamada à IA.
 'use strict';
+const {createHash} = require('node:crypto');
 const SEARCH={a:['proteção identidade'],b:['casas astrologia','numerologia'],c:['casas vida','relacionamentos'],d:['ciclos escolhas'],e:['responsabilidade consciência'],f:['ciclos de vida','ano pessoal']};
 const plain=v=>typeof v==='string'?v.replace(/[\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim():'';
 const norm=v=>plain(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -60,14 +61,32 @@ function consultasBibliograficas(fase,teste={},estudo=null){
  if(!queries.some(x=>x.p_categoria==='metodo'))add('proteção potencial','metodo',2);
  return queries;
 }
-async function obterContextoBibliografico(fase,teste={},estudo=null){
+// Muitas etapas do mesmo mapa usam as mesmas referências. Só guardamos
+// trechos da biblioteca, nunca o questionário nem o texto da leitura.
+const buscas = new Map();
+function buscar(q, base, anonKey, key, conta) {
+ const id = conta && createHash('sha256').update(JSON.stringify([base,anonKey,key,conta,q])).digest('hex');
+ const agora = Date.now();
+ const existente = id && buscas.get(id);
+ if (existente && existente.ate > agora) return existente.busca;
+ const busca = fetch(base+'/rest/v1/rpc/biblioteca_buscar_contexto',{
+  method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+anonKey,'Content-Type':'application/json'},
+  body:JSON.stringify({...q,p_chave:key}),signal:AbortSignal.timeout(3200)
+ }).then(r=>{if(!r.ok)throw Error('Biblioteca indisponível');return r.json();});
+ if (id) {
+  for (const [k,v] of buscas) if (v.ate <= agora) buscas.delete(k);
+  if (buscas.size >= 128) buscas.delete(buscas.keys().next().value);
+  buscas.set(id,{ate:agora+120000,busca});
+  const retirar = () => { if(buscas.get(id)?.busca===busca) buscas.delete(id); };
+  busca.then(rows=>{if(!Array.isArray(rows)||!rows.length)retirar();},retirar);
+ }
+ return busca;
+}
+async function obterContextoBibliografico(fase,teste={},estudo=null,conta=null){
  const base=process.env.SUPABASE_URL,anonKey=process.env.SUPABASE_ANON_KEY,key=process.env.BIBLIOTECA_RPC_SECRET;
  if(!base||!anonKey||!key)return '';
  const queries=consultasBibliograficas(fase,teste,estudo);if(!queries.length)return '';
- const settled=await Promise.allSettled(queries.map(q=>fetch(base+'/rest/v1/rpc/biblioteca_buscar_contexto',{
-  method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+anonKey,'Content-Type':'application/json'},
-  body:JSON.stringify({...q,p_chave:key}),signal:AbortSignal.timeout(3200)
- }).then(async r=>{if(!r.ok)throw Error('Biblioteca indisponível');return r.json();})));
+ const settled=await Promise.allSettled(queries.map(q=>buscar(q,base,anonKey,key,conta)));
  const lists=settled.map(r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[]);
  const seen=new Set(),references=[];
  // Uma resposta de cada busca primeiro: não deixar uma consulta ocupar todo o contexto.

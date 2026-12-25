@@ -1,5 +1,5 @@
 /**
- * Kiwify sale notifications. Verify the per-webhook HMAC-SHA1 before any write.
+ * Kiwify sale notifications. Assinatura Kiwify ou token da integração já em uso, antes de qualquer gravação.
  *
  * Produtos aceitos (pelo código no fim do checkout_link):
  *   vT6ZxZd = Mapa do Guardião R$ 37 (comportamento original, sem mudança)
@@ -57,7 +57,7 @@ async function rpc(base, serviceKey, nome, args) {
     signal: AbortSignal.timeout(12000)
   });
   if (!r.ok) throw new Error(nome + "_http_" + r.status);
-  return await r.json();
+  return r.status === 204 ? null : r.json();
 }
 // Envia o e-mail pós-compra sem nunca lançar: qualquer falha vira resultado
 // registrado ('failed') e a liberação da compra segue valendo.
@@ -75,6 +75,8 @@ async function enviarEmailPosCompra({base, serviceKey, orderId, checkout, email,
     console.error("pos_compra_email_claim_error", e instanceof Error ? e.message : "unknown");
     return "email_claim_failed";
   }
+  // O banco em produção devolve boolean. Instalações mais novas devolvem JSON.
+  if (typeof reivindicacao === "boolean") reivindicacao = {claimed: reivindicacao};
   if (!podeEnviarAposReivindicacao(reivindicacao)) return resultadoEmail(reivindicacao, null);
   let envio = {ok:false, id:null, erro:"unknown"};
   try {
@@ -128,8 +130,10 @@ Deno.serve(async req => {
   if(!secret || !base || !serviceKey) return json({error:"not_configured"},503);
   if(!(req.headers.get("content-type")||"").toLowerCase().includes("application/json"))
     return json({error:"invalid_content_type"},415);
-  const signature = new URL(req.url).searchParams.get("signature") || "";
-  if(!/^[a-f0-9]{40}$/i.test(signature)) return json({error:"unauthorized"},401);
+  const params = new URL(req.url).searchParams;
+  const signature = params.get("signature") || "";
+  const token = req.headers.get("x-kiwify-token") || params.get("token") || "";
+  if(!token && !signature) return json({error:"unauthorized"},401);
   const raw = await req.text();
   if(raw.length>80000) return json({error:"payload_too_large"},413);
   let body;
@@ -137,51 +141,53 @@ Deno.serve(async req => {
     body = JSON.parse(raw);
     if(!body || typeof body !== "object" || Array.isArray(body)) throw Error("bad payload");
   } catch { return json({error:"invalid_json"},400); }
-  if(!(await signed(secret,signature,raw,body))) return json({error:"unauthorized"},401);
-  const event = String(body.webhook_event_type||"").toLowerCase();
-  const status = String(body.order_status||"").toLowerCase();
-  let next = null;
-  if(event==="order_approved" && status==="paid") next="paid";
-  if(["order_refunded","order_chargeback","order_chargedback","chargeback"].includes(event)
-      || ["refunded","chargedback","chargeback"].includes(status)) next="revoked";
-  if(!next) return json({ok:true,result:"event_ignored"});
-  const checkout = String(body.checkout_link||"").split("?")[0].split("/").pop();
-  // Mapa R$ 37, Matriz R$ 47, Matriz Completa R$ 89 e Guardião da Alma R$ 647.
+  let diff = token.length ^ secret.length;
+  for(let i=0;i<secret.length;i++) diff |= (token.charCodeAt(i)||0) ^ secret.charCodeAt(i);
+  if(diff !== 0 && !(await signed(secret,signature,raw,body))) return json({error:"unauthorized"},401);
+
+  const order = body.order || body;
+  const str = v => typeof v === "string" ? v.trim() : "";
+  const event = str(body.webhook_event_type || order.webhook_event_type).toLowerCase();
+  const status = str(order.order_status || order.status).toLowerCase();
+  const refund = ["order_refunded","order_chargeback","order_chargedback","chargeback"].includes(event)
+    || ["refunded","chargedback","chargeback"].includes(status);
+  const paid = ["paid","approved","completed"].includes(status)
+    && (!event || event==="order_approved");
+  if(!refund && !paid) return json({ok:true,result:"event_ignored"});
+  const next = refund ? "revoked" : "paid";
+  const checkout = str(order.checkout_link || order.checkout_code || body.checkout_link || body.checkout_code)
+    .split(/[?#]/)[0].replace(/\/+$/, "").split("/").pop();
   if(!["vT6ZxZd","A1j4VR7","3haMo9z","7bCMsMJ"].includes(checkout))
     return json({ok:true,result:"different_checkout"});
-  const orderId = String(body.order_id||"");
-  const customer = body.Customer && typeof body.Customer==="object" ? body.Customer : {};
-  const product = body.Product && typeof body.Product==="object" ? body.Product : {};
-  const email = String(customer.email||"").trim().toLowerCase();
-  if(!orderId || !/^[^ @]+@[^ @]+\.[^ @]+$/.test(email))
-    return json({ok:true,result:"missing_buyer_or_order"});
-  const productId = product.product_id ? String(product.product_id) : null;
+  const orderId = str(order.order_id || order.id || body.order_id);
+  const customer = order.Customer || order.customer || body.Customer || body.customer || {};
+  const email = str(customer.email || order.email || body.email).toLowerCase();
+  if(!orderId || (next === "paid" && !/^[^ @]+@[^ @]+\.[^ @]+$/.test(email)))
+    return json({error:"missing_buyer_or_order"},422);
+  const product = order.Product || order.product || body.Product || {};
   try {
-    const r=await fetch(base+"/rest/v1/rpc/processar_compra_kiwify",{
-      method:"POST",
-      headers: {"content-type":"application/json","apikey":serviceKey,"authorization":"Bearer "+serviceKey},
-      body:JSON.stringify({
-        p_order_id:orderId,p_checkout_code:checkout,p_product_id:productId,
-        p_email:email,p_status:next
-      }),
-      signal:AbortSignal.timeout(12000)
+    const resultado = await rpc(base,serviceKey,"processar_compra_kiwify",{
+      p_order_id:orderId, p_checkout_code:checkout, p_product_id:str(product.product_id)||null,
+      p_email:email, p_status:next
     });
-    if(!r.ok) {
-      console.error("kiwify_database_error",r.status);
-      return json({error:"database_unavailable"},503);
-    }
-    const resultado = await r.json();
-    // Compra liberada primeiro; e-mail depois, sem bloquear a liberação.
+    if (resultado === "conflict" || resultado === "ignored")
+      return json({error:"order_not_applied"},422);
+    if (!["ok","expired","revoked"].includes(resultado)) throw Error("unexpected_state");
     let emailResultado = "email_not_applicable";
-    if(next === "paid") {
-      emailResultado = await enviarEmailPosCompra({
+    if (next === "paid" && resultado === "ok") {
+      const envio = enviarEmailPosCompra({
         base, serviceKey, orderId, checkout, email,
         nome: customer.full_name || customer.name || customer.first_name || ""
-      });
+      }).catch(() => { console.error("pos_compra_email_error"); return "email_failed"; });
+      // A venda já foi confirmada no banco. O envio tem reserva própria por pedido.
+      if (typeof EdgeRuntime !== "undefined" && EdgeRuntime.waitUntil) {
+        EdgeRuntime.waitUntil(envio);
+        emailResultado = "email_pending";
+      } else emailResultado = await envio;
     }
     return json({ok:true,result:resultado,email:emailResultado});
   } catch(e) {
-    console.error("kiwify_handler_error",e instanceof Error?e.name:"unknown");
+    console.error("kiwify_handler_error",e instanceof Error?e.message:"unknown");
     return json({error:"temporary_error"},503);
   }
 });
