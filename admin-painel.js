@@ -2,10 +2,12 @@ const C = window.APP_CONFIG || {}, ADMIN = (C.ADMIN_EMAIL || 'contato.energystud
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let sb = null; try { if (C.SUPABASE_URL && C.SUPABASE_ANON_KEY && window.supabase) sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY); } catch (e) { sb = null; }
 const fd = i => { try { return i ? new Date(i + (String(i).length === 10 ? 'T12:00:00' : '')).toLocaleDateString('pt-BR') : ''; } catch (e) { return ''; } };
-let ROWS = [], PORTAL = [], loading = false;
+let ROWS = [], PORTAL = [], ENCERRAMENTO = [], loading = false;
 function show(w) { $('login').hidden = w !== 'login'; $('app').hidden = w !== 'app'; $('out').hidden = w !== 'app'; }
+const isEncerramento = p => String(p.objetivo||'').startsWith('Meditação Encerramento de 2026');
 const isPortal = p => String(p.objetivo||'').startsWith('Portal 12/12') || String(p.email||'').endsWith('@portal1212.mapado-guardiao.vercel.app');
 function state(p,m,h) {
+  if(isEncerramento(p))return 'Meditação Encerramento de 2026 · lead para recall';
   if(isPortal(p))return 'Portal 12/12 · lead para recall';
   if(m)return 'Mapa disponível';
   if(h?.questionario)return 'Questionário salvo · '+h.prontas+'/6 etapas'+(h.falhou?' · requer atenção':'');
@@ -36,7 +38,8 @@ async function load() {
     $('sS').textContent=(pf.data||[]).filter(p=>!by.has(p.id)).length;
     $('sP').textContent=ROWS.filter(r=>!r.m&&r.h?.pagamento).length;
     PORTAL=(pf.data||[]).filter(isPortal);
-    drawPortal();draw();
+    ENCERRAMENTO=(pf.data||[]).filter(isEncerramento);
+    drawPortal();drawEncerramento();draw();
   }catch(e){$('msg').hidden=false;$('msg').textContent=e.message||'Não foi possível carregar os dados.';}
   finally{loading=false;$('refreshAdmin').disabled=false;}
 }
@@ -70,6 +73,37 @@ function drawPortal(){
     return '<tr><td>'+fd(p.created_at)+'</td><td><b>'+esc(p.nome||'—')+'</b></td><td>'+(digits?'<a href="https://wa.me/'+esc(digits)+'" target="_blank" rel="noopener">'+esc(p.whatsapp)+'</a>':'—')+'</td><td>Portal 12/12</td></tr>';
   }).join('')||'<tr><td colspan="4" class="none">Nenhum lead do Portal 12/12 ainda.</td></tr>';
 }
+
+function encerramentoSection(){
+  let sec=$('encerramento2026Admin');
+  if(sec)return sec;
+  sec=document.createElement('section');sec.id='encerramento2026Admin';
+  sec.style.cssText='margin:22px 0;padding:18px;border:2px solid #C34D1B;border-radius:16px;background:#FFF9EF';
+  sec.innerHTML='<h2 style="margin:0 0 6px">Meditação Encerramento de 2026 — nome, e-mail e WhatsApp (<span id="encCount">0</span>)</h2>'
+    +'<p style="margin:0 0 12px">Quem preencheu nome, e-mail e WhatsApp no teste dos fones da meditação aparece aqui. Toque no WhatsApp para chamar a pessoa.</p>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><input id="encQ" placeholder="Buscar nome, e-mail ou WhatsApp" style="flex:1;min-width:220px"><button class="ghost" type="button" id="encCsv">Exportar CSV da meditação</button></div>'
+    +'<div style="overflow:auto"><table><thead><tr><th>Data</th><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Origem</th></tr></thead><tbody id="encRows"></tbody></table></div>';
+  const app=$('app');app.insertBefore(sec,app.children[1]||null);
+  $('encQ').addEventListener('input',drawEncerramento);
+  $('encCsv').addEventListener('click',()=>{
+    const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"';
+    const out=[['Data','Nome','E-mail','WhatsApp','Origem'].map(q).join(';')].concat(ENCERRAMENTO.map(p=>[fd(p.created_at),p.nome,p.email,p.whatsapp,'Meditação Encerramento de 2026'].map(q).join(';')));
+    const url=URL.createObjectURL(new Blob(['\uFEFF'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='encerramento-2026-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  return sec;
+}
+function drawEncerramento(){
+  encerramentoSection();
+  const q=($('encQ')?.value||'').trim().toLowerCase();
+  const list=ENCERRAMENTO.filter(p=>!q||[p.nome,p.email,p.whatsapp].join(' ').toLowerCase().includes(q));
+  $('encCount').textContent=ENCERRAMENTO.length;
+  $('encRows').innerHTML=list.map(p=>{
+    const digits=String(p.whatsapp||'').replace(/\D/g,'');
+    return '<tr><td>'+fd(p.created_at)+'</td><td><b>'+esc(p.nome||'—')+'</b></td><td>'+esc(p.email||'—')+'</td><td>'+(digits?'<a href="https://wa.me/'+esc(digits)+'" target="_blank" rel="noopener">'+esc(p.whatsapp)+'</a>':'—')+'</td><td>Meditação Encerramento de 2026</td></tr>';
+  }).join('')||'<tr><td colspan="5" class="none">Nenhum lead da meditação ainda.</td></tr>';
+}
+
 
 function draw(){
   const q=$('q').value.trim().toLowerCase(), pending=$('onlyPaidPending').checked;
@@ -118,7 +152,7 @@ async function enter(user){
   show('app');await load();
 }
 $('go').addEventListener('click',async()=>{$('lerr').textContent='';const {data,error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(error){$('lerr').textContent='E-mail ou senha incorretos.';return;}enter(data.user);});
-$('out').addEventListener('click',async()=>{await sb.auth.signOut();ROWS=[];PORTAL=[];show('login');});
+$('out').addEventListener('click',async()=>{await sb.auth.signOut();ROWS=[];PORTAL=[];ENCERRAMENTO=[];show('login');});
 $('q').addEventListener('input',draw);
 $('onlyPaidPending').addEventListener('change',draw);
 $('refreshAdmin').addEventListener('click',load);
