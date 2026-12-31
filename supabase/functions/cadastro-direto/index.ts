@@ -1,4 +1,11 @@
-const allowedOrigin = 'https://mapado-guardiao.vercel.app';
+const allowedOrigins = new Set([
+  'https://mapado-guardiao.vercel.app',
+  'https://thiagocervi.com.br',
+  'https://www.thiagocervi.com.br',
+  'https://camara-quantica.vercel.app',
+  'https://camara-quantica-aberta.vercel.app',
+  'https://cvtratamento.lovable.app'
+]);
 const encoder = new TextEncoder();
 
 Deno.serve(async req => {
@@ -6,6 +13,7 @@ Deno.serve(async req => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const publicKey = Deno.env.get('SUPABASE_ANON_KEY');
   const origin = req.headers.get('origin');
+  const allowedOrigin = origin && allowedOrigins.has(origin) ? origin : 'https://mapado-guardiao.vercel.app';
   const headers = {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
@@ -15,7 +23,7 @@ Deno.serve(async req => {
     'vary': 'Origin'
   };
   const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers });
-  if (origin && origin !== allowedOrigin) return json({ message: 'Origem não autorizada.' }, 403);
+  if (origin && !allowedOrigins.has(origin)) return json({ message: 'Origem não autorizada.' }, 403);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (req.method === 'GET') return json({ cadastro: base && serviceKey && publicKey ? 'ready' : 'not_configured' });
   if (req.method !== 'POST') return json({ message: 'Método não permitido.' }, 405);
